@@ -45,7 +45,7 @@ function OfferTable({ headers, rows }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, title, description, tags }, index) => (
+          {rows.map(({ key, title, description }, index) => (
             <tr key={key}>
               <td className="training-offer__domain" data-label={headers[0]}>
                 <div className="training-offer__title-cell">
@@ -56,17 +56,7 @@ function OfferTable({ headers, rows }) {
                 </div>
               </td>
               <td className="training-offer__topics" data-label={headers[1]}>
-                {tags ? (
-                  <ul className="training-offer__topic-list">
-                    {tags.map((tag) => (
-                      <li className="training-offer__topic-pill" key={tag}>
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span className="training-offer__description">{description}</span>
-                )}
+                <span className="training-offer__description">{description}</span>
               </td>
             </tr>
           ))}
@@ -85,10 +75,7 @@ function ServiceOffer({ offer }) {
         rows: first.domains.map(({ domain, topics }) => ({
           key: domain,
           title: domain,
-          tags: topics
-            .split(',')
-            .map((topic) => topic.trim())
-            .filter(Boolean),
+          description: topics,
         })),
       }
     : first.table && first.items
