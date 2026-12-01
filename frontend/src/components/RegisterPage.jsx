@@ -70,10 +70,29 @@ export default function RegisterPage() {
   const [checking, setChecking] = useState(false)
   const [approvalSubmitted, setApprovalSubmitted] = useState(false)
   const [institutes, setInstitutes] = useState([])
-  const [institutesLoading, setInstitutesLoading] = useState(false)
+  const [institutesLoading, setInstitutesLoading] = useState(true)
   const [institutesError, setInstitutesError] = useState('')
 
-    function getPostVerificationPath(user = firebaseAuth.currentUser) {
+  useEffect(() => {
+    let active = true
+
+    fetchInstitutes()
+      .then((profiles) => {
+        if (active) setInstitutes(profiles)
+      })
+      .catch(() => {
+        if (active) setInstitutesError('Could not load institutes. Please try again later.')
+      })
+      .finally(() => {
+        if (active) setInstitutesLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function getPostVerificationPath(user = firebaseAuth.currentUser) {
     const role = getUserRole(user)
     return isApprovalRole(role) ? '/pending-approval' : getDashboardPathForRole(role)
   }
@@ -91,7 +110,38 @@ export default function RegisterPage() {
     }
   }
 
-  
+  useEffect(() => {
+    if (!verificationEmail) return undefined
+
+    let active = true
+    const checkVerification = async () => {
+      const user = firebaseAuth.currentUser
+      if (!user) return
+
+      try {
+        await reload(user)
+        if (active && user.emailVerified) {
+          if (await retryPendingApproval()) {
+            window.location.replace(getPostVerificationPath(user))
+          } else if (active) {
+            setModalMessage(
+              'Your email is verified, but your registration could not be submitted for approval. Please try again.',
+            )
+          }
+        }
+      } catch {
+        if (active) setModalMessage('Could not check verification right now. Please try again.')
+      }
+    }
+
+    checkVerification()
+    const interval = window.setInterval(checkVerification, 3000)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
+  }, [verificationEmail])
+
   const selectedRoleData = registrationRoles.find((role) => role.id === selectedRole)
 
   function handleRoleSelect(role) {
@@ -108,11 +158,82 @@ export default function RegisterPage() {
     captchaRef.current?.reset()
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    setFormError('')
+    setModalMessage('')
+
+    const data = new FormData(event.currentTarget)
+    const name = String(data.get('name') || '').trim()
+    const email = String(data.get('email') || '').trim()
+    const password = String(data.get('password') || '')
+    const confirmPassword = String(data.get('confirmPassword') || '')
+    const role = String(data.get('role') || '')
+    const instituteId = String(data.get('instituteId') || '').trim()
+    const institute = institutes.find(
+      (item) => (item.instituteId || item.id) === instituteId,
+    )
+    const instituteName = institute?.instituteName || ''
+
+    if (password !== confirmPassword) {
+      setFormError('Passwords do not match.')
+      captchaRef.current?.reset()
+      return
+    }
+
+    if (!instituteId || !instituteName) {
+      setFormError('Please select your institute.')
+      captchaRef.current?.reset()
+      return
+    }
+
+    if (!turnstileToken) {
+      setFormError('Please complete the security check before registering.')
+      captchaRef.current?.reset()
+      return
+    }
+
+    setRegistering(true)
+    try {
+      await verifyRegistrationCaptcha(turnstileToken)
+      const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
+      await updateProfile(user, { displayName: name })
+      await sendEmailVerification(user)
+      saveUserRole(email, role, user.uid)
+      if (isApprovalRole(role)) {
+        const approvalPayload = {
+          name,
+          email,
+          role,
+          firebaseUid: user.uid,
+          instituteId,
+          instituteName,
+        }
+        try {
+          await createRegistrationApproval(approvalPayload)
+          approvalRetryRef.current = null
+        } catch {
+          // The account exists now, so keep the request and submit it again once the
+          // email is verified instead of losing the registration silently.
+          approvalRetryRef.current = approvalPayload
+        }
+      }
+      setApprovalSubmitted(true)
+      if (role === 'Institutions and Educators') {
+        await sendInstitutionRegistrationEmail({ name, email, role, instituteName }).catch(
+          () => undefined,
+        )
+      }
+      setVerificationEmail(email)
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error))
+    } finally {
+      setRegistering(false)
+      captchaRef.current?.reset()
+    }
   }
 
-async function handleCheckVerification() {
+  async function handleCheckVerification() {
     const user = firebaseAuth.currentUser
     if (!user) {
       setModalMessage('No active account found. Please register again.')

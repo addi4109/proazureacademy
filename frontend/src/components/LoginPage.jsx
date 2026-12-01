@@ -48,8 +48,117 @@ export default function LoginPage() {
   const [formError, setFormError] = useState('')
   const [accountDeactivated, setAccountDeactivated] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    setFormError('')
+
+    const data = new FormData(event.currentTarget)
+    const email = String(data.get('identity') || '').trim()
+    const password = String(data.get('password') || '')
+
+    if (!turnstileToken) {
+      setFormError('Please complete the security check before logging in.')
+      captchaRef.current?.reset()
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await verifyLoginCaptcha(turnstileToken)
+      const { user } = await signInWithEmailAndPassword(firebaseAuth, email, password)
+
+      if (!user.emailVerified) {
+        await signOut(firebaseAuth)
+        setFormError('Please verify your email before logging in.')
+        return
+      }
+
+      const role = getUserRole({ email: user.email || email, uid: user.uid })
+
+      try {
+        const profile = await loadProfileFromDb(
+          getAccountId({ email: user.email || email, uid: user.uid }),
+        )
+        if (profile?.active === false) {
+          await signOut(firebaseAuth)
+          setAccountDeactivated(true)
+          return
+        }
+      } catch {}
+
+      let effectiveRole = role
+
+      if (isApprovalRole(role)) {
+        try {
+          let approval = await fetchRegistrationStatus({ role })
+
+          if (!approval?.approval) {
+            const fallback = await fetchRegistrationStatus({})
+            if (fallback?.approval) approval = fallback
+          }
+
+          if (!approval?.approval) {
+            await signOut(firebaseAuth)
+            setFormError('Approval in process. Your account activation is in progress.')
+            return
+          }
+
+          if (approval.status === 'deactivated' || approval.approval?.active === false) {
+            await signOut(firebaseAuth)
+            setAccountDeactivated(true)
+            return
+          }
+
+          if (approval.status === 'pending') {
+            await signOut(firebaseAuth)
+            setFormError('Approval in process. Your account activation is in progress.')
+            return
+          }
+
+          if (approval.status !== 'approved') {
+            window.location.replace('/pending-approval')
+            return
+          }
+
+          effectiveRole = approval.approval.role || role
+          saveUserRole(user.email || email, effectiveRole, user.uid)
+        } catch {
+          await signOut(firebaseAuth).catch(() => undefined)
+          setFormError('Could not verify your account approval status. Please try again.')
+          return
+        }
+      }
+
+      const portalUrl = getPortalUrlForRole(effectiveRole)
+      if (portalUrl) {
+        const portalId = getPortalIdForRole(effectiveRole)
+        const handoffState = createHandoffState()
+        try {
+          const { customToken } = await createPortalHandoff({
+            state: handoffState,
+            portal: portalId,
+          })
+          const target = new URL(portalUrl)
+          target.hash = new URLSearchParams({
+            handoff: customToken,
+            role: effectiveRole,
+            state: handoffState,
+            portal: portalId,
+          }).toString()
+          window.location.replace(target.toString())
+          return
+        } catch {
+          // Fall back to the same-origin dashboard path when handoff is unavailable.
+        }
+      }
+
+      window.location.replace(getDashboardPathForRole(effectiveRole))
+    } catch (error) {
+      setFormError(getLoginErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+      captchaRef.current?.reset()
+    }
   }
 
   return (

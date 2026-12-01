@@ -15,6 +15,8 @@ services:
         value: https://proazureacademy.vercel.app
       - key: CORS_ALLOWED_ORIGINS
         value: https://proazureacademy.vercel.app,https://proazure-website-frontend.onrender.com
+      - key: TURNSTILE_HOSTNAMES
+        value: proazureacademy.vercel.app,localhost,127.0.0.1
   - type: web
     name: proazure-website-frontend
     env: static

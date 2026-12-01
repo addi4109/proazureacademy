@@ -5,6 +5,7 @@
   "framework": "vite",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "env": {
-    "VITE_API_URL": "https://proazure-website-backend.onrender.com"
+    "VITE_API_URL": "https://proazure-website-backend.onrender.com",
+    "VITE_TURNSTILE_SITE_KEY": "0x4AAAAAAGVKWKWNuPu2BgLe"
   }
 }
