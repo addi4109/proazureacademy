@@ -9,6 +9,7 @@ import {
   getDashboardPathForRole,
   getUserRole,
   isApprovalRole,
+  saveUserRole,
 } from '../lib/dashboardRoutes.js'
 
 function getLoginErrorMessage(error) {
@@ -72,6 +73,8 @@ export default function LoginPage() {
         }
       } catch {}
 
+      let effectiveRole = role
+
       if (isApprovalRole(role)) {
         try {
           const approval = await fetchRegistrationStatus({
@@ -102,6 +105,9 @@ export default function LoginPage() {
             window.location.replace('/pending-approval')
             return
           }
+
+          effectiveRole = approval.approval.role || role
+          saveUserRole(user.email || email, effectiveRole, user.uid)
         } catch {
           await signOut(firebaseAuth).catch(() => undefined)
           setFormError('Could not verify your account approval status. Please try again.')
@@ -109,7 +115,7 @@ export default function LoginPage() {
         }
       }
 
-      window.location.replace(getDashboardPathForRole(role))
+      window.location.replace(getDashboardPathForRole(effectiveRole))
     } catch (error) {
       setFormError(getLoginErrorMessage(error))
     } finally {

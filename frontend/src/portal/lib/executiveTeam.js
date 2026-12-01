@@ -67,12 +67,10 @@ export function createRegistrationApproval({ name, role, instituteId, instituteN
   )
 }
 
-export function fetchRegistrationStatus({ role }) {
-  const query = new URLSearchParams()
-  if (role) query.set('role', role)
-
+export function fetchRegistrationStatus() {
+  // No `role` filter: backend returns first approved match; caller uses `approval.role`.
   return getFirebaseAuthToken().then((authToken) =>
-    request(`/approvals/status?${query.toString()}`, { authToken }),
+    request('/approvals/status', { authToken }),
   )
 }
 
