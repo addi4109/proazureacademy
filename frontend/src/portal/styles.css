@@ -13100,3 +13100,9 @@ textarea:focus {
 .my-trainings-page .empty-state-card { width: 100%; max-width: none; }
 .student-stat-card { min-height: 0; }
 
+
+/* Fixed sidebar; only content scrolls */
+.user-dashboard .student-sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; }
+.user-dashboard .student-main { margin-left: 260px; height: 100vh; overflow-y: auto; overflow-x: hidden; }
+.user-dashboard .student-topbar { position: sticky; top: 0; z-index: 20; }
+
