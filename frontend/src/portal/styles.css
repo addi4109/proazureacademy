@@ -13135,3 +13135,13 @@ textarea:focus {
 .course-page__main { overflow-y: scroll; }
 .course-page__main::-webkit-scrollbar { width: 12px; }
 
+
+/* no overlay over course content */
+.course-page__main { position: relative; z-index: 5; }
+.course-page__main::before { content: none !important; }
+.course-page__main::after { content: none !important; }
+.course-page__hero { z-index: 0; }
+.course-page__hero-image { opacity: 0.18; }
+.course-page__chapters { z-index: 25; }
+.student-overlay { display: none; }
+
