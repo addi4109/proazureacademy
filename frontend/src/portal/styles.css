@@ -4119,10 +4119,10 @@ body:has(.auth-page) {
 }
 
 .student-stat-card {
-  display: grid;
-  gap: 0.4rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--white);
   box-shadow: 0 8px 20px rgba(var(--navy-rgb), 0.05);
@@ -4144,10 +4144,10 @@ body:has(.auth-page) {
 }
 
 .student-stat-card strong {
-  color: var(--navy);
-  font-size: 1.9rem;
-  line-height: 1;
-}
+    color: var(--navy);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
 
 .student-stat-card span {
   color: var(--text-secondary);
@@ -13091,4 +13091,5 @@ textarea:focus {
 .my-certificates-page .empty-state-page { flex: 1 1 auto; min-height: 50vh; }
 .student-main { min-height: 100vh; }
 .student-content { min-height: calc(100vh - 140px); }
+
 

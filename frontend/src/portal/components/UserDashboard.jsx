@@ -665,7 +665,16 @@ export default function UserDashboard() {
           ) : activeTab === 'help' ? (
             <HelpPage user={user} profile={profile} />
           ) : activeTab === 'training-programs' ? (
-            <TrainingProgramsEmpty />
+            <section className="student-page-card my-trainings-page">
+              <div className="student-card__header">
+                <div>
+                  <span className="student-card__kicker">Training Programs</span>
+                  <h2>My Trainings</h2>
+                  <p>Programs available for your account.</p>
+                </div>
+              </div>
+              <TrainingProgramsEmpty />
+            </section>
           ) : (
             <section className="student-page-card">
               <h2>{current.label}</h2>
