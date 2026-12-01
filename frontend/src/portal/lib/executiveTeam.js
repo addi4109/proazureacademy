@@ -2,7 +2,7 @@ import { createApiClient } from '../vendor/proazure/api-client'
 import { firebaseAuth } from './firebase.js'
 import { getScopedStorageKey } from './userData.js'
 
-const API_BASE = String(import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+const API_BASE = 'https://proazureacademy-he5k.onrender.com/api'
 const TOKEN_KEY = 'proazure-admin-token'
 
 export function getAdminToken() {
@@ -897,3 +897,6 @@ export async function openDocumentFile(record, options = {}) {
 
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
 }
+
+
+

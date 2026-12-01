@@ -1,6 +1,6 @@
 import { createApiClient } from '../vendor/proazure/api-client'
 
-const API_BASE = String(import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+const API_BASE = 'https://proazureacademy-he5k.onrender.com/api'
 
 const client = createApiClient({ baseUrl: API_BASE })
 
@@ -11,3 +11,6 @@ export function requestPasswordReset(email) {
 export function resetPassword({ token, password }) {
   return client.post('/auth/reset-password', { token, password }, { timeoutMs: 25000 })
 }
+
+
+
