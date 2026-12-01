@@ -158,33 +158,46 @@ function validateSupabaseConfiguration() {
 }
 
 function validateFirebaseConfiguration() {
-  const inline = optionalValue('FIREBASE_SERVICE_ACCOUNT_JSON')
-  const pathValue =
-    optionalValue('FIREBASE_SERVICE_ACCOUNT_PATH') ||
-    optionalValue('GOOGLE_APPLICATION_CREDENTIALS')
+  // Firebase Admin re-checks credentials at runtime and reports
+  // `firebase_not_configured`; missing/invalid sources must not crash startup.
+  const inline = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()
+  const pathValue = String(
+    process.env.FIREBASE_SERVICE_ACCOUNT_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS || '',
+  ).trim()
+
+  if (!inline && !pathValue) return
 
   if (inline) {
-    parseServiceAccountJson(inline, 'FIREBASE_SERVICE_ACCOUNT_JSON')
+    if (!/<[^>]+>/.test(inline)) {
+      try {
+        parseServiceAccountJson(inline, 'FIREBASE_SERVICE_ACCOUNT_JSON')
+      } catch {
+        // Defer to Firebase Admin; do not crash startup.
+      }
+    }
     return
   }
 
-  if (!pathValue) return
+  if (/<[^>]+>/.test(pathValue)) return
 
   const backendRoot = fileURLToPath(new URL('./', import.meta.url))
   const resolvedPath = isAbsolute(pathValue) ? pathValue : resolve(backendRoot, pathValue)
 
-  if (!existsSync(resolvedPath)) {
-    configurationError('Firebase service-account file was not found at the configured path.')
-  }
+  // Missing service-account file: don't crash; Firebase Admin stays unconfigured.
+  if (!existsSync(resolvedPath)) return
 
   let contents
   try {
     contents = readFileSync(resolvedPath, 'utf8')
   } catch {
-    configurationError('Firebase service-account file could not be read.')
+    return
   }
 
-  parseServiceAccountJson(contents, 'Firebase service-account file')
+  try {
+    parseServiceAccountJson(contents, 'Firebase service-account file')
+  } catch {
+    // Defer to Firebase Admin; do not crash startup.
+  }
 }
 
 function validateTurnstileConfiguration() {
