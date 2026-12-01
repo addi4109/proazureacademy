@@ -13120,8 +13120,9 @@ textarea:focus {
 
 /* Course chapters sidebar: fixed left, scroll only main course content */
 .course-page__chapters { position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important; height: 100vh !important; width: 330px; overflow-y: auto !important; z-index: 25; }
-.course-page__layout { grid-template-columns: 330px minmax(0,1fr); padding-left: 0; }
-.course-page__main { margin-left: 330px; min-width: 0; overflow-y: auto; height: 100vh; }
+.course-page__layout { display: block; }
+.course-page__main { margin-left: 330px; margin-right: 0; min-width: 0; overflow-y: auto; height: 100vh; max-width: none; }
 .course-page__content { overflow-y: auto; }
 @media (max-width: 900px) { .course-page__chapters { position: static !important; width: auto; height: auto !important; } .course-page__main { margin-left: 0; height: auto; } }
+
 
