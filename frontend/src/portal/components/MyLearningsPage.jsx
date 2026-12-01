@@ -4,6 +4,7 @@ import { firebaseAuth } from '../lib/firebase.js'
 import { fetchCourses, syncLearningState } from '../lib/executiveTeam.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 import DashboardPageLoader from './DashboardPageLoader.jsx'
+import EmptyState from './EmptyState.jsx'
 import LoadingSpinner from './LoadingSpinner.jsx'
 
 function getCompletionPercentage(course, progress) {
@@ -104,13 +105,9 @@ export default function MyLearningsPage() {
         {loading ? (
           <LoadingSpinner label="Loading your courses..." />
         ) : !courses.length ? (
-          <div className="my-learnings__empty">
-            <h2>No enrolled courses yet</h2>
-            <p>Browse the course catalog and enroll in a course to see it here.</p>
-            <a className="my-learnings__button" href="/courses">
-              Browse Courses
-            </a>
-          </div>
+          <EmptyState title="No enrolled courses yet" message="Browse the course catalog and enroll in a course to see it here.">
+            <a className="my-learnings__button" href="/courses">Browse Courses</a>
+          </EmptyState>
         ) : (
           <div className="my-learnings__grid">
             {courses.map((course) => {
@@ -158,3 +155,5 @@ export default function MyLearningsPage() {
     </main>
   )
 }
+
+

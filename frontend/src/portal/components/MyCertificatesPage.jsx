@@ -1,3 +1,4 @@
+import EmptyState from './EmptyState.jsx'
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../lib/firebase.js'
@@ -101,17 +102,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
           ))}
         </div>
       ) : (
-        <div className="my-certificates-page__empty" role="status">
-          <span className="my-certificates-page__empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 3h12a1 1 0 0 1 1 1v15l-3.5-2-3.5 2-3.5-2L5 19V4a1 1 0 0 1 1-1z" />
-              <path d="m9 10 2 2 4-4" />
-            </svg>
-          </span>
-          <h3>No certificates yet</h3>
-          <p>Complete all chapters of a course to generate your certificate here.</p>
-        </div>
+        <EmptyState title="No certificates yet" message="Complete all chapters of a course to generate your certificate here." />
       )}
     </section>
   )
 }
+
+
