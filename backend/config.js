@@ -316,10 +316,17 @@ export const config = {
   frontendUrl: String(process.env.FRONTEND_URL || 'http://localhost:3000').trim().replace(/\/+$/, ''),
   passwordResetTtlMs: parsePositiveInt(process.env.PASSWORD_RESET_TTL_MS, 15 * 60 * 1000),
   turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY || '',
-  turnstileHostnames: (process.env.TURNSTILE_HOSTNAMES || '')
-    .split(',')
-    .map((hostname) => hostname.trim().toLowerCase())
-    .filter(Boolean),
+  turnstileHostnames: [
+    ...new Set([
+      ...(process.env.TURNSTILE_HOSTNAMES || '')
+        .split(',')
+        .map((hostname) => hostname.trim().toLowerCase())
+        .filter(Boolean),
+      ...(String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
+        ? ['proazureacademy.vercel.app']
+        : []),
+    ]),
+  ],
   // Legacy bootstrap only. These values are read once to create an individual
   // administrator account, then should be removed from the environment.
   adminEmail: String(process.env.ADMIN_EMAIL || '').trim(),
