@@ -90,7 +90,6 @@ const Turnstile = forwardRef(function Turnstile({ onTokenChange, action }, ref) 
         widgetIdRef.current = turnstile.render(containerRef.current, {
           action,
           sitekey: siteKey,
-          mode: 'managed',
           theme: 'light',
           'refresh-expired': 'auto',
           callback: (token) => {
