@@ -589,7 +589,7 @@ export default function CoursePage({ courseId }) {
     }
 
     Promise.all([
-      fetchLearningCourse(courseId, authUser),
+      fetchLearningCourse(courseId, authUser).catch(() => null),
       fetchLearningProgress(courseId, authUser).catch(() => ({ completedChapters: [], quizResults: {} })),
       fetchServerCertificate(courseId, authUser).catch(() => null),
     ])
@@ -942,6 +942,7 @@ export default function CoursePage({ courseId }) {
     </main>
   )
 }
+
 
 
 
