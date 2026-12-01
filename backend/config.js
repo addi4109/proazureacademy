@@ -195,15 +195,23 @@ function validateTurnstileConfiguration() {
 }
 
 function validatePasswordResetConfiguration() {
-  const frontendUrl = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')
+  let frontendUrl = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')
   if (!frontendUrl) return
 
   if (!/^https?:\/\/[^\s/]+$/i.test(frontendUrl)) {
     configurationError('FRONTEND_URL must be an http(s) origin without a path.')
   }
 
+  const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
+  const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(frontendUrl)
+  if (isProduction && frontendUrl.toLowerCase().startsWith('http://') && !isLocalHttp) {
+    process.env.FRONTEND_URL = `https://${frontendUrl.slice('http://'.length)}`
+    frontendUrl = String(process.env.FRONTEND_URL).trim().replace(/\/+$/, '')
+  }
+
   if (
-    String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production' &&
+    isProduction &&
+    !isLocalHttp &&
     !frontendUrl.toLowerCase().startsWith('https://')
   ) {
     configurationError('FRONTEND_URL must use HTTPS in production for password reset links.')
@@ -211,19 +219,37 @@ function validatePasswordResetConfiguration() {
 }
 
 function validateCorsConfiguration() {
-  const raw = String(process.env.CORS_ALLOWED_ORIGINS || '').trim()
+  let raw = String(process.env.CORS_ALLOWED_ORIGINS || '').trim()
   if (!raw) return
 
-  const origins = parseList(raw)
+  const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
+  let origins = parseList(raw)
   if (origins.some((origin) => !/^https?:\/\/[^\s/]+$/i.test(origin))) {
     configurationError(
       'CORS_ALLOWED_ORIGINS must contain comma-separated http(s) origins without paths.',
     )
   }
 
+  if (isProduction) {
+    const upgraded = origins.map((origin) => {
+      const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+      if (origin.toLowerCase().startsWith('http://') && !isLocalHttp) {
+        return `https://${origin.slice('http://'.length)}`
+      }
+      return origin
+    })
+    if (upgraded.some((origin, index) => origin !== origins[index])) {
+      process.env.CORS_ALLOWED_ORIGINS = upgraded.join(',')
+      origins = upgraded
+    }
+  }
+
   if (
-    String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production' &&
-    origins.some((origin) => origin.toLowerCase().startsWith('http://'))
+    isProduction &&
+    origins.some((origin) => {
+      const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+      return origin.toLowerCase().startsWith('http://') && !isLocalHttp
+    })
   ) {
     configurationError('CORS_ALLOWED_ORIGINS must use HTTPS in production.')
   }
