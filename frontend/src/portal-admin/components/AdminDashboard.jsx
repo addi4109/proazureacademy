@@ -270,7 +270,7 @@ const courseDomains = [
 ]
 
 const courseRoles = ['Institutions and Educators', 'Faculty', 'Student']
-const approvalRoles = ['Institutions and Educators', 'Faculty', 'Student']
+const approvalRoles = ['Institutions and Educators']
 
 const navItems = [
   { id: 'overview', label: 'Overview', Icon: OverviewIcon, title: 'Overview', subtitle: 'A quick look at your admin console.' },
