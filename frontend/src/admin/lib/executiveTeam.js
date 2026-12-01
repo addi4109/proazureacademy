@@ -1,4 +1,4 @@
-import { createApiClient } from '@proazure/api-client'
+import { createApiClient } from '../../vendor/proazure/api-client'
 import { firebaseAuth } from './firebase.js'
 import { getScopedStorageKey } from './userData.js'
 

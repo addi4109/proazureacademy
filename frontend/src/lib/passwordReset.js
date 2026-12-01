@@ -1,4 +1,4 @@
-import { createApiClient } from '@proazure/api-client'
+import { createApiClient } from '../vendor/proazure/api-client'
 
 const API_BASE = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
 
