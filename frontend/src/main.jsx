@@ -4,6 +4,7 @@ import App from './App.jsx'
 import './styles.css'
 import './admin/styles.css'
 import './portal/styles.css'
+import './faculty/styles.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
