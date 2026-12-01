@@ -50,6 +50,16 @@ function readServiceAccount() {
       'firebase-service-account.json',
   ).trim()
 
+  // Tolerate pasting the service-account JSON into the *_PATH var too.
+  if (serviceAccountPath.startsWith('{')) {
+    try {
+      return JSON.parse(serviceAccountPath)
+    } catch (error) {
+      setInitializationError('Firebase service account JSON is invalid.', error)
+      return null
+    }
+  }
+
   if (serviceAccountPath) {
     try {
       const backendRoot = fileURLToPath(new URL('..', import.meta.url))
