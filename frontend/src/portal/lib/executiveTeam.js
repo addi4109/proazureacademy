@@ -763,10 +763,10 @@ export function enrollCourseOnServer(courseId, user = firebaseAuth.currentUser) 
 }
 
 export function fetchLearningCourse(courseId, user = firebaseAuth.currentUser) {
-  return authenticatedRequest(`/v1/learning/courses/${encodeURIComponent(courseId)}`, {}, user).then(
-    (data) => data.course || null,
-  )
-}
+    return request(`/courses/${encodeURIComponent(courseId)}`).then(
+      (data) => data.course || null,
+    )
+  }
 
 export function fetchLearningProgress(courseId, user = firebaseAuth.currentUser) {
   return authenticatedRequest(`/v1/learning/progress/${encodeURIComponent(courseId)}`, {}, user)
@@ -895,6 +895,7 @@ export async function openDocumentFile(record, options = {}) {
 
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
 }
+
 
 
 
