@@ -7,6 +7,7 @@ import MyLearningsPage from './components/MyLearningsPage.jsx'
 import LoginPage from './components/LoginPage.jsx'
 import RegisterPage from './components/RegisterPage.jsx'
 import PendingApprovalPage from './components/PendingApprovalPage.jsx'
+import FacultyDashboard from './components/FacultyDashboard.jsx'
 
 export default function App() {
   const pathname = window.location.pathname.replace(/\/$/, '') || '/'
@@ -17,6 +18,7 @@ export default function App() {
   if (pathname === '/login') return <LoginPage />
   if (pathname === '/register') return <RegisterPage />
   if (pathname === '/pending-approval') return <PendingApprovalPage />
+  if (pathname === '/dashboard/faculty') return <FacultyDashboard />
   if (pathname === '/courses') return <CoursesPage />
   if (courseMatch) return <CoursePage courseId={decodeURIComponent(courseMatch[1])} />
   if (certificateMatch) return <CertificatePage courseId={decodeURIComponent(certificateMatch[1])} />
