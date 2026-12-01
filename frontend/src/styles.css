@@ -5392,6 +5392,22 @@ body:has(.auth-page) {
 
 .training-offer__table {
   margin-top: 0;
+  background: transparent;
+  border: 0;
+}
+
+.training-offer__table table {
+  border-collapse: separate;
+  border-spacing: 0 0.75rem;
+}
+
+.training-offer__table tbody tr {
+  box-shadow: var(--shadow-card);
+}
+
+.training-offer__table th,
+.training-offer__table td {
+  border-radius: 12px;
 }
 
 .training-offer__table th,
