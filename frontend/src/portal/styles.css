@@ -13160,3 +13160,8 @@ textarea:focus {
 .course-page__main { isolation: isolate; }
 .course-page__chapters + .course-page__main, .course-page__chapters ~ .course-page__main { }
 
+
+/* main content above any backdrop; no blue wash */
+.course-page__main { z-index: 100 !important; }
+.course-page__main, .course-page__content, .course-page__main * { }
+
