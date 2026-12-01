@@ -380,6 +380,10 @@ export const servicePages = [
   },
 ].map((service) => ({ ...service, href: serviceHref(service.slug) }))
 
+export const serviceLinks = servicePages
+  .filter(({ slug }) => slug !== 'institute-collaboration')
+  .map(({ title, href }) => ({ label: title, href }))
+
 export function findServicePage(pathname) {
   const normalized = pathname.replace(/\/$/, '') || '/'
   if (normalized === '/services') return servicePages[0]

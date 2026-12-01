@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import proazureLogo from '../assets/Proazure Academy Logo.webp'
-import { servicePages } from '../lib/servicePages.js'
+import { serviceLinks } from '../lib/servicePages.js'
 
 const aboutLinks = [
   { label: 'About ProAzure Academy', href: '/about/ict-academy' },
@@ -11,10 +11,6 @@ const aboutLinks = [
   { label: 'News & Press Releases', href: '/about/news-and-press-releases' },
   { label: 'Awards & Certificates', href: '/about/awards-and-certificates' },
 ]
-
-const serviceLinks = servicePages
-  .filter(({ slug }) => slug !== 'institute-collaboration')
-  .map(({ title, href }) => ({ label: title, href }))
 
 const navLinks = [
   { label: 'Home', href: '/' },

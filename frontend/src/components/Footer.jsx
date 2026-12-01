@@ -1,4 +1,5 @@
 import footerLogo from '../assets/Proazure Academy Logo.webp'
+import { serviceLinks } from '../lib/servicePages.js'
 
 const adminPortalUrl = (import.meta.env.VITE_ADMIN_PORTAL_URL || '').replace(/\/+$/, '')
 
@@ -18,14 +19,8 @@ const footerColumns = [
     ],
   },
   {
-    title: 'Initiatives',
-    links: [
-      { label: 'Faculty Excellence & Development', href: '/initiatives/faculty-development' },
-      { label: 'Entrepreneurship & Innovation', href: '/initiatives/entrepreneurship-development' },
-      { label: 'Research, Innovation & Publications', href: '/initiatives/research-and-publications' },
-      { label: 'Digital Literacy & Transformation', href: '/initiatives/digital-empowerment' },
-      { label: 'Industry-Institute Collaboration', href: '/initiatives/industry-institute-interaction' },
-    ],
+    title: 'Services',
+    links: serviceLinks,
   },
   {
     title: 'Explore',
