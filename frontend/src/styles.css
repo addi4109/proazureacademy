@@ -2293,8 +2293,15 @@ body {
   }
 
   .hero__actions {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .hero__button {
+    padding: 0.6rem 0.85rem;
+    font-size: 0.78rem;
   }
 
   .what-we-do {
