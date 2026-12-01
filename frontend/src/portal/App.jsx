@@ -8,6 +8,7 @@ import LoginPage from './components/LoginPage.jsx'
 import RegisterPage from './components/RegisterPage.jsx'
 import PendingApprovalPage from './components/PendingApprovalPage.jsx'
 import RoleDashboard from '../faculty/components/RoleDashboard.jsx'
+import InstitutionRoleDashboard from '../institution/components/RoleDashboard.jsx'
 
 export default function App() {
   const pathname = window.location.pathname.replace(/\/$/, '') || '/'
@@ -19,6 +20,7 @@ export default function App() {
   if (pathname === '/register') return <RegisterPage />
   if (pathname === '/pending-approval') return <PendingApprovalPage />
   if (pathname === '/dashboard/faculty') return <RoleDashboard role="Faculty" portalId="faculty" portalLabel="Faculty Portal" learningLabel="Courses" />
+  if (pathname === '/dashboard/institutions-educators') return <InstitutionRoleDashboard role="Institutions and Educators" portalId="institutions-educators" portalLabel="Institutions & Educators Dashboard" learningLabel="My Institution" />
   if (pathname === '/courses') return <CoursesPage />
   if (courseMatch) return <CoursePage courseId={decodeURIComponent(courseMatch[1])} />
   if (certificateMatch) return <CertificatePage courseId={decodeURIComponent(certificateMatch[1])} />

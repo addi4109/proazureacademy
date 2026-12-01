@@ -1,0 +1,336 @@
+import { useRef, useState } from 'react'
+import defaultProfileImage from '../assets/default-profile.svg'
+import { saveProfileToDb } from '../lib/executiveTeam.js'
+import { getAccountId, saveUserProfile } from '../lib/userData.js'
+
+const courseOptions = ['Diploma', 'Degree']
+
+const classOptionsByCourse = {
+  Diploma: ['First Year', 'Second Year', 'Third Year'],
+  Degree: ['First Year', 'Second Year', 'Third Year', 'Final Year'],
+}
+
+const profileOptions = [
+  'Teaching & Education',
+  'Research & Publications',
+  'Entrepreneurship',
+  'Digital Skills',
+  'Industry Collaboration',
+  'Leadership',
+  'Program Management',
+  'Student Support',
+]
+
+export default function UserProfilePage({
+  user,
+  profile,
+  setProfile,
+  completion,
+  showEditButton = true,
+}) {
+  const fileInputRef = useRef(null)
+  const [imageError, setImageError] = useState('')
+  const [saveMessage, setSaveMessage] = useState('')
+  const [isEditing, setIsEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  function updateField(field, value) {
+    if (!isEditing) return
+    setSaveMessage('')
+    setProfile((current) => ({ ...current, [field]: value }))
+  }
+
+  function handleCourseChange(value) {
+    if (!isEditing) return
+    setSaveMessage('')
+    setProfile((current) => {
+      const validClasses = classOptionsByCourse[value] || []
+      return {
+        ...current,
+        course: value,
+        class: validClasses.includes(current.class) ? current.class : '',
+      }
+    })
+  }
+
+  function toggleOption(option) {
+    if (!isEditing) return
+    setSaveMessage('')
+    setProfile((current) => {
+      const options = current.options || []
+      return {
+        ...current,
+        options: options.includes(option)
+          ? options.filter((item) => item !== option)
+          : [...options, option],
+      }
+    })
+  }
+
+  function handleImageChange(event) {
+    if (!isEditing) return
+
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setImageError('Please choose an image file.')
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setImageError('Profile image must be smaller than 5 MB.')
+      event.target.value = ''
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      setProfile((current) => ({ ...current, image: String(reader.result || '') }))
+      setImageError('')
+      setSaveMessage('')
+    }
+    reader.readAsDataURL(file)
+    event.target.value = ''
+  }
+
+  function handleRemoveImage() {
+    if (!isEditing) return
+
+    setProfile((current) => ({ ...current, image: '' }))
+    setImageError('')
+    setSaveMessage('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  async function handleSave() {
+    if (!profile.name?.trim()) {
+      setSaveMessage('Please enter your full name before saving.')
+      return
+    }
+
+    setSaving(true)
+    setSaveMessage('')
+    saveUserProfile(profile, user)
+
+    try {
+      await saveProfileToDb(getAccountId(user), profile)
+      setSaveMessage('Profile saved successfully.')
+      setIsEditing(false)
+    } catch (saveError) {
+      setSaveMessage(`Saved locally, but could not sync to the database: ${saveError.message}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function handleEditToggle() {
+    if (!isEditing) {
+      setSaveMessage('')
+      setIsEditing(true)
+      return
+    }
+
+    handleSave()
+  }
+
+  return (
+    <section className="student-page-card profile-page">
+      <div className="profile-page__header">
+        <div className="profile-page__heading">
+          <h2>Profile</h2>
+          <p>Complete your profile so your academy record is ready and up to date.</p>
+        </div>
+        <div className="profile-page__header-actions">
+          {showEditButton && (
+            <button className="profile-edit-button" type="button" onClick={handleEditToggle} disabled={saving}>
+              {isEditing ? (saving ? 'Saving...' : 'Save Changes') : 'Edit Profile'}
+            </button>
+          )}
+          {saveMessage && <p className="profile-save-message">{saveMessage}</p>}
+        </div>
+      </div>
+
+      <div className="profile-progress">
+        <div className="profile-progress__header">
+          <span>Profile Completion</span>
+          <strong>{completion}%</strong>
+        </div>
+        <div className="profile-progress__track">
+          <span style={{ width: `${completion}%` }} />
+        </div>
+        {completion === 100 ? (
+          <p className="profile-progress__complete">Profile completed 100%</p>
+        ) : (
+          <p className="profile-progress__hint">
+            Add a photo, fill in every field, and choose at least one option to reach 100%.
+          </p>
+        )}
+      </div>
+
+      <div className="profile-editor">
+        <div className="profile-editor__photo">
+          <div className="profile-editor__photo-frame">
+            <img src={profile.image || defaultProfileImage} alt="Profile preview" />
+            {!profile.image && (
+              <button
+                className="profile-editor__select"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!isEditing}
+              >
+                <span aria-hidden="true">+</span>
+                Select
+              </button>
+            )}
+          </div>
+          <p className="profile-editor__caption">Profile Photo</p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            disabled={!isEditing}
+            hidden
+          />
+          {profile.image && (
+            <div className="profile-editor__photo-actions">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!isEditing}
+              >
+                Change Image
+              </button>
+              <button
+                className="profile-editor__delete"
+                type="button"
+                onClick={handleRemoveImage}
+                disabled={!isEditing}
+              >
+                Delete Image
+              </button>
+            </div>
+          )}
+          {imageError && <p className="profile-editor__error">{imageError}</p>}
+        </div>
+
+        <div className="profile-editor__fields">
+          <label className="profile-field">
+            <span>Full Name</span>
+            <input
+              type="text"
+              value={profile.name || ''}
+              placeholder="Enter your full name"
+              onChange={(event) => updateField('name', event.target.value)}
+              disabled={!isEditing}
+            />
+          </label>
+          <label className="profile-field">
+            <span>Email Address</span>
+            <input type="email" value={user?.email || ''} disabled />
+          </label>
+          <label className="profile-field">
+            <span>Institute Name</span>
+            <input
+              type="text"
+              value={profile.instituteName || '—'}
+              placeholder="Institute assigned during registration"
+              disabled
+            />
+          </label>
+          <label className="profile-field">
+            <span>Institute ID</span>
+            <input
+              type="text"
+              value={profile.instituteId || '—'}
+              placeholder="Institute ID assigned during registration"
+              disabled
+            />
+          </label>
+          <label className="profile-field">
+            <span>Phone Number</span>
+            <input
+              type="tel"
+              value={profile.phone || ''}
+              placeholder="Enter your phone number"
+              onChange={(event) => updateField('phone', event.target.value)}
+              disabled={!isEditing}
+            />
+          </label>
+          <label className="profile-field">
+            <span>Location</span>
+            <input
+              type="text"
+              value={profile.location || ''}
+              placeholder="City, State or Country"
+              onChange={(event) => updateField('location', event.target.value)}
+              disabled={!isEditing}
+            />
+          </label>
+          <label className="profile-field">
+            <span>Course</span>
+            <select
+              value={profile.course || ''}
+              onChange={(event) => handleCourseChange(event.target.value)}
+              disabled={!isEditing}
+            >
+              <option value="">Select course</option>
+              {courseOptions.map((course) => (
+                <option key={course} value={course}>{course}</option>
+              ))}
+            </select>
+          </label>
+          <label className="profile-field">
+            <span>Class</span>
+            <select
+              value={profile.class || ''}
+              onChange={(event) => updateField('class', event.target.value)}
+              disabled={!isEditing || !profile.course}
+            >
+              <option value="">Select class</option>
+              {(classOptionsByCourse[profile.course] || []).map((studentClass) => (
+                <option key={studentClass} value={studentClass}>{studentClass}</option>
+              ))}
+            </select>
+          </label>
+          <label className="profile-field profile-field--full">
+            <span>About You</span>
+            <textarea
+              rows="3"
+              value={profile.bio || ''}
+              placeholder="Tell us about your learning goals or experience"
+              onChange={(event) => updateField('bio', event.target.value)}
+              disabled={!isEditing}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="profile-options">
+        <h3>Choose Your Interests</h3>
+        <p>Select all that apply to you.</p>
+        <div className="profile-options__grid">
+          {profileOptions.map((option) => {
+            const selected = (profile.options || []).includes(option)
+            return (
+              <label
+                className={`profile-option${selected ? ' profile-option--selected' : ''}${!isEditing ? ' profile-option--locked' : ''}`}
+                key={option}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  onChange={() => toggleOption(option)}
+                  disabled={!isEditing}
+                />
+                <span>{option}</span>
+              </label>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
