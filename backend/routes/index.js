@@ -18,6 +18,7 @@ import profileRoutes from './profileRoutes.js'
 import registrationApprovalRoutes from './registrationApprovalRoutes.js'
 import universitiesRoutes from './universitiesRoutes.js'
 import userRoutes from './userRoutes.js'
+import v1LearningRoutes from './v1LearningRoutes.js'
 
 const router = Router()
 
@@ -38,6 +39,7 @@ router.use('/news', newsRoutes)
 router.use('/profiles', profileRoutes)
 router.use('/approvals', registrationApprovalRoutes)
 router.use('/users', userRoutes)
+router.use('/v1/learning', v1LearningRoutes)
 
 registerObservabilityRoutes(router, requireAdmin)
 

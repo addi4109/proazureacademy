@@ -502,11 +502,18 @@ export default function UserDashboard() {
                   alt="Profile"
                 />
                 <div className="student-profile-card__details">
-                  <h2>{displayName}</h2>
-                  <p className="student-profile-card__role">{role}</p>
-                  <p className="student-profile-card__email">{user?.email}</p>
-                </div>
-              </section>
+                    <h2>{displayName}</h2>
+                    <p className="student-profile-card__role">{role}</p>
+                    <p className="student-profile-card__email">{user?.email}</p>
+                  </div>
+                  <div className="student-profile-completion" aria-label="Profile completion" style={{ minWidth: 120 }}>
+                    <span className="student-profile-card__role">Profile Completion</span>
+                    <strong style={{ fontSize: '1.5rem' }}>{profileCompletion}%</strong>
+                    <div className="student-course-progress__track" style={{ marginTop: 6 }}>
+                      <span style={{ width: `${profileCompletion}%`, display: 'block', height: '100%', background: 'currentColor' }} />
+                    </div>
+                  </div>
+                </section>
               <div className="student-stats-grid">
                 {dashboardCards.map(({ id, label, count, Icon }) => (
                   <button
