@@ -5415,6 +5415,78 @@ body:has(.auth-page) {
   font-weight: 650;
 }
 
+.training-offer__table tbody tr:nth-child(even) {
+  background: var(--light-bg);
+}
+
+.training-offer__table tbody tr:hover {
+  background: var(--pale-blue);
+}
+
+.training-offer__table th {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.training-offer__table td {
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.training-offer__topics {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .training-offer__table table,
+  .training-offer__table thead,
+  .training-offer__table tbody,
+  .training-offer__table tr,
+  .training-offer__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .training-offer__table thead {
+    display: none;
+  }
+
+  .training-offer__table tr {
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .training-offer__table td {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0.85rem 1rem;
+  }
+
+  .training-offer__table td:last-child {
+    border-bottom: 0;
+  }
+
+  .training-offer__table td::before {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--blue);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .training-offer__table td:first-child::before {
+    content: 'Domain';
+  }
+
+  .training-offer__table td:last-child::before {
+    content: 'Training topics';
+  }
+}
+
 .training-offer__heading {
   margin: 3rem 0 1.25rem;
   color: var(--navy);
