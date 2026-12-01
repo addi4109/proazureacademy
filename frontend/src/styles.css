@@ -5365,7 +5365,7 @@ body:has(.auth-page) {
 }
 
 .training-offer {
-  padding: 0 100px 5rem;
+  padding: 2.5rem clamp(1.5rem, 5vw, 6.25rem) 5rem;
   background: var(--white);
 }
 
@@ -5375,7 +5375,7 @@ body:has(.auth-page) {
 }
 
 .training-offer h2 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.6rem;
   color: var(--navy);
   font-size: clamp(1.7rem, 2.6vw, 2.25rem);
   font-weight: 750;
@@ -5383,7 +5383,7 @@ body:has(.auth-page) {
 }
 
 .training-offer__lead {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.75rem;
   color: var(--text-secondary);
   font-size: 1rem;
   line-height: 1.8;
@@ -5391,39 +5391,62 @@ body:has(.auth-page) {
 }
 
 .training-offer__table {
-  margin-top: 0;
-  background: transparent;
-  border: 0;
+  margin-top: 1.75rem;
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 26px 50px -30px rgba(var(--navy-rgb), 0.45);
 }
 
 .training-offer__table table {
-  border-collapse: separate;
-  border-spacing: 0 0.75rem;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.training-offer__table thead th {
+  padding: 1.05rem 1.5rem;
+  color: var(--white);
+  background: linear-gradient(135deg, var(--navy), #153c69);
+  border: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.training-offer__table thead th:first-child {
+  width: 36%;
+}
+
+.training-offer__table thead th:last-child {
+  width: 64%;
 }
 
 .training-offer__table tbody tr {
-  box-shadow: var(--shadow-card);
+  background: var(--white);
+  transition: background-color 0.22s ease;
 }
 
-.training-offer__table th,
-.training-offer__table td {
-  border-radius: 12px;
+.training-offer__table tbody tr:nth-child(even) {
+  background: #FAFCFF;
 }
 
-.training-offer__table th,
-.training-offer__table th:first-child,
-.training-offer__table th:last-child {
-  width: auto;
+.training-offer__table tbody tr + tr {
+  border-top: 1px solid var(--border);
+}
+
+.training-offer__table tbody tr:hover {
+  background: var(--pale-blue);
+}
+
+.training-offer__table tbody td {
+  padding: 1.2rem 1.5rem;
+  border: 0;
+  vertical-align: middle;
   text-align: left;
-}
-
-.training-offer__table th:first-child {
-  width: 32%;
-}
-
-.training-offer__table td {
-  padding: 1rem 1.25rem;
-  text-align: left;
+  line-height: 1.65;
 }
 
 .training-offer__domain {
@@ -5431,26 +5454,89 @@ body:has(.auth-page) {
   font-weight: 650;
 }
 
-.training-offer__table tbody tr:nth-child(even) {
-  background: var(--light-bg);
+.training-offer__title-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
 }
 
-.training-offer__table tbody tr:hover {
+.training-offer__index {
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--blue);
   background: var(--pale-blue);
+  border: 1px solid var(--secondary-border);
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
 }
 
-.training-offer__table th {
-  background: var(--navy);
+.training-offer__table tbody tr:hover .training-offer__index {
   color: var(--white);
+  background: linear-gradient(135deg, var(--navy), var(--blue));
+  border-color: transparent;
 }
 
-.training-offer__table td {
-  vertical-align: top;
-  line-height: 1.6;
+.training-offer__title {
+  color: var(--navy);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .training-offer__topics {
   color: var(--text-secondary);
+}
+
+.training-offer__description {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.training-offer__topic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-offer__topic-pill {
+  padding: 0.35rem 0.85rem;
+  color: var(--navy);
+  background: var(--pale-blue);
+  border: 1px solid var(--secondary-border);
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.training-offer__table tbody tr:hover .training-offer__topic-pill {
+  background: var(--white);
+  border-color: rgba(var(--blue-rgb), 0.35);
+}
+
+.service-page .program-table {
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.service-page .program-table th {
+  padding: 1rem 1.35rem;
+  background: linear-gradient(135deg, var(--navy), #153c69);
+  border-color: rgba(var(--white-rgb), 0.14);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
 }
 
 @media (max-width: 760px) {
@@ -5467,39 +5553,46 @@ body:has(.auth-page) {
     display: none;
   }
 
-  .training-offer__table tr {
-    margin-bottom: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-
-  .training-offer__table td {
+  .training-offer__table {
+    overflow: visible;
+    background: transparent;
     border: 0;
-    border-bottom: 1px solid var(--border);
-    padding: 0.85rem 1rem;
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  .training-offer__table td:last-child {
-    border-bottom: 0;
-  }
-
-  .training-offer__table td::before {
+  .training-offer__table tbody tr,
+  .training-offer__table tbody tr:nth-child(even) {
     display: block;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.85rem;
+    padding: 0.35rem 0;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 10px 26px -18px rgba(var(--navy-rgb), 0.5);
+  }
+
+  .training-offer__table tbody tr + tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .training-offer__table tbody td,
+  .training-offer__table tbody td:first-child,
+  .training-offer__table tbody td:last-child {
+    border: 0;
+    border-radius: 0;
+    padding: 0.8rem 1.1rem;
+  }
+
+  .training-offer__table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.4rem;
     color: var(--blue);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-  }
-
-  .training-offer__table td:first-child::before {
-    content: 'Domain';
-  }
-
-  .training-offer__table td:last-child::before {
-    content: 'Training topics';
   }
 }
 
@@ -11452,7 +11545,7 @@ textarea:focus {
 
 .ic-intro__inner,
 .ic-section__inner {
-  max-width: 1200px;
+  max-width: 1260px;
   margin: 0 auto;
 }
 
@@ -11555,7 +11648,7 @@ textarea:focus {
 }
 
 .ic-section {
-  padding: 4.75rem 100px;
+  padding: 4.75rem clamp(1.5rem, 5vw, 5.5rem);
   background: var(--light-bg);
 }
 
@@ -11646,9 +11739,9 @@ textarea:focus {
 .ic-process__rail {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1rem;
-  max-width: 1200px;
+  grid-template-columns: repeat(var(--ic-steps, 6), minmax(0, 1fr));
+  gap: 0.9rem;
+  max-width: 1260px;
   margin: 3rem auto 0;
   padding: 0;
   list-style: none;
@@ -11658,8 +11751,8 @@ textarea:focus {
   content: '';
   position: absolute;
   top: 23px;
-  left: 8.333%;
-  right: 8.333%;
+  left: calc(50% / var(--ic-steps, 6));
+  right: calc(50% / var(--ic-steps, 6));
   height: 2px;
   background: linear-gradient(90deg, var(--blue), var(--azure));
   opacity: 0.35;
@@ -11731,25 +11824,28 @@ textarea:focus {
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  min-height: 150px;
-  padding: 1.35rem 1rem;
+  min-height: 124px;
+  padding: 1.15rem 0.75rem;
   background: var(--white);
   border: 1px solid var(--border);
+  border-top: 3px solid var(--blue);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
+  overflow-wrap: break-word;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .ic-process__rail li:hover .ic-step__card {
   transform: translateY(-4px);
   border-color: rgba(var(--blue-rgb), 0.35);
+  border-top-color: var(--azure);
   box-shadow: var(--shadow-card-hover);
 }
 
 .ic-step__card h3 {
   margin: 0;
   color: var(--navy);
-  font-size: 1rem;
+  font-size: clamp(0.84rem, 1.02vw, 0.98rem);
   font-weight: 750;
   line-height: 1.35;
 }
@@ -11762,57 +11858,45 @@ textarea:focus {
 }
 
 .ic-process__rail--compact {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  --ic-steps: 7;
   gap: 0.65rem;
 }
 
 .ic-process__rail--compact::before {
-  top: 17px;
-  left: 7%;
-  right: 7%;
+  top: 20px;
 }
 
 .ic-process__rail--compact .ic-step__number {
-  width: 36px;
-  height: 36px;
-  margin-bottom: 1rem;
-  font-size: 0.78rem;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 1.2rem;
+  font-size: 0.85rem;
 }
 
 .ic-process__rail--compact .ic-step__card {
-  min-height: 92px;
-  padding: 0.9rem 0.55rem;
+  min-height: 108px;
+  padding: 1rem 0.55rem;
 }
 
 .ic-process__rail--compact .ic-step__card h3 {
-  font-size: 0.85rem;
+  font-size: clamp(0.78rem, 0.92vw, 0.88rem);
   line-height: 1.3;
 }
 
-@media (max-width: 900px) {
-  .ic-process__rail--compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ic-process__rail--compact::before {
-    display: none;
-  }
-}
-
 .ic-process__rail--five {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.ic-process__rail--five::before {
-  left: 10%;
-  right: 10%;
+  --ic-steps: 5;
 }
 
 @media (max-width: 900px) {
+  .ic-process__rail,
+  .ic-process__rail--compact,
   .ic-process__rail--five {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.75rem;
   }
 
+  .ic-process__rail::before,
+  .ic-process__rail--compact::before,
   .ic-process__rail--five::before {
     display: none;
   }
@@ -12005,15 +12089,6 @@ textarea:focus {
   .ic-areas__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .ic-process__rail {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 2rem;
-  }
-
-  .ic-process__rail::before {
-    display: none;
-  }
 }
 
 @media (max-width: 760px) {
@@ -12058,7 +12133,9 @@ textarea:focus {
     gap: 1rem;
   }
 
-  .ic-process__rail {
+  .ic-process__rail,
+  .ic-process__rail--compact,
+  .ic-process__rail--five {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
