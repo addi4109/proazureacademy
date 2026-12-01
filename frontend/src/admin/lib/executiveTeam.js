@@ -2,7 +2,7 @@ import { createApiClient } from '../../vendor/proazure/api-client'
 import { firebaseAuth } from './firebase.js'
 import { getScopedStorageKey } from './userData.js'
 
-const API_BASE = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
+const API_BASE = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'https://proazureacademy-he5k.onrender.com/api'
 const TOKEN_KEY = 'proazure-admin-token'
 
 export function getAdminToken() {
