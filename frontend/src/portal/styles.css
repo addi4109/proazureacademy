@@ -13150,3 +13150,7 @@ textarea:focus {
 .course-page__main { background: var(--light-bg, #fff); }
 
 
+
+.course-page__hero::before, .course-page__hero::after { content: none !important; display: none !important; }
+.course-page__hero-image { z-index: 0; }
+
