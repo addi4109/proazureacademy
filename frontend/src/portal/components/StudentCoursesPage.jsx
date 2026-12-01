@@ -11,6 +11,7 @@ export default function StudentCoursesPage({
   onEnroll,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
+  const [enrollingId, setEnrollingId] = useState('')
   const normalizedSearch = searchTerm.trim().toLowerCase()
   const visibleCourses = courses.filter((course) => {
     const searchableText = [
@@ -87,9 +88,9 @@ export default function StudentCoursesPage({
                     className="student-program-card__button"
                     type="button"
                     disabled={enrolledCourseIds.includes(course.id)}
-                    onClick={() => onEnroll(course)}
+                    onClick={() => { setEnrollingId(course.id); onEnroll(course) }}
                   >
-                    {enrolledCourseIds.includes(course.id) ? 'Enrolled' : 'Enroll Now'}
+                    {enrolledCourseIds.includes(course.id) ? 'Enrolled' : enrollingId === course.id ? 'Enrolling...' : 'Enroll Now'}
                   </button>
                 </div>
               </article>

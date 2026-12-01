@@ -13131,3 +13131,7 @@ textarea:focus {
 .course-page__main { width: calc(100% - 330px) !important; max-width: none !important; }
 .course-page__content { width: 100%; max-width: none; }
 
+
+.course-page__main { overflow-y: scroll; }
+.course-page__main::-webkit-scrollbar { width: 12px; }
+
