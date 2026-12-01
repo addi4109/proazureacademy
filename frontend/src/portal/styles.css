@@ -8946,11 +8946,11 @@ input.admin-id-card__file {
 }
 
 .course-page__chapters {
-  position: sticky;
-  top: 0;
-  left: 0;
-  z-index: 20;
-  height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 20;
+    height: 100vh;
   overflow-y: auto;
   scrollbar-width: thick;
   scrollbar-color: var(--blue) var(--pale-blue);
@@ -13105,4 +13105,8 @@ textarea:focus {
 .user-dashboard .student-sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; }
 .user-dashboard .student-main { margin-left: 260px; height: 100vh; overflow-y: auto; overflow-x: hidden; }
 .user-dashboard .student-topbar { position: sticky; top: 0; z-index: 20; }
+
+
+.course-page__chapters { position: fixed; }
+.course-page__layout { padding-left: 280px; }
 
