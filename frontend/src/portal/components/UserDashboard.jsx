@@ -352,12 +352,6 @@ export default function UserDashboard() {
     .filter(Boolean)
   const successCourseTitle =
     allCourses.find((course) => course.id === successCourseId)?.title || 'this course'
-  const dashboardCards = [
-    { id: 'my-learnings', label: 'My Learning', count: enrolledCourseIds.length, Icon: LearningsIcon },
-    { id: 'training-programs', label: 'Training Programs', count: 0, Icon: TrainingIcon },
-    { id: 'my-certificate', label: 'My Certificates', count: certificateCount, Icon: CertificateIcon },
-    { id: 'profile', label: 'Profile Completion', count: profileCompletion, Icon: ProfileIcon, unit: '%' },
-  ]
   const profileSteps = [
     Boolean(profile.image),
     Boolean(profile.name?.trim()),
@@ -369,6 +363,12 @@ export default function UserDashboard() {
   const profileCompletion = Math.round(
     (profileSteps.filter(Boolean).length / profileSteps.length) * 100,
   )
+  const dashboardCards = [
+    { id: 'my-learnings', label: 'My Learning', count: enrolledCourseIds.length, Icon: LearningsIcon },
+    { id: 'training-programs', label: 'Training Programs', count: 0, Icon: TrainingIcon },
+    { id: 'my-certificate', label: 'My Certificates', count: certificateCount, Icon: CertificateIcon },
+    { id: 'profile', label: 'Profile Completion', count: profileCompletion, Icon: ProfileIcon, unit: '%' },
+  ]
 
   function handleTabClick(id) {
     setActiveTab(id)
@@ -510,7 +510,7 @@ export default function UserDashboard() {
 
                 </section>
               <div className="student-stats-grid">
-                {dashboardCards.map(({ id, label, count, Icon }) => (
+                {dashboardCards.map(({ id, label, count, Icon, unit }) => (
                   <button
                     className="student-stat-card"
                     key={id}
@@ -518,7 +518,7 @@ export default function UserDashboard() {
                     onClick={() => handleTabClick(id)}
                   >
                     <Icon />
-                    <strong>{count}</strong>
+                    <strong>{count}{unit || ''}</strong>
                     <span>{label}</span>
                   </button>
                 ))}
@@ -676,6 +676,7 @@ export default function UserDashboard() {
     </main>
   )
 }
+
 
 
 

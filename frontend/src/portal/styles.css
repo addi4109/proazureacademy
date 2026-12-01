@@ -13085,3 +13085,10 @@ textarea:focus {
 .empty-state-card__title { margin: 0; font-size: 18px; }
 .empty-state-card__message { margin: 0; color: var(--muted, #6b7280); }
 
+
+/* one-viewport empty states */
+.my-certificates-page:has(.empty-state-page), .my-certificates-page { min-height: calc(100vh - 140px); display: flex; flex-direction: column; }
+.my-certificates-page .empty-state-page { flex: 1 1 auto; min-height: 50vh; }
+.student-main { min-height: 100vh; }
+.student-content { min-height: calc(100vh - 140px); }
+
