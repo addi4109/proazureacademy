@@ -356,6 +356,7 @@ export default function UserDashboard() {
     { id: 'my-learnings', label: 'My Learning', count: enrolledCourseIds.length, Icon: LearningsIcon },
     { id: 'training-programs', label: 'Training Programs', count: 0, Icon: TrainingIcon },
     { id: 'my-certificate', label: 'My Certificates', count: certificateCount, Icon: CertificateIcon },
+    { id: 'profile', label: 'Profile Completion', count: profileCompletion, Icon: ProfileIcon, unit: '%' },
   ]
   const profileSteps = [
     Boolean(profile.image),
@@ -506,13 +507,7 @@ export default function UserDashboard() {
                     <p className="student-profile-card__role">{role}</p>
                     <p className="student-profile-card__email">{user?.email}</p>
                   </div>
-                  <div className="student-profile-completion" aria-label="Profile completion" style={{ minWidth: 120 }}>
-                    <span className="student-profile-card__role">Profile Completion</span>
-                    <strong style={{ fontSize: '1.5rem' }}>{profileCompletion}%</strong>
-                    <div className="student-course-progress__track" style={{ marginTop: 6 }}>
-                      <span style={{ width: `${profileCompletion}%`, display: 'block', height: '100%', background: 'currentColor' }} />
-                    </div>
-                  </div>
+
                 </section>
               <div className="student-stats-grid">
                 {dashboardCards.map(({ id, label, count, Icon }) => (
@@ -681,3 +676,8 @@ export default function UserDashboard() {
     </main>
   )
 }
+
+
+
+
+
