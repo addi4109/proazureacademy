@@ -279,7 +279,6 @@ const navItems = [
   { id: 'documents', label: 'Documents', Icon: DocumentsIcon, title: 'Documents', subtitle: 'Manage documents for registered institutes.' },
   { id: 'reports', label: 'Reports', Icon: ReportsIcon, title: 'Reports', subtitle: 'Review generated institute reports.' },
   { id: 'add-institutes', label: 'Add Institutes', Icon: AddInstituteIcon, title: 'Add Institutes', subtitle: 'Add institute names for the registration dropdown.' },
-  { id: 'initiatives', label: 'Initiatives', Icon: InitiativesIcon, title: 'Initiatives', subtitle: 'The five focus areas of ProAzure Academy.' },
   { id: 'courses', label: 'Courses', Icon: CoursesIcon, title: 'Courses', subtitle: 'Manage the courses offered by ProAzure Academy.' },
   { id: 'assign-course', label: 'Assign Course', Icon: AssignCourseIcon, title: 'Assign Course', subtitle: 'Assign courses to institute students and faculty.' },
   { id: 'online-sessions', label: 'Online Sessions', Icon: OnlineSessionIcon, title: 'Online Sessions', subtitle: 'Add and manage live online sessions for students.' },
