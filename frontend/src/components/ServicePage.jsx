@@ -34,68 +34,54 @@ function OfferSteps({ items }) {
   )
 }
 
-function OfferTable({ headers, rows }) {
-  return (
-    <div className="training-offer__table">
-      <table>
-        <thead>
-          <tr>
-            <th>{headers[0]}</th>
-            <th>{headers[1]}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ key, title, description }, index) => (
-            <tr key={key}>
-              <td className="training-offer__domain" data-label={headers[0]}>
-                <div className="training-offer__title-cell">
-                  <span className="training-offer__index">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="training-offer__title">{title}</span>
-                </div>
-              </td>
-              <td className="training-offer__topics" data-label={headers[1]}>
-                <span className="training-offer__description">{description}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 function ServiceOffer({ offer }) {
   const [first, ...rest] = offer.sections
-
-  const offerTable = first.domains
-    ? {
-        headers: ['Domain', 'Training topics'],
-        rows: first.domains.map(({ domain, topics }) => ({
-          key: domain,
-          title: domain,
-          description: topics,
-        })),
-      }
-    : first.table && first.items
-      ? {
-          headers: ['Programme', 'Description'],
-          rows: first.items.map(({ title, description }) => ({
-            key: title,
-            title,
-            description,
-          })),
-        }
-      : null
 
   return (
     <section className="training-offer">
       <div className="training-offer__inner">
-        <span className="ic-section__eyebrow">Key Offerings</span>
         <h2>{first.heading}</h2>
         {first.lead && <p className="training-offer__lead">{first.lead}</p>}
-        {offerTable && <OfferTable headers={offerTable.headers} rows={offerTable.rows} />}
+        {first.domains && (
+          <div className="program-table training-offer__table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Domain</th>
+                  <th>Training topics</th>
+                </tr>
+              </thead>
+              <tbody>
+                {first.domains.map(({ domain, topics }) => (
+                  <tr key={domain}>
+                    <td className="training-offer__domain">{domain}</td>
+                    <td className="training-offer__topics">{topics}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {first.table && first.items && (
+          <div className="program-table training-offer__table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Programme</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {first.items.map(({ title, description }) => (
+                  <tr key={title}>
+                    <td className="training-offer__domain">{title}</td>
+                    <td>{description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {first.items && !first.table && <OfferItems items={first.items} variant={1} />}
 
         {rest.map((section, index) => (
@@ -193,7 +179,6 @@ export default function ServicePage({ service }) {
               className={`ic-process__rail${
                 service.journey.steps.length > 6 ? ' ic-process__rail--compact' : ''
               }${service.journey.steps.length === 5 ? ' ic-process__rail--five' : ''}`}
-              style={{ '--ic-steps': service.journey.steps.length }}
             >
               {service.journey.steps.map((step, index) => (
                 <li key={step}>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#102B50"/>
+  <path d="M8 48C18 39 25 31 32 19c6 12 13 20 24 29" fill="none" stroke="#1769AA" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 10l2.4 6.2L41 19l-6.6 2.8L32 28l-2.4-6.2L23 19l6.6-2.8L32 10Z" fill="#38A5E8"/>
+  <text x="32" y="43" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" letter-spacing="-1" fill="#FFFFFF">PA</text>
+</svg>

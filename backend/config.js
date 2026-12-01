@@ -195,23 +195,15 @@ function validateTurnstileConfiguration() {
 }
 
 function validatePasswordResetConfiguration() {
-  let frontendUrl = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')
+  const frontendUrl = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')
   if (!frontendUrl) return
 
   if (!/^https?:\/\/[^\s/]+$/i.test(frontendUrl)) {
     configurationError('FRONTEND_URL must be an http(s) origin without a path.')
   }
 
-  const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
-  const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(frontendUrl)
-  if (isProduction && frontendUrl.toLowerCase().startsWith('http://') && !isLocalHttp) {
-    process.env.FRONTEND_URL = `https://${frontendUrl.slice('http://'.length)}`
-    frontendUrl = String(process.env.FRONTEND_URL).trim().replace(/\/+$/, '')
-  }
-
   if (
-    isProduction &&
-    !isLocalHttp &&
+    String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production' &&
     !frontendUrl.toLowerCase().startsWith('https://')
   ) {
     configurationError('FRONTEND_URL must use HTTPS in production for password reset links.')
@@ -219,37 +211,19 @@ function validatePasswordResetConfiguration() {
 }
 
 function validateCorsConfiguration() {
-  let raw = String(process.env.CORS_ALLOWED_ORIGINS || '').trim()
+  const raw = String(process.env.CORS_ALLOWED_ORIGINS || '').trim()
   if (!raw) return
 
-  const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
-  let origins = parseList(raw)
+  const origins = parseList(raw)
   if (origins.some((origin) => !/^https?:\/\/[^\s/]+$/i.test(origin))) {
     configurationError(
       'CORS_ALLOWED_ORIGINS must contain comma-separated http(s) origins without paths.',
     )
   }
 
-  if (isProduction) {
-    const upgraded = origins.map((origin) => {
-      const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-      if (origin.toLowerCase().startsWith('http://') && !isLocalHttp) {
-        return `https://${origin.slice('http://'.length)}`
-      }
-      return origin
-    })
-    if (upgraded.some((origin, index) => origin !== origins[index])) {
-      process.env.CORS_ALLOWED_ORIGINS = upgraded.join(',')
-      origins = upgraded
-    }
-  }
-
   if (
-    isProduction &&
-    origins.some((origin) => {
-      const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-      return origin.toLowerCase().startsWith('http://') && !isLocalHttp
-    })
+    String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production' &&
+    origins.some((origin) => origin.toLowerCase().startsWith('http://'))
   ) {
     configurationError('CORS_ALLOWED_ORIGINS must use HTTPS in production.')
   }
@@ -271,6 +245,7 @@ function validateSecretConfiguration() {
   validateMongoConfiguration()
   validateAdminConfiguration()
   validateSupabaseConfiguration()
+  validateFirebaseConfiguration()
   validateTurnstileConfiguration()
   validatePasswordResetConfiguration()
   validateCorsConfiguration()
@@ -316,17 +291,10 @@ export const config = {
   frontendUrl: String(process.env.FRONTEND_URL || 'http://localhost:3000').trim().replace(/\/+$/, ''),
   passwordResetTtlMs: parsePositiveInt(process.env.PASSWORD_RESET_TTL_MS, 15 * 60 * 1000),
   turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY || '',
-  turnstileHostnames: [
-    ...new Set([
-      ...(process.env.TURNSTILE_HOSTNAMES || '')
-        .split(',')
-        .map((hostname) => hostname.trim().toLowerCase())
-        .filter(Boolean),
-      ...(String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
-        ? ['proazureacademy.vercel.app']
-        : []),
-    ]),
-  ],
+  turnstileHostnames: (process.env.TURNSTILE_HOSTNAMES || '')
+    .split(',')
+    .map((hostname) => hostname.trim().toLowerCase())
+    .filter(Boolean),
   // Legacy bootstrap only. These values are read once to create an individual
   // administrator account, then should be removed from the environment.
   adminEmail: String(process.env.ADMIN_EMAIL || '').trim(),
@@ -344,14 +312,7 @@ export const config = {
   adminPasswordRequireComplexity: parseBoolean(process.env.ADMIN_PASSWORD_REQUIRE_COMPLEXITY, true),
   adminMfaEncryptionKey: String(process.env.ADMIN_MFA_ENCRYPTION_KEY || '').trim(),
   adminMfaIssuer: String(process.env.ADMIN_MFA_ISSUER || 'ProAzure Academy').trim(),
-  corsAllowedOrigins: [
-    ...new Set([
-      ...parseOrigins(process.env.CORS_ALLOWED_ORIGINS),
-      ...(String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
-        ? ['https://proazureacademy.vercel.app', String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')].filter(Boolean)
-        : []),
-    ]),
-  ],
+  corsAllowedOrigins: parseOrigins(process.env.CORS_ALLOWED_ORIGINS),
   corsAllowCredentials: parseBoolean(process.env.CORS_ALLOW_CREDENTIALS, false),
   corsMaxAge: parsePositiveInt(process.env.CORS_MAX_AGE, 600),
   cspEnabled: parseBoolean(process.env.CSP_ENABLED, true),

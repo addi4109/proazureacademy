@@ -1,20 +1,44 @@
 import { Router } from 'express'
+import { requireAdmin } from '../middlewares/authMiddleware.js'
+import { registerObservabilityRoutes } from './v1ObservabilityRoutes.js'
 import adminRoutes from './adminRoutes.js'
 import authRoutes from './authRoutes.js'
 import awardsRoutes from './awardsRoutes.js'
+import coursesRoutes from './coursesRoutes.js'
+import courseAssignmentRoutes from './courseAssignmentRoutes.js'
+import documentRoutes from './documentRoutes.js'
 import executiveTeamRoutes from './executiveTeamRoutes.js'
+import initiativesRoutes from './initiativesRoutes.js'
+import instituteProfileRoutes from './instituteProfileRoutes.js'
+import instituteRoutes from './instituteRoutes.js'
 import newsRoutes from './newsRoutes.js'
+import onlineSessionsRoutes from './onlineSessionsRoutes.js'
 import partnersRoutes from './partnersRoutes.js'
+import profileRoutes from './profileRoutes.js'
+import registrationApprovalRoutes from './registrationApprovalRoutes.js'
 import universitiesRoutes from './universitiesRoutes.js'
+import userRoutes from './userRoutes.js'
 
 const router = Router()
 
-router.use('/auth', authRoutes)
 router.use('/admin', adminRoutes)
+router.use('/auth', authRoutes)
 router.use('/executive-team', executiveTeamRoutes)
 router.use('/awards-certificates', awardsRoutes)
+router.use('/courses', coursesRoutes)
+router.use('/course-assignments', courseAssignmentRoutes)
 router.use('/corporate-partners', partnersRoutes)
+router.use('/documents', documentRoutes)
 router.use('/nodal-universities', universitiesRoutes)
+router.use('/online-sessions', onlineSessionsRoutes)
+router.use('/initiatives', initiativesRoutes)
+router.use('/institute-profile', instituteProfileRoutes)
+router.use('/institutes', instituteRoutes)
 router.use('/news', newsRoutes)
+router.use('/profiles', profileRoutes)
+router.use('/approvals', registrationApprovalRoutes)
+router.use('/users', userRoutes)
+
+registerObservabilityRoutes(router, requireAdmin)
 
 export default router

@@ -1,29 +1,90 @@
+# Single shared backend for both the website and the student portal.
+# Deploy one Render web service from this `backend/` folder. Set secrets in the
+# Render dashboard (sync: false) — never commit real values.
 services:
   - type: web
-    name: proazure-website-backend
-    env: node
+    name: proazure-backend
+    runtime: node
     rootDir: backend
+    region: oregon
+    plan: starter
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 10000
-      - key: FRONTEND_URL
-        value: https://proazureacademy.vercel.app
-      - key: CORS_ALLOWED_ORIGINS
-        value: https://proazureacademy.vercel.app,https://proazure-website-frontend.onrender.com
+
+      # MongoDB
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        sync: false
+
+      # Cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        sync: false
+
+      # Firebase Admin (verify ID tokens). Provide ONE source.
+      # Paste the full service-account JSON as a single-line secret in the dashboard.
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: FIREBASE_CHECK_REVOKED
+        value: "true"
+      - key: FIREBASE_REQUIRE_EMAIL_VERIFIED
+        value: "true"
+      - key: AUTH_BLOCK_INACTIVE_ACCOUNTS
+        value: "true"
+
+      # Cloudflare Turnstile (server secret). Frontend gets the site key.
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
       - key: TURNSTILE_HOSTNAMES
-        value: proazureacademy.vercel.app,localhost,127.0.0.1
-  - type: web
-    name: proazure-website-frontend
-    env: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+        sync: false
+
+      # CORS: comma-separated origins. Must include the Vercel frontend origin.
+      # HTTPS required in production. Example value set in dashboard:
+      #   https://your-app.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CORS_ALLOW_CREDENTIALS
+        value: "false"
+
+      # Public origin used in password-reset links. HTTPS in production.
+      - key: FRONTEND_URL
+        sync: false
+
+      # Content Security Policy
+      - key: CSP_ENABLED
+        value: "true"
+      - key: CSP_ENFORCE
+        value: "false"
+
+      # Admin bootstrap (legacy one-time). Remove after first migrated login.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_MFA_ENCRYPTION_KEY
+        sync: false
+
+      # Optional: SMTP password reset, Supabase storage, EmailJS
+      - key: SMTP_EMAIL
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        sync: false

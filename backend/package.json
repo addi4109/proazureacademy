@@ -1,11 +1,12 @@
 {
-  "name": "proazure-website-backend",
+  "name": "proazure-academy-backend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "node index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "check:env": "node scripts/checkEnvironment.js"
   },
   "dependencies": {
     "argon2": "^0.44.0",

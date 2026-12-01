@@ -1,0 +1,30 @@
+import { database } from '../mongo.js'
+
+export const profilesModel = database.collection('user-profiles')
+
+export function publicProfile(profile) {
+  const role = String(profile.role || 'Student')
+  const normalizedRole =
+    role === 'Learner' || role === 'Learners'
+      ? 'Student'
+      : role === 'Collaborators'
+        ? 'Faculty'
+        : role
+
+  return {
+    name: String(profile.name || ''),
+    phone: String(profile.phone || ''),
+    location: String(profile.location || ''),
+    course: String(profile.course || ''),
+    class: String(profile.class || ''),
+    bio: String(profile.bio || ''),
+    options: Array.isArray(profile.options) ? profile.options : [],
+    image: String(profile.image || ''),
+    email: String(profile.email || ''),
+    instituteId: String(profile.instituteId || ''),
+    instituteName: String(profile.instituteName || ''),
+    role: normalizedRole,
+    active: profile.active !== false,
+    updatedAt: profile.updatedAt || null,
+  }
+}

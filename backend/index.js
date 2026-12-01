@@ -14,9 +14,14 @@ import { requestIdMiddleware, securityHeaders } from './middlewares/securityHead
 import { corsMiddleware } from './middlewares/cors.middleware.js'
 import { contentSecurityPolicy } from './middlewares/csp.middleware.js'
 import { apiRateLimit } from './middlewares/rateLimit.middleware.js'
+import { runLegacyMigrations } from './jobs/legacyMigrations.js'
 import { ensureAdminAccountIndexes } from './models/adminAccountModel.js'
 import { ensureAdminSessionIndexes } from './models/adminSessionModel.js'
 import { ensureRateLimitIndexes } from './models/rateLimitModel.js'
+import { ensureDataLifecycleIndexes } from './models/dataLifecycleJobModel.js'
+import { ensureFileAuditIndexes } from './models/fileAuditModel.js'
+import { ensureSecurityAuditIndexes } from './models/securityAuditEventModel.js'
+import { startDataLifecycleWorker } from './jobs/dataLifecycleWorker.js'
 
 const app = express()
 
@@ -47,10 +52,14 @@ app.use(errorMiddleware)
 
 connectDatabase()
   .then(async () => {
+    await runLegacyMigrations()
     await Promise.all([
       ensureAdminSessionIndexes(),
       ensureAdminAccountIndexes(),
       ensureRateLimitIndexes(),
+      ensureDataLifecycleIndexes(),
+      ensureFileAuditIndexes(),
+      ensureSecurityAuditIndexes(),
     ])
 
     const { countAdminAccounts, migrateLegacyAdminAccount } = await import(
@@ -70,6 +79,7 @@ connectDatabase()
 
     app.listen(config.port, () => {
       console.log(`API listening on http://localhost:${config.port}`)
+      startDataLifecycleWorker()
     })
   })
   .catch((error) => {

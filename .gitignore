@@ -1,19 +1,7 @@
-# Local secrets and build output
+node_modules/
+dist/
 .env
 .env.*
 !.env.example
-.envrc
-.npmrc
-.secrets/
-*.pem
-*.key
-*.p8
-*.p12
-*.pfx
-*.mobileprovision
-*service-account*.json
-*serviceAccount*.json
-*firebase-adminsdk*.json
-*credentials*.json
-node_modules/
-dist/
+old/
+*.log

@@ -1,0 +1,160 @@
+import { useEffect, useState } from 'react'
+import { onAuthStateChanged } from 'firebase/auth'
+import { firebaseAuth } from '../lib/firebase.js'
+import { fetchCourses, syncLearningState } from '../lib/executiveTeam.js'
+import facultyProgramImage from '../assets/faculty-devlopment.jpg'
+import DashboardPageLoader from './DashboardPageLoader.jsx'
+import LoadingSpinner from './LoadingSpinner.jsx'
+
+function getCompletionPercentage(course, progress) {
+  const chapterCount =
+    Array.isArray(course?.chapterDetails) && course.chapterDetails.length
+      ? course.chapterDetails.length
+      : Number(course?.chapters) || 0
+  if (!chapterCount) return 0
+
+  if (typeof progress === 'number' && Number.isFinite(progress)) {
+    return Math.max(0, Math.min(100, Math.round(progress)))
+  }
+
+  if (!progress || typeof progress !== 'object') return 0
+
+  const reported = Number(progress.percentage ?? progress.completion)
+  if (Number.isFinite(reported)) return Math.max(0, Math.min(100, Math.round(reported)))
+
+  const completed = Array.isArray(progress.completedChapters) ? progress.completedChapters.length : 0
+  return Math.min(100, Math.round((completed / chapterCount) * 100))
+}
+
+export default function MyLearningsPage() {
+  const [courses, setCourses] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    let latestLoad = 0
+
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
+      const loadId = ++latestLoad
+      setLoading(true)
+      setError('')
+      setCourses([])
+
+      if (!currentUser) {
+        setLoading(false)
+        return
+      }
+
+      syncLearningState(currentUser)
+        .then((learning) => {
+          if (!active || loadId !== latestLoad) return null
+          const enrolledIds = Array.isArray(learning?.enrolledCourseIds)
+            ? learning.enrolledCourseIds.map(String)
+            : []
+          if (!enrolledIds.length) return []
+
+          return fetchCourses().then((data) => {
+            if (!active || loadId !== latestLoad) return null
+            const coursesById = new Map((data.courses || []).map((course) => [String(course.id), course]))
+            const progressByCourseId = learning?.progressByCourseId || {}
+
+            return enrolledIds
+              .map((id) => {
+                const course = coursesById.get(String(id))
+                if (!course) return null
+                const progress = progressByCourseId[id] ?? progressByCourseId[String(id)]
+                return { ...course, progress }
+              })
+              .filter(Boolean)
+          })
+        })
+        .then((nextCourses) => {
+          if (active && loadId === latestLoad && nextCourses) setCourses(nextCourses)
+        })
+        .catch((requestError) => {
+          if (active && loadId === latestLoad) {
+            setError(requestError.message || 'Could not load your learnings.')
+          }
+        })
+        .finally(() => {
+          if (active && loadId === latestLoad) setLoading(false)
+        })
+    })
+
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+
+  return (
+    <main className="my-learnings">
+      <section className="my-learnings__hero">
+        <div className="my-learnings__hero-copy">
+          <span className="my-learnings__eyebrow">Student Portal</span>
+          <h1>My Learnings</h1>
+          <p>All the courses you have enrolled in, in one place.</p>
+        </div>
+      </section>
+
+      <section className="my-learnings__body">
+        {loading && <DashboardPageLoader label="Loading your courses..." />}
+        {error && <p className="my-learnings__message my-learnings__message--error">{error}</p>}
+        {loading ? (
+          <LoadingSpinner label="Loading your courses..." />
+        ) : !courses.length ? (
+          <div className="my-learnings__empty">
+            <h2>No enrolled courses yet</h2>
+            <p>Browse the course catalog and enroll in a course to see it here.</p>
+            <a className="my-learnings__button" href="/courses">
+              Browse Courses
+            </a>
+          </div>
+        ) : (
+          <div className="my-learnings__grid">
+            {courses.map((course) => {
+              const completion = getCompletionPercentage(course, course.progress)
+
+              return (
+                <article className="my-learnings__card" key={course.id}>
+                  <div className="my-learnings__card-media">
+                    <img src={course.imageUrl || facultyProgramImage} alt="" />
+                  </div>
+                  <div className="my-learnings__card-body">
+                    <span className="my-learnings__card-eyebrow">{course.targetRole || 'Course'}</span>
+                    <h2>{course.title}</h2>
+                    <p>{course.description}</p>
+                    <div className="my-learnings__card-meta">
+                      <span>{course.domain}</span>
+                      <span>{course.chapters} chapters</span>
+                      <span>{course.time}</span>
+                    </div>
+                    <div className="my-learnings__progress">
+                      <div className="my-learnings__progress-meta">
+                        <span>Course completion</span>
+                        <strong>{completion}%</strong>
+                      </div>
+                      <div className="my-learnings__progress-track">
+                        <div
+                          className="my-learnings__progress-bar"
+                          style={{ width: `${completion}%` }}
+                        />
+                      </div>
+                    </div>
+                    <a
+                      className="my-learnings__button"
+                      href={`/courses/${encodeURIComponent(course.id)}`}
+                    >
+                      Continue Learning
+                    </a>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}

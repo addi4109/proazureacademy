@@ -1,6 +1,6 @@
 import { createApiClient } from '../vendor/proazure/api-client'
 
-const API_BASE = 'https://proazureacademy-he5k.onrender.com/api'
+const API_BASE = String(import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
 
 const client = createApiClient({ baseUrl: API_BASE })
 

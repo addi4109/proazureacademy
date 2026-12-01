@@ -148,7 +148,7 @@ export default function InstituteCollaborationPage() {
         <div className="ic-section__inner">
           <span className="ic-section__eyebrow">How We Work</span>
           <h2>Our Collaboration Process</h2>
-          <ol className="ic-process__rail" style={{ '--ic-steps': collaborationProcess.length }}>
+          <ol className="ic-process__rail">
             {collaborationProcess.map((step, index) => (
               <li key={step.title}>
                 <span className="ic-step__number">{String(index + 1).padStart(2, '0')}</span>
