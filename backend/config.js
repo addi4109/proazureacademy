@@ -337,7 +337,14 @@ export const config = {
   adminPasswordRequireComplexity: parseBoolean(process.env.ADMIN_PASSWORD_REQUIRE_COMPLEXITY, true),
   adminMfaEncryptionKey: String(process.env.ADMIN_MFA_ENCRYPTION_KEY || '').trim(),
   adminMfaIssuer: String(process.env.ADMIN_MFA_ISSUER || 'ProAzure Academy').trim(),
-  corsAllowedOrigins: parseOrigins(process.env.CORS_ALLOWED_ORIGINS),
+  corsAllowedOrigins: [
+    ...new Set([
+      ...parseOrigins(process.env.CORS_ALLOWED_ORIGINS),
+      ...(String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production'
+        ? ['https://proazureacademy.vercel.app', String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')].filter(Boolean)
+        : []),
+    ]),
+  ],
   corsAllowCredentials: parseBoolean(process.env.CORS_ALLOW_CREDENTIALS, false),
   corsMaxAge: parsePositiveInt(process.env.CORS_MAX_AGE, 600),
   cspEnabled: parseBoolean(process.env.CSP_ENABLED, true),
