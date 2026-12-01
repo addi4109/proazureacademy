@@ -13472,3 +13472,15 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Remove horizontal scrollbars from admin dashboard */
+.admin-shell,
+.admin-main,
+.admin-content,
+.admin-data-table,
+.institute-students__table,
+.course-page__table-wrap {
+  overflow-x: hidden !important;
+}
+html, body { overflow-x: hidden; }
+
