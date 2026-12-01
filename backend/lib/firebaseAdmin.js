@@ -1,0 +1,204 @@
+import '../config.js'
+import { readFileSync } from 'node:fs'
+import { isAbsolute, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { cert, getApps, initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+import { logServerError } from './redactedLogger.js'
+
+const FIREBASE_NOT_CONFIGURED_ERROR = 'Firebase Admin is not configured.'
+const FIREBASE_DELETE_ERROR = 'Could not delete Firebase Auth user.'
+
+let firebaseAuthClient = null
+let initializationError = ''
+
+function sanitizeLogMessage(value) {
+  return String(value || '').replace(/\?[^\s]*/g, '')
+}
+
+function loggableError(error, fallbackMessage) {
+  return {
+    name: error?.name || 'Error',
+    code: error?.code || '',
+    status: error?.status,
+    message: sanitizeLogMessage(error?.message || fallbackMessage),
+    details: '',
+  }
+}
+
+function setInitializationError(message, error) {
+  if (!initializationError) {
+    logServerError('firebase_admin_init_failed', loggableError(error, message), null)
+  }
+  initializationError = message
+}
+
+function readServiceAccount() {
+  const inline = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()
+  if (inline) {
+    try {
+      return JSON.parse(inline)
+    } catch (error) {
+      setInitializationError('Firebase service account JSON is invalid.', error)
+      return null
+    }
+  }
+
+  const serviceAccountPath = String(
+    process.env.FIREBASE_SERVICE_ACCOUNT_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS || '',
+  ).trim()
+
+  if (serviceAccountPath) {
+    try {
+      const backendRoot = fileURLToPath(new URL('..', import.meta.url))
+      const resolvedPath = isAbsolute(serviceAccountPath)
+        ? serviceAccountPath
+        : resolve(backendRoot, serviceAccountPath)
+      return JSON.parse(readFileSync(resolvedPath, 'utf8'))
+    } catch (error) {
+      setInitializationError('Firebase service account could not be read.', error)
+      return null
+    }
+  }
+
+  setInitializationError(FIREBASE_NOT_CONFIGURED_ERROR)
+  return null
+}
+
+function getFirebaseAuthClient() {
+  if (firebaseAuthClient) {
+    initializationError = ''
+    return firebaseAuthClient
+  }
+
+  try {
+    if (getApps().length) {
+      firebaseAuthClient = getAuth(getApps()[0])
+      initializationError = ''
+      return firebaseAuthClient
+    }
+
+    const serviceAccount = readServiceAccount()
+    if (!serviceAccount) return null
+
+    firebaseAuthClient = getAuth(initializeApp({ credential: cert(serviceAccount) }))
+    initializationError = ''
+    return firebaseAuthClient
+  } catch (error) {
+    setInitializationError('Firebase Admin could not be initialized.', error)
+    return null
+  }
+}
+
+export function getFirebaseAdminStatus() {
+  const ready = Boolean(getFirebaseAuthClient())
+  return {
+    ready,
+    error: ready ? '' : FIREBASE_NOT_CONFIGURED_ERROR,
+  }
+}
+
+export async function verifyFirebaseIdToken(idToken, { requireEmailVerification = true } = {}) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  return auth.verifyIdToken(idToken, true).then(async (decoded) => {
+    // Check if the user's account is disabled
+    try {
+      const userRecord = await auth.getUser(decoded.uid)
+      if (userRecord.disabled) {
+        const err = new Error('User account is disabled')
+        err.code = 'account_disabled'
+        throw err
+      }
+    } catch (e) {
+      // If we cannot fetch user info, rethrow the original verification error
+      throw e
+    }
+    // Enforce email verification if email is present
+    if (requireEmailVerification && decoded.email && decoded.email_verified === false) {
+      const err = new Error('Email not verified')
+      err.code = 'email_not_verified'
+      throw err
+    }
+    return decoded
+  })
+}
+
+export async function findFirebaseUserByEmail(email) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  return auth.getUserByEmail(String(email || '').trim().toLowerCase())
+}
+
+export async function updateFirebasePassword(uid, password) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  await auth.updateUser(String(uid || '').trim(), { password: String(password) })
+}
+
+export async function revokeFirebaseRefreshTokens(uid) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) return false
+
+  await auth.revokeRefreshTokens(String(uid || '').trim())
+  return true
+}
+
+export async function createFirebaseCustomToken(uid, claims = {}) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  return auth.createCustomToken(String(uid || '').trim(), claims)
+}
+
+export async function deleteFirebaseAuthUser({ uid, email }) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    return { ok: false, status: 'not_configured', error: FIREBASE_NOT_CONFIGURED_ERROR }
+  }
+
+  const normalizedUid = String(uid || '').trim()
+  const normalizedEmail = String(email || '').trim().toLowerCase()
+
+  if (!normalizedUid && !normalizedEmail) {
+    return { ok: false, status: 'not_found', error: 'No Firebase identity found for this user.' }
+  }
+
+  try {
+    let targetUid = normalizedUid
+    if (!targetUid) {
+      const firebaseUser = await auth.getUserByEmail(normalizedEmail)
+      targetUid = firebaseUser.uid
+    }
+
+    await auth.deleteUser(targetUid)
+    return { ok: true, status: 'deleted' }
+  } catch (error) {
+    logServerError('firebase_auth_delete_failed', loggableError(error, FIREBASE_DELETE_ERROR), null)
+
+    if (error?.code === 'auth/user-not-found') {
+      return { ok: true, status: 'not_found' }
+    }
+
+    return { ok: false, status: 'failed', error: FIREBASE_DELETE_ERROR }
+  }
+}

@@ -1,0 +1,369 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  createUserWithEmailAndPassword,
+  reload,
+  sendEmailVerification,
+  updateProfile,
+} from 'firebase/auth'
+import loginImage from '../assets/login.jpg'
+import institutionsRoleImage from '../assets/role-institution-and-educators.png'
+import facultyRoleImage from '../assets/role-collaborators.png'
+import studentRoleImage from '../assets/role-lerner.png'
+import Turnstile from './Turnstile.jsx'
+import { firebaseAuth } from '../lib/firebase.js'
+import { sendInstitutionRegistrationEmail } from '../lib/emailjs.js'
+import {
+  createRegistrationApproval,
+  fetchInstitutes,
+  verifyRegistrationCaptcha,
+} from '../lib/executiveTeam.js'
+import {
+  getDashboardPathForRole,
+  getUserRole,
+  isApprovalRole,
+  saveUserRole,
+} from '../lib/dashboardRoutes.js'
+
+const registrationRoles = [
+  {
+    id: 'institutions-educators',
+    label: 'Institutions and Educators',
+    hint: 'Register as an institution or educator',
+    image: institutionsRoleImage,
+  },
+  {
+    id: 'faculty',
+    label: 'Faculty',
+    hint: 'Register as a faculty member or academic contributor',
+    image: facultyRoleImage,
+  },
+  {
+    id: 'student',
+    label: 'Student',
+    hint: 'Register to explore programs and learning resources',
+    image: studentRoleImage,
+  },
+]
+
+function getAuthErrorMessage(error) {
+  if (error?.code === 'auth/email-already-in-use') return 'This email is already registered.'
+  if (error?.code === 'auth/invalid-email') return 'Please enter a valid email address.'
+  if (error?.code === 'auth/weak-password') return 'Password should be at least 6 characters.'
+  if (error?.code === 'auth/configuration-not-found' || error?.code === 'auth/operation-not-allowed') {
+    return 'Firebase Email/Password sign-in is not enabled. Enable it in Firebase Console → Authentication → Sign-in method.'
+  }
+  if (error?.code === 'auth/unauthorized-domain') {
+    return 'This domain is not authorized in Firebase Authentication settings.'
+  }
+  return error?.message || 'Could not create your account.'
+}
+
+export default function RegisterPage() {
+  const captchaRef = useRef(null)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [selectedRole, setSelectedRole] = useState('')
+  const [registering, setRegistering] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [verificationEmail, setVerificationEmail] = useState('')
+  const approvalRetryRef = useRef(null)
+  const [modalMessage, setModalMessage] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [approvalSubmitted, setApprovalSubmitted] = useState(false)
+  const [institutes, setInstitutes] = useState([])
+  const [institutesLoading, setInstitutesLoading] = useState(false)
+  const [institutesError, setInstitutesError] = useState('')
+
+    function getPostVerificationPath(user = firebaseAuth.currentUser) {
+    const role = getUserRole(user)
+    return isApprovalRole(role) ? '/pending-approval' : getDashboardPathForRole(role)
+  }
+
+  async function retryPendingApproval() {
+    const payload = approvalRetryRef.current
+    if (!payload) return true
+
+    try {
+      await createRegistrationApproval(payload)
+      approvalRetryRef.current = null
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  
+  const selectedRoleData = registrationRoles.find((role) => role.id === selectedRole)
+
+  function handleRoleSelect(role) {
+    setSelectedRole(role.id)
+    setFormError('')
+    setTurnstileToken('')
+    captchaRef.current?.reset()
+  }
+
+  function handleChangeRole() {
+    setSelectedRole('')
+    setFormError('')
+    setTurnstileToken('')
+    captchaRef.current?.reset()
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+  }
+
+async function handleCheckVerification() {
+    const user = firebaseAuth.currentUser
+    if (!user) {
+      setModalMessage('No active account found. Please register again.')
+      return
+    }
+
+    setChecking(true)
+    setModalMessage('')
+    try {
+      await reload(user)
+      if (user.emailVerified) {
+        if (await retryPendingApproval()) {
+          window.location.replace(getPostVerificationPath(user))
+        } else {
+          setModalMessage(
+            'Your email is verified, but your registration could not be submitted for approval. Please try again.',
+          )
+        }
+      } else {
+        setModalMessage('Your email is not verified yet. Please check your inbox.')
+      }
+    } catch (error) {
+      setModalMessage(error?.message || 'Could not check verification right now.')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function handleResendVerification() {
+    const user = firebaseAuth.currentUser
+    if (!user) return
+
+    setModalMessage('')
+    try {
+      await sendEmailVerification(user)
+      setModalMessage('A new verification link has been sent.')
+    } catch (error) {
+      setModalMessage(error?.message || 'Could not resend the verification link.')
+    }
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-layout">
+        <div className="auth-visual">
+          <img src={loginImage} alt="" />
+          <div className="auth-visual__content">
+            <span className="auth-visual__eyebrow">ProAzure Academy</span>
+            <h2>Learning that moves with the industry.</h2>
+            <p>
+              Practical programs for educators, institutions and professionals who want
+              skills that make a measurable difference.
+            </p>
+          </div>
+        </div>
+        <div className="auth-panel">
+          <div
+            className={`auth-card auth-card--register auth-card--registration ${approvalSubmitted ? 'auth-card--registration-success' : ''}`}
+          >
+            {approvalSubmitted ? (
+              <div className="register-success">
+                <div className="register-success__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m8 12.5 2.5 2.5L16 9.5" />
+                  </svg>
+                </div>
+                <span className="register-success__eyebrow">Registration submitted</span>
+                <h1>Registration successful</h1>
+                <p>
+                  Thank you for registering with ProAzure Academy. Your account has been created
+                  successfully.
+                </p>
+              </div>
+            ) : !selectedRoleData ? (
+              <>
+                <div className="auth-card__header">
+                  <h1>Choose Your Role</h1>
+                  <p>Select how you want to use ProAzure Academy to continue.</p>
+                </div>
+                <div className="role-select__grid">
+                  {registrationRoles.map((role) => (
+                    <button
+                      className="role-select__card"
+                      key={role.id}
+                      type="button"
+                      onClick={() => handleRoleSelect(role)}
+                    >
+                      <img src={role.image} alt="" />
+                      <span className="role-select__card-copy">
+                        <strong>{role.label}</strong>
+                        <small>{role.hint}</small>
+                      </span>
+                      <span className="role-select__card-arrow" aria-hidden="true">
+                        →
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="auth-card__header auth-card__header--with-back">
+                  <div className="auth-card__header-copy">
+                    <h1>Create Account</h1>
+                    <p>
+                      Registering as{' '}
+                      <strong className="role-select__current">{selectedRoleData.label}</strong>.
+                    </p>
+                  </div>
+                  <button
+                    className="auth-card__back"
+                    type="button"
+                    onClick={handleChangeRole}
+                    aria-label="Back to role selection"
+                  >
+                    ← Back
+                  </button>
+                </div>
+                <form className="auth-form" onSubmit={handleSubmit}>
+                  <input type="hidden" name="role" value={selectedRoleData.label} />
+                  <div className="contact-field">
+                    <label htmlFor="register-name">Full Name</label>
+                    <input
+                      id="register-name"
+                      name="name"
+                      type="text"
+                      placeholder="Enter your full name"
+                      required
+                    />
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="register-institute">Select Your Institute</label>
+                    <select
+                      id="register-institute"
+                      name="instituteId"
+                      defaultValue=""
+                      required
+                      disabled={institutesLoading}
+                    >
+                      <option value="" disabled>
+                        {institutesLoading ? 'Loading institutes...' : 'Select your institute'}
+                      </option>
+                      {institutes.map((institute) => (
+                        <option
+                          key={institute.id}
+                          value={institute.instituteId || institute.id}
+                        >
+                          {institute.instituteName}
+                        </option>
+                      ))}
+                      {!institutesLoading && institutes.length === 0 && (
+                        <option value="" disabled>
+                          No institutes available yet
+                        </option>
+                      )}
+                    </select>
+                    {institutesError && (
+                      <p className="contact-form__error register-institute__error" role="alert">
+                        {institutesError}
+                      </p>
+                    )}
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="register-email">Email Address</label>
+                    <input
+                      id="register-email"
+                      name="email"
+                      type="email"
+                      placeholder="Enter your email address"
+                      required
+                    />
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="register-password">Password</label>
+                    <input
+                      id="register-password"
+                      name="password"
+                      type="password"
+                      placeholder="Create a password"
+                      required
+                    />
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="register-confirm-password">Confirm Password</label>
+                    <input
+                      id="register-confirm-password"
+                      name="confirmPassword"
+                      type="password"
+                      placeholder="Confirm your password"
+                      required
+                    />
+                  </div>
+                  <div className="contact-field">
+                    <label>Security check</label>
+                    <Turnstile ref={captchaRef} onTokenChange={setTurnstileToken} action="user_register" />
+                  </div>
+                  {formError && (
+                    <p className="contact-form__error" role="alert">
+                      {formError}
+                    </p>
+                  )}
+                  <button
+                    className={`contact-submit auth-submit ${registering ? 'auth-submit--loading' : ''}`}
+                    type="submit"
+                    disabled={registering}
+                  >
+                    {registering && <span className="auth-submit__spinner" aria-hidden="true" />}
+                    {registering ? 'Creating account...' : 'Register'}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {verificationEmail && (
+        <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="verify-email-title">
+          <div className="auth-modal__card">
+            <div className="auth-modal__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+            </div>
+            <h2 id="verify-email-title">Verify your email</h2>
+            <p>
+              We sent a verification link to <strong>{verificationEmail}</strong>. Open it to
+              activate your account.
+            </p>
+            <p className="auth-modal__hint">
+              This popup stays open until you verify your email. Your account will be activated
+              automatically once verified.
+            </p>
+            {modalMessage && (
+              <p className="auth-modal__message" role="status">
+                {modalMessage}
+              </p>
+            )}
+            <div className="auth-modal__actions">
+              <button className="contact-submit auth-submit" type="button" onClick={handleCheckVerification} disabled={checking}>
+                {checking ? 'Checking...' : "I've verified"}
+              </button>
+              <button className="auth-modal__secondary" type="button" onClick={handleResendVerification}>
+                Resend verification link
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
