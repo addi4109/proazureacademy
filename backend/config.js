@@ -245,7 +245,6 @@ function validateSecretConfiguration() {
   validateMongoConfiguration()
   validateAdminConfiguration()
   validateSupabaseConfiguration()
-  validateFirebaseConfiguration()
   validateTurnstileConfiguration()
   validatePasswordResetConfiguration()
   validateCorsConfiguration()

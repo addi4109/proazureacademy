@@ -1,4 +1,3 @@
-import { verifyFirebaseIdToken } from '../lib/firebaseAdmin.js'
 import { getAdminSession } from '../services/authService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
 
