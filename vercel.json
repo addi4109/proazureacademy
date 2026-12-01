@@ -3,7 +3,7 @@
   "installCommand": "cd frontend && npm install",
   "outputDirectory": "frontend/dist",
   "framework": "vite",
-  "rewrites": [
+  "rewrites": [{ "source": "/api/(.*)", "destination": "https://proazureacademy-he5k.onrender.com/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "env": {
@@ -11,3 +11,4 @@
     "VITE_TURNSTILE_SITE_KEY": "0x4AAAAAAGVKWKWNuPu2BgLe"
   }
 }
+
