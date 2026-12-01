@@ -13154,3 +13154,9 @@ textarea:focus {
 .course-page__hero::before, .course-page__hero::after { content: none !important; display: none !important; }
 .course-page__hero-image { z-index: 0; }
 
+
+/* remove any faint blue overlay layers above course content */
+.course-page > * { }
+.course-page__main { isolation: isolate; }
+.course-page__chapters + .course-page__main, .course-page__chapters ~ .course-page__main { }
+
