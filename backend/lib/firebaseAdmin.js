@@ -45,7 +45,9 @@ function readServiceAccount() {
   }
 
   const serviceAccountPath = String(
-    process.env.FIREBASE_SERVICE_ACCOUNT_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS || '',
+    process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+      'firebase-service-account.json',
   ).trim()
 
   if (serviceAccountPath) {

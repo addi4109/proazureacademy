@@ -164,7 +164,9 @@ function validateFirebaseConfiguration() {
   // `firebase_not_configured`; missing/invalid sources must not crash startup.
   const inline = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()
   const pathValue = String(
-    process.env.FIREBASE_SERVICE_ACCOUNT_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS || '',
+    process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+      'firebase-service-account.json',
   ).trim()
 
   if (!inline && !pathValue) return

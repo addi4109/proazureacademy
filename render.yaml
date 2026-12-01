@@ -38,6 +38,9 @@ services:
       # Paste the full service-account JSON as a single-line secret in the dashboard.
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
+      # Hardcoded default; firebase-service-account.json is read from backend/ if present.
+      - key: FIREBASE_SERVICE_ACCOUNT_PATH
+        value: firebase-service-account.json
       - key: FIREBASE_CHECK_REVOKED
         value: "true"
       - key: FIREBASE_REQUIRE_EMAIL_VERIFIED
@@ -88,4 +91,6 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         sync: false
+
+
 
