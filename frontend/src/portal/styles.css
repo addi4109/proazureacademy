@@ -13145,3 +13145,7 @@ textarea:focus {
 .course-page__chapters { z-index: 25; }
 .student-overlay { display: none; }
 
+
+.course-page__content::before, .course-page__content::after, .course-page::before, .course-page::after { content: none !important; display: none !important; }
+.course-page__main { background: var(--light-bg, #fff); }
+
