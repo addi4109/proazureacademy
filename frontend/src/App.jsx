@@ -958,6 +958,9 @@ export default function App() {
                     aria-expanded={activeServiceSlug === slug}
                     aria-controls="what-we-do-detail"
                   >
+                    <span className="what-we-do__card-icon" aria-hidden="true">
+                      <ServiceIcon name={icon} />
+                    </span>
                     <h3>{title}</h3>
                   </button>
                 ))}
@@ -997,6 +1000,9 @@ export default function App() {
                   const card = whatWeDoCards.find((item) => item.slug === service.slug)
                   return (
                     <article className="what-we-do__mobile-card" key={service.slug}>
+                      <span className="what-we-do__card-icon" aria-hidden="true">
+                        <ServiceIcon name={card?.icon} />
+                      </span>
                       <h3>{service.title}</h3>
                       <p>{service.description}</p>
                       <p>{service.details}</p>
