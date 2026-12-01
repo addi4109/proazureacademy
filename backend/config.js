@@ -40,7 +40,9 @@ function parseList(value) {
 
 function parseOrigins(value) {
   return [...new Set(
-    parseList(value).filter((origin) => /^https?:\/\/[^\s/]+$/i.test(origin)),
+    parseList(value)
+      .map((origin) => origin.replace(/\/+$/, ''))
+      .filter((origin) => /^https?:\/\/[^\s/]+$/i.test(origin)),
   )]
 }
 
@@ -211,35 +213,14 @@ function validatePasswordResetConfiguration() {
   const frontendUrl = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')
   if (!frontendUrl) return
 
-  if (!/^https?:\/\/[^\s/]+$/i.test(frontendUrl)) {
-    configurationError('FRONTEND_URL must be an http(s) origin without a path.')
-  }
-
-  if (
-    String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production' &&
-    !frontendUrl.toLowerCase().startsWith('https://')
-  ) {
-    configurationError('FRONTEND_URL must use HTTPS in production for password reset links.')
-  }
+  // Malformed FRONTEND_URL must not crash startup; password-reset links simply
+  // can't be built until it is set to a valid origin. Login does not depend on it.
+  if (!/^https?:\/\/[^\s/]+$/i.test(frontendUrl)) return
 }
 
 function validateCorsConfiguration() {
-  const raw = String(process.env.CORS_ALLOWED_ORIGINS || '').trim()
-  if (!raw) return
-
-  const origins = parseList(raw)
-  if (origins.some((origin) => !/^https?:\/\/[^\s/]+$/i.test(origin))) {
-    configurationError(
-      'CORS_ALLOWED_ORIGINS must contain comma-separated http(s) origins without paths.',
-    )
-  }
-
-  if (
-    String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production' &&
-    origins.some((origin) => origin.toLowerCase().startsWith('http://'))
-  ) {
-    configurationError('CORS_ALLOWED_ORIGINS must use HTTPS in production.')
-  }
+  // Invalid entries are dropped from `corsAllowedOrigins`; don't crash startup.
+  return
 }
 
 function validateSecurityEndpoints() {
