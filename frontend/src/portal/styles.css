@@ -13138,8 +13138,8 @@ textarea:focus {
 
 /* no overlay over course content */
 .course-page__main { position: relative; z-index: 5; }
-.course-page__main::before { content: none !important; }
-.course-page__main::after { content: none !important; }
+.course-page__main::before { content: none !important; display: none !important; }
+.course-page__main::after { content: none !important; display: none !important; }
 .course-page__hero { z-index: 0; }
 .course-page__hero-image { opacity: 0.18; }
 .course-page__chapters { z-index: 25; }
@@ -13148,4 +13148,5 @@ textarea:focus {
 
 .course-page__content::before, .course-page__content::after, .course-page::before, .course-page::after { content: none !important; display: none !important; }
 .course-page__main { background: var(--light-bg, #fff); }
+
 
