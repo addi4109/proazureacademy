@@ -6,6 +6,7 @@ import './admin/styles.css'
 import './portal/styles.css'
 import './faculty/styles.css'
 import './institution/styles.css'
+import './portal-admin/styles.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

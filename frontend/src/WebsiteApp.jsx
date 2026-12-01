@@ -14,6 +14,9 @@ import studentImage from './assets/student.png'
 import NavBar from './components/NavBar.jsx'
 import AdminLoginPage from './admin/components/AdminLoginPage.jsx'
 import AdminDashboard from './admin/components/AdminDashboard.jsx'
+import AdminChoicePage from './AdminChoicePage.jsx'
+import PortalAdminLoginPage from './portal-admin/components/AdminLoginPage.jsx'
+import PortalAdminDashboard from './portal-admin/components/AdminDashboard.jsx'
 import Hero from './components/Hero.jsx'
 import Footer from './components/Footer.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
@@ -636,7 +639,17 @@ export default function App() {
   }
 
   if (window.location.pathname.startsWith('/admin')) {
-    return window.location.pathname === '/admin/login' ? <AdminLoginPage /> : <AdminDashboard />
+    const adminPath = window.location.pathname.replace(/\/+$/, '') || '/admin'
+
+    // Admin login chooser: two separate cards.
+    if (adminPath === '/admin/login') return <AdminChoicePage />
+    if (adminPath === '/admin/login/website') return <AdminLoginPage />
+    if (adminPath === '/admin/login/portal') return <PortalAdminLoginPage />
+
+    // Separate admin panels; main `/admin` opens portal admin.
+    if (adminPath === '/admin/website' || adminPath.startsWith('/admin/website/')) return <AdminDashboard />
+    if (adminPath === '/admin/portal' || adminPath.startsWith('/admin/portal/')) return <PortalAdminDashboard />
+    return <PortalAdminDashboard />
   }
 
   return (
