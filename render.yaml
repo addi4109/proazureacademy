@@ -49,7 +49,7 @@ services:
       - key: TURNSTILE_SECRET_KEY
         sync: false
       - key: TURNSTILE_HOSTNAMES
-        sync: false
+        value: proazureacademy.vercel.app,proazureacademy-he5k.onrender.com,localhost,127.0.0.1
 
       # CORS: comma-separated origins. Must include the Vercel frontend origin.
       # HTTPS required in production. Example value set in dashboard:
@@ -88,3 +88,4 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         sync: false
+

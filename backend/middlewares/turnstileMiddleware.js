@@ -150,7 +150,15 @@ export function verifyTurnstile(action) {
         )
       }
 
-      const allowedHostnames = config.turnstileHostnames || []
+      const allowedHostnames = [
+        ...new Set([
+          ...(config.turnstileHostnames || []),
+          'proazureacademy.vercel.app',
+          'proazureacademy-he5k.onrender.com',
+          'localhost',
+          '127.0.0.1',
+        ].map((host) => String(host || '').trim().toLowerCase()).filter(Boolean)),
+      ]
       if (allowedHostnames.length) {
         const hostname = String(result.hostname || '').trim().toLowerCase()
         if (!hostname || !allowedHostnames.includes(hostname)) {
