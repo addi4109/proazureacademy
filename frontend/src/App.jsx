@@ -995,6 +995,29 @@ export default function App() {
                   </>
                 )}
               </div>
+              <div className="what-we-do__mobile-list" data-reveal>
+                {servicePages.map((service) => {
+                  const card = whatWeDoCards.find((item) => item.slug === service.slug)
+                  return (
+                    <article className="what-we-do__mobile-card" key={service.slug}>
+                      <span className="what-we-do__card-icon" aria-hidden="true">
+                        <ServiceIcon name={card?.icon} />
+                      </span>
+                      <h3>{service.title}</h3>
+                      <p>{service.description}</p>
+                      <p>{service.details}</p>
+                      <ul className="what-we-do__detail-list">
+                        {service.highlights.map((highlight) => (
+                          <li key={highlight}>{highlight}</li>
+                        ))}
+                      </ul>
+                      <a className="what-we-do__detail-link" href={serviceHref(service.slug)}>
+                        {card?.linkLabel || 'Learn more'}
+                      </a>
+                    </article>
+                  )
+                })}
+              </div>
             </div>
           </section>
           <section className="centers" id="centers">

@@ -1715,6 +1715,10 @@ body {
   gap: 0.75rem;
 }
 
+.what-we-do__mobile-list {
+  display: none;
+}
+
 .what-we-do__card {
   display: flex;
   flex-direction: column;
@@ -2644,27 +2648,65 @@ body {
 }
 
 @media (max-width: 600px) {
+  .what-we-do__grid,
+  .what-we-do__detail {
+    display: none;
+  }
+
+  .what-we-do__mobile-list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .what-we-do__mobile-card {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    text-align: center;
+  }
+
+  .what-we-do__mobile-card .what-we-do__card-icon {
+    justify-self: center;
+  }
+
+  .what-we-do__mobile-card h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 1.1rem;
+    font-weight: 750;
+  }
+
   .pathways {
     padding: 3.5rem 1rem 4rem;
   }
 
-  .pathway {
+  .pathway,
+  .pathway--text-first {
     min-height: 0;
     padding: 1rem;
     gap: 0.75rem;
-    grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 
-  .pathway--text-first {
-    grid-template-columns: minmax(0, 1fr) minmax(110px, 38%);
-  }
-
-  .pathway__media {
+  .pathway__media,
+  .pathway--text-first .pathway__media {
+    grid-column: 1;
+    grid-row: 1;
     height: 180px;
   }
 
   .pathway--colleges .pathway__media {
     height: 220px;
+  }
+
+  .pathway__content,
+  .pathway--text-first .pathway__content {
+    grid-column: 1;
+    grid-row: 2;
   }
 }
 
