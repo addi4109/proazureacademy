@@ -13970,16 +13970,15 @@ textarea:focus {
 
 /* My Learnings tab */
 .user-dashboard .student-learnings-page {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: clamp(1.35rem, 2.1vw, 2.25rem);
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 20px 55px rgba(16, 43, 80, 0.06);
 }
 
-.user-dashboard .student-learnings-page > h2 {
-  margin: 0;
-  text-align: left;
-  font-size: clamp(1.8rem, 2.5vw, 2.25rem);
+.user-dashboard .student-learnings-page .student-card__header {
+  margin-bottom: 1.6rem;
 }
 
 .user-dashboard .student-learnings {

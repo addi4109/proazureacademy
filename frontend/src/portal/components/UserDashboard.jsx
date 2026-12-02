@@ -582,7 +582,13 @@ export default function UserDashboard() {
             </>
           ) : activeTab === 'my-learnings' ? (
             <section className="student-page-card student-learnings-page">
-              <h2>My Learnings</h2>
+              <div className="student-card__header">
+                <div>
+                  <span className="student-card__kicker">Course Library</span>
+                  <h2>My Learnings</h2>
+                  <p>Enrolled courses and progress, all in one place.</p>
+                </div>
+              </div>
               {coursesError ? (
                 <ErrorState
                   compact
