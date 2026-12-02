@@ -6,6 +6,7 @@ const aboutLinks = [
   { label: 'About ProAzure Academy', href: '/about/ict-academy' },
   { label: 'Executive Team', href: '/about/executive-team' },
   { label: 'Technology Ecosystem', href: '/about/corporate-partners' },
+  { label: 'Institute Partner', href: '/about/institute-partner' },
   { label: '6 Core Pillars', href: '/about/6-core-pillars' },
   { label: 'ProAzure Academy Reach', href: '/about/ict-academy-reach' },
   { label: 'News & Press Releases', href: '/about/news-and-press-releases' },

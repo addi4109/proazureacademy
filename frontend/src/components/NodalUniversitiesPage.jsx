@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import { fetchUniversities } from '../lib/executiveTeam.js'
 
-export default function NodalUniversitiesPage() {
+export default function NodalUniversitiesPage({
+  title = 'University Partner',
+  description = 'Universities associated with ProAzure Academy.',
+}) {
   const [universities, setUniversities] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -28,12 +31,12 @@ export default function NodalUniversitiesPage() {
 
   return (
     <main className="nodal-universities-page">
-      <AboutHero title="University Partner" label="University Partner" />
+      <AboutHero title={title} label={title} />
       <section className="nodal-universities-content">
         <div className="nodal-universities__inner">
           <div className="nodal-universities__heading">
-            <h1>University Partner</h1>
-            <p>Universities associated with ProAzure Academy.</p>
+            <h1>{title}</h1>
+            <p>{description}</p>
           </div>
 
           {loading ? (

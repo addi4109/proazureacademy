@@ -38,6 +38,7 @@ import NewsDetailPage from './components/NewsDetailPage.jsx'
 import ICTAcademyReachPage from './components/ICTAcademyReachPage.jsx'
 import CorporatePartnersPage from './components/CorporatePartnersPage.jsx'
 import NodalUniversitiesPage from './components/NodalUniversitiesPage.jsx'
+import InstitutePartnerPage from './components/InstitutePartnerPage.jsx'
 import PrivacyPolicyPage from './components/PrivacyPolicyPage.jsx'
 
 function IconBase({ children }) {
@@ -558,6 +559,7 @@ export default function App() {
   const isAwardsPage = pathname === '/about/awards-and-certificates'
   const isReachPage = pathname === '/about/ict-academy-reach'
   const isNodalUniversitiesPage = pathname === '/about/nodal-universities'
+  const isInstitutePartnerPage = pathname === '/about/institute-partner'
   const isCorporatePartnersPage =
     pathname === '/about/corporate-partners' || pathname === '/services/corporate-partners'
   const isNewsPage = pathname === '/about/news-and-press-releases' || pathname === '/news'
@@ -833,6 +835,7 @@ export default function App() {
       {isReachPage && <ICTAcademyReachPage />}
       {isCorporatePartnersPage && <CorporatePartnersPage />}
       {isNodalUniversitiesPage && <NodalUniversitiesPage />}
+      {isInstitutePartnerPage && <InstitutePartnerPage />}
       {isAwardsPage && <AwardsCertificatesPage />}
       {isAboutPage &&
         !isPillarsPage &&
@@ -842,6 +845,7 @@ export default function App() {
         !isReachPage &&
         !isCorporatePartnersPage &&
         !isNodalUniversitiesPage &&
+        !isInstitutePartnerPage &&
         !isExecutiveTeamPage && (
         <main className="about-page">
           <AboutHero />
