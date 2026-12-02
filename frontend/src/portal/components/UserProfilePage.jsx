@@ -162,7 +162,7 @@ export default function UserProfilePage({
                 event.currentTarget.src = defaultProfileImage
               }}
             />
-            {!profile.image && (
+            {isEditing && !profile.image && (
               <button
                 className="profile-editor__select"
                 type="button"
