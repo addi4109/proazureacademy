@@ -39,10 +39,7 @@ export default function App() {
   return (
     <Suspense
       fallback={
-        <PortalPageLoader
-          fullScreen
-          label={isPortal ? 'Loading student portal...' : 'Loading website...'}
-        />
+        isPortal ? <PortalPageLoader fullScreen label="Loading student portal..." /> : null
       }
     >
       {isPortal ? <PortalApp /> : <WebsiteApp />}
