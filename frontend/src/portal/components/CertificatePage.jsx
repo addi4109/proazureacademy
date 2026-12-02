@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { loadServerCertificate } from '../lib/certificates.js'
+import { issueServerCertificateForCourse, loadServerCertificate } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
 
 function formatIssueDate(issuedAt) {
@@ -35,6 +35,10 @@ export default function CertificatePage({ courseId }) {
 
       setLoading(true)
       loadServerCertificate(courseId, currentUser)
+        // Reading a certificate for a 100% course should never leave the page
+        // empty just because issuance was missed earlier; the server rejects
+        // this when the course is not actually complete.
+        .then((data) => data || issueServerCertificateForCourse(courseId, currentUser))
         .then((data) => {
           if (active) setCertificate(data)
         })
