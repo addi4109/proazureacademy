@@ -936,7 +936,14 @@ export function documentRequestUrl(fileUrl) {
 }
 
 export async function fetchDocumentBlob(record, options = {}) {
-  const token = options.admin ? getAdminToken() : await getFirebaseAuthToken(options.user)
+  let token = options.admin ? getAdminToken() : null
+  if (!token) {
+    try {
+      token = await getFirebaseAuthToken(options.user)
+    } catch {
+      token = null
+    }
+  }
   const response = await fetch(documentRequestUrl(record?.fileUrl), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: 'no-store',
