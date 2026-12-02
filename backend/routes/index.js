@@ -5,6 +5,7 @@ import adminRoutes from './adminRoutes.js'
 import authRoutes from './authRoutes.js'
 import awardsRoutes from './awardsRoutes.js'
 import coursesRoutes from './coursesRoutes.js'
+import certificatesRoutes from './v1CertificateRoutes.js'
 import courseAssignmentRoutes from './courseAssignmentRoutes.js'
 import documentRoutes from './documentRoutes.js'
 import executiveTeamRoutes from './executiveTeamRoutes.js'
@@ -27,6 +28,7 @@ router.use('/auth', authRoutes)
 router.use('/executive-team', executiveTeamRoutes)
 router.use('/awards-certificates', awardsRoutes)
 router.use('/courses', coursesRoutes)
+router.use('/v1/certificates', certificatesRoutes)
 router.use('/course-assignments', courseAssignmentRoutes)
 router.use('/corporate-partners', partnersRoutes)
 router.use('/documents', documentRoutes)

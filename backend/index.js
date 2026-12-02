@@ -19,6 +19,7 @@ import { ensureAdminAccountIndexes } from './models/adminAccountModel.js'
 import { ensureAdminSessionIndexes } from './models/adminSessionModel.js'
 import { ensureRateLimitIndexes } from './models/rateLimitModel.js'
 import { ensureDataLifecycleIndexes } from './models/dataLifecycleJobModel.js'
+import { ensureCertificateIndexes } from './models/certificatesModel.js'
 import { ensureFileAuditIndexes } from './models/fileAuditModel.js'
 import { ensureSecurityAuditIndexes } from './models/securityAuditEventModel.js'
 import { startDataLifecycleWorker } from './jobs/dataLifecycleWorker.js'
@@ -59,6 +60,7 @@ connectDatabase()
       ensureRateLimitIndexes(),
       ensureDataLifecycleIndexes(),
       ensureFileAuditIndexes(),
+      ensureCertificateIndexes(),
       ensureSecurityAuditIndexes(),
     ])
 

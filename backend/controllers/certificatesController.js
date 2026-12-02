@@ -1,0 +1,150 @@
+import { randomBytes } from 'node:crypto'
+import { ObjectId } from 'mongodb'
+import { database } from '../mongo.js'
+import { certificatesModel as certificates } from '../models/certificatesModel.js'
+
+const courses = database.collection('courses')
+const enrollments = database.collection('learningEnrollments')
+
+function identity(req) {
+  return {
+    uid: String(req.firebaseUser?.uid || '').trim(),
+    email: String(req.firebaseUser?.email || '').trim().toLowerCase(),
+  }
+}
+
+function accountIdFor(req) {
+  const { uid, email } = identity(req)
+  if (uid) return `uid:${uid}`
+  if (email) return `email:${email}`
+  return ''
+}
+
+function learnerNameFor(req) {
+  const { email } = identity(req)
+  if (!email) return 'Learner'
+
+  const localPart = email.split('@')[0] || ''
+  const name = localPart
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+
+  return name || 'Learner'
+}
+
+function normalizeCompletedChapters(values) {
+  if (!Array.isArray(values)) return []
+  return [...new Set(
+    values
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value >= 0),
+  )]
+}
+
+function courseChapterCount(course) {
+  return Array.isArray(course?.chapterDetails) ? course.chapterDetails.length : 0
+}
+
+function certificateNumber() {
+  const year = new Date().getFullYear()
+  const suffix = randomBytes(4).toString('hex').toUpperCase()
+  return `PA-${year}-${suffix}`
+}
+
+function publicCertificate(certificate) {
+  if (!certificate) return null
+
+  return {
+    id: String(certificate._id),
+    courseId: String(certificate.courseId),
+    courseTitle: certificate.courseTitle,
+    learnerName: certificate.learnerName,
+    certificateNumber: certificate.certificateNumber,
+    issuedAt: certificate.issuedAt,
+  }
+}
+
+async function findCourse(courseId) {
+  if (!ObjectId.isValid(courseId)) return null
+  return courses.findOne({ _id: new ObjectId(courseId) })
+}
+
+// GET /api/v1/certificates/:courseId
+export async function getCertificate(req, res) {
+  const accountId = accountIdFor(req)
+  const courseId = String(req.params?.courseId || '').trim()
+
+  if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
+  if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
+
+  const certificate = await certificates.findOne({ accountId, courseId })
+  return res.json({ certificate: publicCertificate(certificate) })
+}
+
+// POST /api/v1/certificates/:courseId/issue
+export async function issueCertificate(req, res) {
+  const accountId = accountIdFor(req)
+  const courseId = String(req.params?.courseId || '').trim()
+
+  if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
+  if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
+
+  const existing = await certificates.findOne({ accountId, courseId })
+  if (existing) return res.json({ certificate: publicCertificate(existing) })
+
+  const [course, enrollment] = await Promise.all([
+    findCourse(courseId),
+    enrollments.findOne({ accountId, courseId }),
+  ])
+
+  if (!course) return res.status(404).json({ error: 'Course not found.' })
+
+  const chapterCount = courseChapterCount(course)
+  if (chapterCount <= 0) {
+    return res.status(409).json({ error: 'This course has no chapters to complete.' })
+  }
+
+  const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
+  if (completedChapters.length < chapterCount) {
+    return res.status(409).json({ error: 'Complete all chapters to earn this certificate.' })
+  }
+
+  const issuedAt = new Date()
+  let certificate
+  try {
+    certificate = await certificates.findOneAndUpdate(
+      { accountId, courseId },
+      {
+        $setOnInsert: {
+          accountId,
+          courseId,
+          courseTitle: String(course.title || ''),
+          learnerName: learnerNameFor(req),
+          certificateNumber: certificateNumber(),
+          issuedAt,
+          createdAt: issuedAt,
+        },
+      },
+      { upsert: true, returnDocument: 'after' },
+    )
+  } catch (error) {
+    // A simultaneous issue request may have won the upsert race.
+    if (error?.code !== 11000) throw error
+    certificate = await certificates.findOne({ accountId, courseId })
+  }
+
+  return res.status(201).json({ certificate: publicCertificate(certificate) })
+}
+
+// GET /api/v1/certificates/verify/:certificateNumber
+export async function verifyCertificate(req, res) {
+  const certificateNumber = String(req.params?.certificateNumber || '').trim()
+  if (!certificateNumber) return res.status(400).json({ error: 'certificateNumber is required.' })
+
+  const certificate = await certificates.findOne({ certificateNumber })
+  if (!certificate) return res.status(404).json({ error: 'Certificate not found.' })
+
+  return res.json({ valid: true, certificate: publicCertificate(certificate) })
+}
