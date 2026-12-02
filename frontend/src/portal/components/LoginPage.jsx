@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
+import BackButton from '../../components/BackButton.jsx'
 import Turnstile from '../../components/Turnstile.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchRegistrationStatus, loadProfileFromDb, verifyLoginCaptcha } from '../lib/executiveTeam.js'
@@ -157,6 +158,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
+      <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
           <img src={loginImage} alt="" />

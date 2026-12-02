@@ -18,22 +18,16 @@ const footerColumns = [
     ],
   },
   {
-    title: 'Initiatives',
-    links: [
-      { label: 'Faculty Excellence & Development', href: '/initiatives/faculty-development' },
-      { label: 'Entrepreneurship & Innovation', href: '/initiatives/entrepreneurship-development' },
-      { label: 'Research, Innovation & Publications', href: '/initiatives/research-and-publications' },
-      { label: 'Digital Literacy & Transformation', href: '/initiatives/digital-empowerment' },
-      { label: 'Industry-Institute Collaboration', href: '/initiatives/industry-institute-interaction' },
-    ],
+    title: 'Services',
+    links: [{ label: 'Services', href: '/services' }],
   },
   {
     title: 'Explore',
     links: [
       { label: 'Events & Awards', href: '/services/events-and-awards' },
-      { label: 'Publications', href: '/services/publications' },
-      { label: 'Workshops', href: '/services/workshops' },
-      { label: 'Tender', href: '/services/tender' },
+      { label: '6 Core Pillars', href: '/about/6-core-pillars' },
+      { label: 'Centers of Excellence', href: '/centers-of-excellence' },
+      { label: 'Institute Partners', href: '/about/institute-partner' },
       { label: 'Contact', href: '/contact' },
     ],
   },

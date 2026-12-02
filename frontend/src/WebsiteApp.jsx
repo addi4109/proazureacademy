@@ -408,12 +408,6 @@ const centersOfExcellence = [
       'Autonomous agents, tool orchestration, evaluation harnesses, guardrails, and agent workflows.',
     tags: ['Agentic AI', 'Harness'],
   },
-  {
-    icon: 'robotics',
-    title: 'AI Robotics',
-    description: 'AI perception, machine learning, embedded systems, sensors, and intelligent control.',
-    tags: ['AI', 'Robotics'],
-  },
 ]
 
 const growthPathways = [
@@ -458,34 +452,42 @@ const impactStats = [
   {
     title: 'Institute Collaboration',
     description: 'Institutional partnerships and Centers of Excellence established',
+    value: 300,
   },
   {
     title: 'Technology Training',
     description: 'Students trained through hands-on technology programs',
+    value: 1000,
   },
   {
     title: 'Faculty Development',
     description: 'Faculty members trained through our programs',
+    value: 4000,
   },
   {
     title: 'Industry Interaction',
     description: 'Industry and campus interactions conducted across India',
+    value: 200,
   },
   {
     title: 'Student Career Services',
     description: 'Students supported with career readiness activities',
+    value: 5000,
   },
   {
     title: 'Projects & Innovation',
     description: 'Student projects and prototypes guided',
+    value: 5000,
   },
   {
     title: 'States Covered',
     description: 'States where our programs have reached',
+    value: 20,
   },
   {
     title: 'International Coverage',
     description: 'Countries where our programs have reached',
+    value: 10,
   },
 ]
 
@@ -516,12 +518,12 @@ const roles = [
   },
 ]
 
-function ImpactCard({ title, description, href, ...props }) {
+function ImpactCard({ title, description, value, href, ...props }) {
   const content = (
     <>
       <h3 className="impact-card__title">{title}</h3>
       <div className="impact-card__body">
-        <p className="impact-card__number">0</p>
+        <p className="impact-card__number">{value}</p>
         <p className="impact-card__description">{description}</p>
       </div>
     </>

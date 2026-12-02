@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import loginImage from '../assets/login.jpg'
+import BackButton from '../../components/BackButton.jsx'
 import Turnstile from '../../components/Turnstile.jsx'
 import * as websiteAdminApi from '../lib/executiveTeam.js'
 import * as portalAdminApi from '../../portal-admin/lib/executiveTeam.js'
@@ -78,30 +79,10 @@ export default function AdminLoginPage({ portal = false }) {
 
   return (
     <main className="auth-page">
+      <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
           <img src={loginImage} alt="" />
-          <button
-            type="button"
-            className="auth-visual__back"
-            aria-label="Go back"
-            onClick={() => {
-              if (window.history.length > 1) window.history.back()
-              else window.location.assign('/')
-            }}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
           <div className="auth-visual__content">
             <span className="auth-visual__eyebrow">ProAzure Academy</span>
             <h2>Administrator access.</h2>

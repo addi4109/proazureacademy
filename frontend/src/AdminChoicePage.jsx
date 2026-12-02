@@ -1,10 +1,12 @@
 import loginImage from './admin/assets/login.jpg'
+import BackButton from './components/BackButton.jsx'
 
 // Two separate admin areas. Shown at `/admin/login`.
 // Layout mirrors AdminLoginPage: left image, right choice cards.
 export default function AdminChoicePage() {
   return (
     <main className="auth-page">
+      <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
           <img src={loginImage} alt="" />
