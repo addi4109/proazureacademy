@@ -1,8 +1,11 @@
 import { ObjectId } from 'mongodb'
 import { database } from '../mongo.js'
 
-// Minimal learning store for course enrollments (progress optional).
+// Learning store for course enrollments, chapter progress and quiz results.
 const enrollments = database.collection('learningEnrollments')
+const courses = database.collection('courses')
+
+const QUIZ_PASS_PERCENTAGE = 70
 
 function identity(req) {
   return {
@@ -16,6 +19,70 @@ function accountIdFor(req) {
   if (uid) return `uid:${uid}`
   if (email) return `email:${email}`
   return ''
+}
+
+function normalizeCompletedChapters(values) {
+  if (!Array.isArray(values)) return []
+  return [...new Set(
+    values
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value >= 0),
+  )].sort((first, second) => first - second)
+}
+
+function normalizeQuizResults(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  return value
+}
+
+function courseChapters(course) {
+  return Array.isArray(course?.chapterDetails) ? course.chapterDetails : []
+}
+
+function courseChapterCount(course) {
+  return courseChapters(course).length
+}
+
+function completionPercentage(completedChapters, chapterCount) {
+  const total = Number(chapterCount) || 0
+  if (total <= 0) return 0
+  return Math.min(100, Math.round((completedChapters.length / total) * 100))
+}
+
+function buildProgress(enrollment, chapterCount) {
+  const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
+  const quizResults = normalizeQuizResults(enrollment?.quizResults)
+  const percentage = completionPercentage(completedChapters, chapterCount)
+  return { completedChapters, quizResults, percentage, completion: percentage }
+}
+
+function quizQuestionsForChapter(course, chapterIndex) {
+  const chapter = courseChapters(course)[chapterIndex]
+  const source = Array.isArray(chapter?.quiz) ? chapter.quiz : chapter?.quiz?.questions
+  if (!Array.isArray(source)) return []
+  return source.filter(
+    (question) => question?.question && Array.isArray(question.options) && question.options.length > 1,
+  )
+}
+
+async function findCourse(courseId) {
+  if (!ObjectId.isValid(courseId)) return null
+  return courses.findOne({ _id: new ObjectId(courseId) })
+}
+
+async function findEnrollment(accountId, courseId) {
+  return enrollments.findOne({ accountId, courseId })
+}
+
+async function saveEnrollmentFields(accountId, courseId, fields) {
+  await enrollments.updateOne(
+    { accountId, courseId },
+    {
+      $set: { ...fields, accountId, courseId, updatedAt: new Date() },
+      $setOnInsert: { createdAt: new Date() },
+    },
+    { upsert: true },
+  )
 }
 
 // POST /api/v1/learning/enrollments  { courseId }
@@ -45,6 +112,84 @@ export async function enrollCourse(req, res) {
   const enrolledCourseIds = [...new Set(rows.map((row) => String(row.courseId)).filter(Boolean))]
 
   return res.status(201).json({ ok: true, enrolledCourseIds, enrolledCourseIdsCount: enrolledCourseIds.length })
+}
+
+// GET /api/v1/learning/progress/:courseId
+export async function getLearningProgress(req, res) {
+  const accountId = accountIdFor(req)
+  const courseId = String(req.params?.courseId || '').trim()
+
+  if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
+  if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
+
+  const [course, enrollment] = await Promise.all([findCourse(courseId), findEnrollment(accountId, courseId)])
+  return res.json(buildProgress(enrollment, courseChapterCount(course)))
+}
+
+// PUT /api/v1/learning/progress/:courseId  { completedChapters }
+export async function saveLearningProgress(req, res) {
+  const accountId = accountIdFor(req)
+  const courseId = String(req.params?.courseId || '').trim()
+
+  if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
+  if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
+  if (!Array.isArray(req.body?.completedChapters)) {
+    return res.status(400).json({ error: 'completedChapters must be an array.' })
+  }
+
+  const course = await findCourse(courseId)
+  const completedChapters = normalizeCompletedChapters(req.body.completedChapters)
+
+  await saveEnrollmentFields(accountId, courseId, { completedChapters })
+
+  const enrollment = await findEnrollment(accountId, courseId)
+  return res.json({ ok: true, ...buildProgress(enrollment, courseChapterCount(course)) })
+}
+
+// POST /api/v1/learning/assessments/:courseId/submit  { chapterIndex, answers }
+export async function submitAssessment(req, res) {
+  const accountId = accountIdFor(req)
+  const courseId = String(req.params?.courseId || '').trim()
+  const chapterIndex = Number(req.body?.chapterIndex)
+  const answers = req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {}
+
+  if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
+  if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
+  if (!Number.isInteger(chapterIndex) || chapterIndex < 0) {
+    return res.status(400).json({ error: 'chapterIndex must be a non-negative integer.' })
+  }
+
+  const course = await findCourse(courseId)
+  if (!course) return res.status(404).json({ error: 'Course not found.' })
+
+  const questions = quizQuestionsForChapter(course, chapterIndex)
+  if (!questions.length) return res.status(404).json({ error: 'This chapter has no quiz.' })
+
+  let score = 0
+  questions.forEach((question, index) => {
+    const questionId = question?.id || String(index)
+    const selected = Number(answers[questionId] ?? answers[String(index)] ?? answers[index])
+    const answerIndex = Number(question?.answerIndex)
+    if (Number.isInteger(selected) && selected === answerIndex) score += 1
+  })
+
+  const total = questions.length
+  const percentage = Math.round((score / total) * 100)
+  const result = {
+    passed: percentage >= QUIZ_PASS_PERCENTAGE,
+    score,
+    total,
+    percentage,
+    answers,
+    submittedAt: new Date().toISOString(),
+  }
+
+  const existing = await findEnrollment(accountId, courseId)
+  const quizResults = { ...normalizeQuizResults(existing?.quizResults), [chapterIndex]: result }
+  await saveEnrollmentFields(accountId, courseId, { quizResults })
+
+  const enrollment = await findEnrollment(accountId, courseId)
+  return res.json({ ok: true, ...buildProgress(enrollment, courseChapterCount(course)) })
 }
 
 // GET /api/v1/learning/enrollments/mine
