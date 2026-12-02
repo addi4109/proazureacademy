@@ -13519,7 +13519,7 @@ textarea:focus {
   border-color: rgba(125, 211, 252, 0.22);
   background: linear-gradient(100deg, rgba(56, 165, 232, 0.28), rgba(56, 165, 232, 0.08));
   color: #ffffff;
-  box-shadow: inset 3px 0 0 #7dd3fc, 0 10px 24px rgba(3, 15, 30, 0.18);
+  box-shadow: 0 10px 24px rgba(3, 15, 30, 0.18);
   transform: none;
 }
 
@@ -14729,5 +14729,773 @@ textarea:focus {
     width: 44px;
     height: 44px;
     padding: 10px;
+  }
+}
+
+/* Premium student profile page */
+.user-dashboard .profile-page {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.user-dashboard .profile-page__header {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: 2.3rem 2.4rem 3.6rem;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 26px;
+  background:
+    radial-gradient(520px 280px at 90% -30%, rgba(125, 211, 252, 0.38), transparent 65%),
+    linear-gradient(120deg, #071d35 0%, #0d3157 50%, #125386 100%);
+  box-shadow: 0 24px 58px rgba(9, 35, 62, 0.2);
+}
+
+.user-dashboard .profile-page__header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -150px;
+  right: 5%;
+  width: 330px;
+  height: 330px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 60px rgba(255, 255, 255, 0.03), 0 0 0 120px rgba(255, 255, 255, 0.02);
+}
+
+.user-dashboard .profile-page__header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
+  pointer-events: none;
+}
+
+.user-dashboard .profile-page__heading {
+  position: relative;
+  z-index: 1;
+}
+
+.user-dashboard .profile-page__heading h2 {
+  margin: 0 0 0.5rem;
+  color: #ffffff;
+  font-size: clamp(1.8rem, 3vw, 2.2rem);
+  font-weight: 780;
+  letter-spacing: -0.035em;
+}
+
+.user-dashboard .profile-page__heading h2::before {
+  content: 'Student account';
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #b9e7ff;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.user-dashboard .profile-page__heading p {
+  max-width: 520px;
+  color: rgba(232, 244, 255, 0.7);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.user-dashboard .profile-page__header-actions {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+}
+
+.user-dashboard .profile-edit-button {
+  min-width: 150px;
+  min-height: 44px;
+  padding: 0.65rem 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 750;
+  backdrop-filter: blur(10px);
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.user-dashboard .profile-edit-button:hover {
+  background: #ffffff;
+  color: #0b2340;
+  transform: translateY(-1px);
+}
+
+.user-dashboard .profile-edit-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+.user-dashboard .profile-save-message {
+  max-width: 270px;
+  color: #b9e7ff;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  text-align: right;
+}
+
+.user-dashboard .profile-progress {
+  position: relative;
+  z-index: 2;
+  margin: -2.2rem 2rem 1.15rem;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 18px 42px rgba(9, 35, 62, 0.12);
+}
+
+.user-dashboard .profile-progress__header {
+  color: #0b2340;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.user-dashboard .profile-progress__header strong {
+  color: #1769aa;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.user-dashboard .profile-progress__track {
+  height: 10px;
+  margin-top: 0.8rem;
+  border-radius: 999px;
+  background: #eaf1f8;
+}
+
+.user-dashboard .profile-progress__track span {
+  background: linear-gradient(90deg, #1769aa, #38a5e8);
+  box-shadow: 0 0 12px rgba(56, 165, 232, 0.4);
+}
+
+.user-dashboard .profile-progress__hint,
+.user-dashboard .profile-progress__complete {
+  margin-top: 0.7rem;
+  font-size: 0.78rem;
+}
+
+.user-dashboard .profile-progress__hint {
+  color: #677a91;
+}
+
+.user-dashboard .profile-progress__complete {
+  color: #208357;
+}
+
+.user-dashboard .profile-editor {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 2.2rem;
+  align-items: start;
+  margin-bottom: 1.15rem;
+  padding: 2.25rem;
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 18px 46px rgba(16, 43, 80, 0.06);
+}
+
+.user-dashboard .profile-editor__photo {
+  gap: 0.9rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid rgba(16, 43, 80, 0.06);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f8fbff, #f1f8ff);
+}
+
+.user-dashboard .profile-editor__photo-frame {
+  width: 180px;
+  height: 180px;
+  padding: 6px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #7dd3fc, #1769aa 58%, #0b2442);
+  box-shadow: 0 18px 36px rgba(23, 105, 170, 0.2);
+}
+
+.user-dashboard .profile-editor__photo-frame img {
+  border: 5px solid #ffffff;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  background: #eaf3fc;
+}
+
+.user-dashboard .profile-editor__select {
+  inset: 6px;
+  border: 2px dashed rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(7, 29, 53, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.user-dashboard .profile-editor__caption {
+  color: #0b2340;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.user-dashboard .profile-editor__photo-actions {
+  gap: 0.55rem;
+}
+
+.user-dashboard .profile-editor__photo-actions button {
+  min-height: 38px;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1769aa, #0d4f87);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 7px 16px rgba(23, 105, 170, 0.16);
+}
+
+.user-dashboard .profile-editor__photo-actions .profile-editor__delete {
+  border: 1px solid rgba(23, 105, 170, 0.14);
+  background: #ffffff;
+  color: #526a83;
+  box-shadow: none;
+}
+
+.user-dashboard .profile-editor__photo-actions .profile-editor__delete:hover {
+  border-color: rgba(220, 68, 68, 0.24);
+  color: #b42323;
+}
+
+.user-dashboard .profile-editor__error {
+  color: #b42323;
+  font-size: 0.74rem;
+}
+
+.user-dashboard .profile-editor__fields {
+  gap: 1.05rem 1.1rem;
+}
+
+.user-dashboard .profile-field {
+  gap: 0.42rem;
+}
+
+.user-dashboard .profile-field span {
+  color: #526a83;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.user-dashboard .profile-field input,
+.user-dashboard .profile-field select,
+.user-dashboard .profile-field textarea {
+  min-height: 46px;
+  padding: 0.68rem 0.85rem;
+  border: 1px solid rgba(16, 43, 80, 0.1);
+  border-radius: 11px;
+  background: #f8fbff;
+  color: #0b2340;
+  font-size: 0.88rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.user-dashboard .profile-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.user-dashboard .profile-field input:focus,
+.user-dashboard .profile-field select:focus,
+.user-dashboard .profile-field textarea:focus {
+  outline: none;
+  border-color: #38a5e8;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(56, 165, 232, 0.12);
+}
+
+.user-dashboard .profile-field input:disabled,
+.user-dashboard .profile-field select:disabled,
+.user-dashboard .profile-field textarea:disabled {
+  border-color: rgba(16, 43, 80, 0.055);
+  background: #f2f6fa;
+  color: #6f8196;
+}
+
+.user-dashboard .profile-options {
+  margin: 0;
+  padding: 2rem 2.25rem 2.25rem;
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 18px 46px rgba(16, 43, 80, 0.055);
+}
+
+.user-dashboard .profile-options h3 {
+  margin: 0 0 0.35rem;
+  color: #0b2340;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.user-dashboard .profile-options > p {
+  margin: 0 0 1.15rem;
+  color: #677a91;
+  font-size: 0.82rem;
+}
+
+.user-dashboard .profile-options__grid {
+  gap: 0.8rem;
+}
+
+.user-dashboard .profile-option {
+  min-height: 44px;
+  padding: 0.72rem 0.85rem;
+  border-color: rgba(16, 43, 80, 0.09);
+  border-radius: 12px;
+  background: #f8fbff;
+  color: #526a83;
+  font-size: 0.8rem;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.user-dashboard .profile-option:hover {
+  border-color: rgba(56, 165, 232, 0.4);
+  background: #ffffff;
+}
+
+.user-dashboard .profile-option--selected {
+  border-color: rgba(56, 165, 232, 0.48);
+  background: linear-gradient(135deg, #edf8ff, #e2f2ff);
+  color: #0b2340;
+  box-shadow: 0 7px 16px rgba(56, 165, 232, 0.08);
+}
+
+.user-dashboard .profile-option input {
+  accent-color: #1769aa;
+}
+
+@media (max-width: 1000px) {
+  .user-dashboard .profile-editor {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .user-dashboard .profile-options__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .user-dashboard .profile-page__header {
+    flex-direction: column;
+    padding: 1.6rem 1.4rem 3.1rem;
+  }
+
+  .user-dashboard .profile-page__header-actions {
+    width: 100%;
+    justify-items: stretch;
+  }
+
+  .user-dashboard .profile-edit-button {
+    width: 100%;
+  }
+
+  .user-dashboard .profile-save-message {
+    max-width: none;
+    text-align: left;
+  }
+
+  .user-dashboard .profile-progress {
+    margin: -2rem 1rem 1rem;
+    padding: 1.1rem;
+  }
+
+  .user-dashboard .profile-editor {
+    grid-template-columns: 1fr;
+    padding: 1.35rem;
+  }
+
+  .user-dashboard .profile-editor__photo {
+    justify-self: center;
+    width: min(100%, 320px);
+  }
+
+  .user-dashboard .profile-editor__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .user-dashboard .profile-options {
+    padding: 1.35rem;
+  }
+
+  .user-dashboard .profile-options__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Premium student help page */
+.user-dashboard .help-page {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.user-dashboard .help-page__header {
+  position: relative;
+  isolation: isolate;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 2.6rem 2.5rem;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 26px;
+  background:
+    radial-gradient(520px 280px at 88% -20%, rgba(125, 211, 252, 0.36), transparent 65%),
+    linear-gradient(120deg, #071d35 0%, #0d3157 50%, #125386 100%);
+  box-shadow: 0 24px 58px rgba(9, 35, 62, 0.18);
+  text-align: left;
+}
+
+.user-dashboard .help-page__header::before {
+  content: '?';
+  position: absolute;
+  z-index: -1;
+  top: -5rem;
+  right: 3rem;
+  color: rgba(255, 255, 255, 0.055);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.user-dashboard .help-page__header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
+  pointer-events: none;
+}
+
+.user-dashboard .help-page__header .student-program-card__eyebrow {
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(125, 211, 252, 0.1);
+  color: #b9e7ff;
+}
+
+.user-dashboard .help-page__header h2 {
+  margin: 0.7rem 0 0.65rem;
+  color: #ffffff;
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
+  font-weight: 780;
+  letter-spacing: -0.035em;
+}
+
+.user-dashboard .help-page__intro {
+  max-width: 610px;
+  margin: 0;
+  color: rgba(232, 244, 255, 0.7);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.user-dashboard .help-page__grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+  gap: 1.15rem;
+  margin-top: 1.15rem;
+  align-items: start;
+}
+
+.user-dashboard .help-ticket-form,
+.user-dashboard .help-ticket-list {
+  padding: 1.9rem;
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 42px rgba(16, 43, 80, 0.055);
+}
+
+.user-dashboard .help-ticket-list {
+  background:
+    radial-gradient(260px 180px at 100% 0%, rgba(56, 165, 232, 0.08), transparent 70%),
+    #f9fcff;
+}
+
+.user-dashboard .help-ticket-form h3,
+.user-dashboard .help-ticket-list h3 {
+  margin: 0 0 1.3rem;
+  color: #0b2340;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+}
+
+.user-dashboard .help-ticket-form h3::before {
+  content: 'Support request';
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #1769aa;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.user-dashboard .help-ticket-form__grid {
+  gap: 1rem;
+}
+
+.user-dashboard .help-field {
+  gap: 0.42rem;
+}
+
+.user-dashboard .help-field label {
+  color: #526a83;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.user-dashboard .help-field input,
+.user-dashboard .help-field select,
+.user-dashboard .help-field textarea {
+  min-height: 46px;
+  padding: 0.68rem 0.85rem;
+  border: 1px solid rgba(16, 43, 80, 0.1);
+  border-radius: 11px;
+  background: #f8fbff;
+  color: #0b2340;
+  font-size: 0.88rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.user-dashboard .help-field textarea {
+  min-height: 140px;
+}
+
+.user-dashboard .help-field input:focus,
+.user-dashboard .help-field select:focus,
+.user-dashboard .help-field textarea:focus {
+  outline: none;
+  border-color: #38a5e8;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(56, 165, 232, 0.12);
+}
+
+.user-dashboard .help-field input[readonly] {
+  border-color: rgba(16, 43, 80, 0.055);
+  background: #f2f6fa;
+  color: #6f8196;
+}
+
+.user-dashboard .help-ticket-success {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #ccebdc;
+  border-radius: 11px;
+  background: #eefaf4;
+  color: #208357;
+  font-size: 0.82rem;
+}
+
+.user-dashboard .help-ticket-form__submit {
+  min-height: 44px;
+  margin-top: 1.25rem;
+}
+
+.user-dashboard .help-ticket-list h3::before {
+  content: 'Activity';
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #1769aa;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.user-dashboard .help-ticket-list__empty {
+  padding: 2rem 1rem;
+  border: 1px dashed rgba(16, 43, 80, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #677a91;
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.user-dashboard .help-ticket {
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border-color: rgba(16, 43, 80, 0.075);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(16, 43, 80, 0.04);
+}
+
+.user-dashboard .help-ticket__id {
+  color: #1769aa;
+  font-size: 0.72rem;
+}
+
+.user-dashboard .help-ticket__status {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #ccebdc;
+  background: #eefaf4;
+  color: #208357;
+  font-size: 0.68rem;
+}
+
+.user-dashboard .help-ticket h4 {
+  margin: 0.7rem 0 0.4rem;
+  color: #0b2340;
+  font-size: 0.92rem;
+}
+
+.user-dashboard .help-ticket p {
+  color: #677a91;
+  font-size: 0.81rem;
+}
+
+.user-dashboard .help-ticket__meta {
+  color: #1769aa !important;
+  font-size: 0.72rem !important;
+}
+
+.user-dashboard .help-faq {
+  margin-top: 1.15rem;
+  padding: 1.9rem;
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 42px rgba(16, 43, 80, 0.05);
+}
+
+.user-dashboard .help-faq__header {
+  margin-bottom: 1.2rem;
+}
+
+.user-dashboard .help-faq__header h3 {
+  margin: 0.5rem 0 0;
+  color: #0b2340;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+.user-dashboard .help-faq__list {
+  gap: 0.65rem;
+}
+
+.user-dashboard .help-faq__item {
+  overflow: hidden;
+  border-color: rgba(16, 43, 80, 0.075);
+  border-radius: 13px;
+  background: #f8fbff;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.user-dashboard .help-faq__item[open] {
+  border-color: rgba(56, 165, 232, 0.26);
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(16, 43, 80, 0.05);
+}
+
+.user-dashboard .help-faq__item summary {
+  padding: 1rem 1.15rem;
+  color: #0b2340;
+  font-size: 0.88rem;
+  transition: color 0.18s ease;
+}
+
+.user-dashboard .help-faq__item summary:hover {
+  color: #1769aa;
+}
+
+.user-dashboard .help-faq__item summary::after {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  border-radius: 8px;
+  background: #eef7ff;
+  color: #1769aa;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.user-dashboard .help-faq__item[open] summary::after {
+  background: #1769aa;
+  color: #ffffff;
+}
+
+.user-dashboard .help-faq__answer {
+  padding: 0 1.15rem 1.1rem;
+  color: #677a91;
+  font-size: 0.84rem;
+  line-height: 1.75;
+}
+
+@media (max-width: 1000px) {
+  .user-dashboard .help-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .user-dashboard .help-page__header {
+    padding: 1.6rem 1.4rem;
+  }
+
+  .user-dashboard .help-page__header::before {
+    top: -2rem;
+    right: 0.5rem;
+    font-size: 13rem;
+  }
+
+  .user-dashboard .help-ticket-form,
+  .user-dashboard .help-ticket-list,
+  .user-dashboard .help-faq {
+    padding: 1.35rem;
+    border-radius: 18px;
+  }
+
+  .user-dashboard .help-ticket-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-dashboard .help-field--full {
+    grid-column: auto;
   }
 }

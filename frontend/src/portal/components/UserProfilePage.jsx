@@ -172,7 +172,14 @@ export default function UserProfilePage({
       <div className="profile-editor">
         <div className="profile-editor__photo">
           <div className="profile-editor__photo-frame">
-            <img src={profile.image || defaultProfileImage} alt="Profile preview" />
+            <img
+              src={profile.image || defaultProfileImage}
+              alt="Profile preview"
+              onError={(event) => {
+                event.currentTarget.onerror = null
+                event.currentTarget.src = defaultProfileImage
+              }}
+            />
             {!profile.image && (
               <button
                 className="profile-editor__select"

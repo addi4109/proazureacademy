@@ -509,7 +509,11 @@ export default function UserDashboard() {
                 <img
                   className="student-profile-card__image"
                   src={profile.image || defaultProfileImage}
-                  alt="Profile"
+                  alt={`${displayName} profile`}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null
+                    event.currentTarget.src = defaultProfileImage
+                  }}
                 />
                 <div className="student-profile-card__details">
                     <h2>{displayName}</h2>
