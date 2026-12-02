@@ -301,9 +301,30 @@ function normalizeServerEnrolledCourseIds(enrolledCourseIds) {
   return [...new Set(enrolledCourseIds.map(String).filter(Boolean))]
 }
 
+const ENROLLED_CACHE_KEY = 'proazure-enrolled-course-ids'
+
+function readCachedEnrolledCourseIds(user) {
+  try {
+    const raw = localStorage.getItem(getScopedStorageKey(ENROLLED_CACHE_KEY, user))
+    const parsed = raw ? JSON.parse(raw) : []
+    return normalizeServerEnrolledCourseIds(parsed)
+  } catch {
+    return []
+  }
+}
+
+function writeCachedEnrolledCourseIds(enrolledCourseIds, user) {
+  const normalized = normalizeServerEnrolledCourseIds(enrolledCourseIds)
+  try {
+    localStorage.setItem(getScopedStorageKey(ENROLLED_CACHE_KEY, user), JSON.stringify(normalized))
+  } catch {}
+  return normalized
+}
+
 function cacheServerEnrolledCourseIds(enrolledCourseIds, user) {
   const normalized = normalizeServerEnrolledCourseIds(enrolledCourseIds)
   serverEnrolledCourseIdsByUser.set(getScopedStorageKey(SERVER_ENROLLED_COURSES_KEY, user), normalized)
+  writeCachedEnrolledCourseIds(normalized, user)
   return normalized
 }
 
@@ -327,10 +348,12 @@ function removeLegacyLearningStorage(user) {
 }
 
 export function loadEnrolledCourseIds(user = firebaseAuth.currentUser) {
-  const stored = serverEnrolledCourseIdsByUser.get(
-    getScopedStorageKey(SERVER_ENROLLED_COURSES_KEY, user),
-  )
-  return Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []
+  const key = getScopedStorageKey(SERVER_ENROLLED_COURSES_KEY, user)
+  const stored = serverEnrolledCourseIdsByUser.get(key)
+  if (Array.isArray(stored)) return normalizeServerEnrolledCourseIds(stored)
+  const cached = readCachedEnrolledCourseIds(user)
+  if (cached.length) serverEnrolledCourseIdsByUser.set(key, cached)
+  return cached
 }
 
 export function enrollCourse(courseId, user = firebaseAuth.currentUser) {
@@ -340,10 +363,11 @@ export function enrollCourse(courseId, user = firebaseAuth.currentUser) {
   const enrolledCourseIds = loadEnrolledCourseIds(user)
   if (!enrolledCourseIds.includes(String(courseId))) {
     enrolledCourseIds.push(String(courseId))
-    serverEnrolledCourseIdsByUser.set(key, enrolledCourseIds)
   }
-
-  return enrolledCourseIds
+  const normalized = normalizeServerEnrolledCourseIds(enrolledCourseIds)
+  serverEnrolledCourseIdsByUser.set(key, normalized)
+  writeCachedEnrolledCourseIds(normalized, user)
+  return normalized
 }
 
 export function getCourseCompletionPercentage(courseId, chapterCount, user = firebaseAuth.currentUser) {
@@ -370,17 +394,29 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
     return { enrolledCourseIds: [], progressByCourseId: {} }
   }
 
-  const enrolledCourseIds = cacheServerEnrolledCourseIds(
-    await fetchServerEnrolledCourseIds(user),
-    user,
-  )
+  let enrolledCourseIds
+  try {
+    enrolledCourseIds = cacheServerEnrolledCourseIds(
+      await fetchServerEnrolledCourseIds(user),
+      user,
+    )
+  } catch {
+    enrolledCourseIds = loadEnrolledCourseIds(user)
+  }
+
   const progressByCourseId = {}
 
-  for (const courseId of enrolledCourseIds) {
-    const progress = await fetchLearningProgress(courseId, user)
-    progressByCourseId[courseId] = progress
-    cacheServerProgress(courseId, progress, user)
-  }
+  await Promise.all(
+    enrolledCourseIds.map(async (courseId) => {
+      try {
+        const progress = await fetchLearningProgress(courseId, user)
+        progressByCourseId[courseId] = progress
+        cacheServerProgress(courseId, progress, user)
+      } catch {
+        progressByCourseId[courseId] = { completedChapters: [], quizResults: {}, percentage: 0, completion: 0 }
+      }
+    }),
+  )
 
   removeLegacyLearningStorage(user)
   return { enrolledCourseIds, progressByCourseId }

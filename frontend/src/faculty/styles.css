@@ -8865,9 +8865,11 @@ input.admin-id-card__file {
 
 .courses-page__button--enrolled,
 .courses-page__button--enrolled:hover {
-  background: var(--border);
-  color: var(--text-secondary);
-  cursor: default;
+  background: #e5e7eb;
+  color: #64748b;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
 }
 
 .course-page {
