@@ -99,6 +99,15 @@ export function downloadResponseHeaders(fileName) {
   }
 }
 
+function storedPdfBuffer(document) {
+  const data = document?.data
+  if (!data) throw new Error('Document is not available.')
+  if (Buffer.isBuffer(data)) return data
+  if (typeof data.toBuffer === 'function') return data.toBuffer()
+  if (data.buffer) return Buffer.from(data.buffer)
+  return Buffer.from(data)
+}
+
 async function findDocuments(instituteId) {
   const documents = await documentsModel.find({ instituteId }).sort({ createdAt: -1 }).toArray()
   return documents.map(publicDocument)
@@ -150,8 +159,22 @@ export async function createDocument(req, res) {
     .toString('hex')}-${fileName}`
   const fileUrl = buildDocumentDownloadUrl(_id.toHexString())
 
+  let storedObjectPath = objectPath
+  let storageProvider = 'supabase'
+  let visibility = 'private'
+  let pdfData = null
+
   try {
     const stored = await uploadPdfToSupabase(req.file.buffer, objectPath)
+    storageProvider = stored.storageProvider || 'supabase'
+    visibility = stored.visibility || 'private'
+  } catch {
+    storedObjectPath = ''
+    storageProvider = 'mongodb'
+    pdfData = req.file.buffer
+  }
+
+  try {
     await documentsModel.insertOne({
       _id,
       instituteId,
@@ -159,12 +182,13 @@ export async function createDocument(req, res) {
       title,
       fileName: normalizeText(req.file.originalname) || fileName,
       fileUrl,
-      objectPath,
+      objectPath: storedObjectPath,
+      ...(pdfData ? { data: pdfData } : {}),
       sha256: scan.sha256,
       scanStatus: scan.scanStatus,
       contentTypeDetected: scan.detectedType,
-      storageProvider: stored.storageProvider || 'supabase',
-      visibility: stored.visibility || 'private',
+      storageProvider,
+      visibility,
       createdAt: new Date(),
     })
   } catch (error) {
@@ -233,7 +257,9 @@ export async function downloadDocument(req, res) {
   }
 
   try {
-    const buffer = await fetchPdfFromSupabase(document.objectPath)
+    const buffer = document.objectPath
+      ? await fetchPdfFromSupabase(document.objectPath)
+      : storedPdfBuffer(document)
     const headers = downloadResponseHeaders(document.fileName)
     Object.entries(headers).forEach(([name, value]) => res.setHeader(name, value))
 
