@@ -13185,7 +13185,7 @@ textarea:focus {
   display: none;
 }
 
-/* Certificates and Training Programs: center the empty card in the content area. */
+/* Certificates and Training Programs: center the empty card without causing page scroll. */
 .student-page-card:has(.empty-state-page),
 .student-page-card:has(.my-certificates-page__empty),
 .student-page-card:has(.training-programs-empty) {
@@ -13193,7 +13193,48 @@ textarea:focus {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 140px);
+  min-height: calc(100vh - 160px);
+}
+
+/* My Learnings (dashboard tab): remove the page title and center the empty card. */
+.student-learnings-page:has(.student-learnings-empty) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 160px);
+}
+
+.student-learnings-page:has(.student-learnings-empty) > h2 {
+  display: none;
+}
+
+/* My Learnings (route page): hide the hero and center the empty card in the viewport. */
+.my-learnings:has(.empty-state-page) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.my-learnings:has(.empty-state-page) .my-learnings__hero {
+  display: none;
+}
+
+.my-learnings:has(.empty-state-page) .my-learnings__body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 2rem 1rem;
+}
+
+.my-learnings:has(.empty-state-page) .empty-state-page {
+  min-height: 0;
+  padding: 0;
 }
 
 .student-page-card:has(.empty-state-page) .empty-state-page {
