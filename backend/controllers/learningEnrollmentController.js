@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 import { database } from '../mongo.js'
+import { issueCertificate } from './certificatesController.js'
 
 // Learning store for course enrollments, chapter progress and quiz results.
 const enrollments = database.collection('learningEnrollments')
@@ -182,6 +183,13 @@ export async function saveLearningProgress(req, res) {
   const completedChapters = normalizeCompletedChapters(req.body.completedChapters)
 
   await saveEnrollmentFields(accountId, courseId, { completedChapters })
+
+  if (chapterCount > 0 && completedChapters.length >= chapterCount) {
+    await issueCertificate(
+      { firebaseUser: req.firebaseUser, params: { courseId } },
+      { status() { return this }, json() { return this } },
+    ).catch(() => null)
+  }
 
   const enrollment = await findEnrollment(accountId, courseId)
   return res.json({ ok: true, ...buildProgress(enrollment, chapterCount) })
