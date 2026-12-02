@@ -13169,21 +13169,47 @@ textarea:focus {
 .student-page-card:has(.student-learnings-empty),
 .student-page-card:has(.student-courses-page__empty),
 .student-page-card:has(.my-certificates-page__empty),
+.student-page-card:has(.training-programs-empty),
 .student-page-card:has(.courses-page__empty) {
-  min-height: 0;
-  padding: 0;
+  padding: 2rem;
   background: transparent;
   border: 0;
   box-shadow: none;
 }
 
+/* Do not show the page heading/kicker/description when the card is empty. */
+.student-page-card:has(.empty-state-page) > .student-card__header,
+.student-page-card:has(.my-certificates-page__empty) > .student-card__header,
+.student-page-card:has(.training-programs-empty) > .student-card__header,
+.student-page-card:has(.student-courses-page__empty) > .student-card__header {
+  display: none;
+}
+
+/* Certificates and Training Programs: center the empty card in the content area. */
+.student-page-card:has(.empty-state-page),
+.student-page-card:has(.my-certificates-page__empty),
+.student-page-card:has(.training-programs-empty) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 140px);
+}
+
 .student-page-card:has(.empty-state-page) .empty-state-page {
+  flex: 1 1 auto;
+  width: 100%;
   min-height: 0;
-  padding: 1.5rem 0;
+  padding: 0;
 }
 
 /* Training Programs wraps the empty card in a large pale-blue panel. Remove that outer panel. */
 .training-programs-section {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   min-height: 0;
   padding: 0;
   background: transparent;
@@ -13202,30 +13228,29 @@ textarea:focus {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  width: 300px;
-  max-width: 300px;
-  height: 200px;
-  min-height: 200px;
+  gap: 0.5rem;
+  width: min(400px, 100%);
+  max-width: 400px;
+  height: auto;
+  min-height: 220px;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.5rem;
   background: var(--pale-blue);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 10px 24px rgba(var(--navy-rgb), 0.08);
   text-align: center;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
-/* Keep the fixed card size inside page wrappers that try to stretch it. */
+/* Keep the card from being stretched by wrappers that try to fill the row. */
 .student-page-card .empty-state-card,
 .my-trainings-page .empty-state-card,
 .my-certificates-page .empty-state-card {
-  width: 300px;
-  max-width: 300px;
-  height: 200px;
-  min-height: 200px;
+  width: min(400px, 100%);
+  max-width: 400px;
+  height: auto;
+  min-height: 220px;
 }
 
 .empty-state-card__icon,
@@ -13235,8 +13260,8 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -13249,15 +13274,15 @@ textarea:focus {
 .student-courses-page__empty-icon svg,
 .my-certificates-page__empty-icon svg,
 .training-programs-empty__icon svg {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
 }
 
 .empty-state-card__eyebrow,
 .training-programs-empty__eyebrow {
   margin: 0;
   color: var(--azure);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -13271,9 +13296,9 @@ textarea:focus {
 .courses-page__empty h2 {
   margin: 0;
   color: var(--navy);
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .empty-state-card__message,
@@ -13282,25 +13307,21 @@ textarea:focus {
 .my-certificates-page__empty p,
 .training-programs-empty p,
 .courses-page__empty p {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   max-width: 100%;
   margin: 0;
-  overflow: hidden;
   color: var(--text-secondary);
-  font-size: 0.78rem;
-  line-height: 1.35;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .empty-state-card .my-learnings__button,
 .student-learnings-empty .student-program-card__button {
-  margin-top: 0.15rem;
-  padding: 0.4rem 0.9rem;
-  font-size: 0.78rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
   .empty-state-card,
   .student-learnings-empty,
   .student-courses-page__empty,
