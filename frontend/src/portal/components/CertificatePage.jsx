@@ -55,7 +55,13 @@ export default function CertificatePage({ courseId }) {
       setLoading(true)
 
       if (!currentUser) {
-        setLoading(false)
+        // Firebase may report a null session for a moment before restoring the
+        // signed-in user. Briefly keep loading so the empty state never flashes
+        // ahead of a certificate that is about to load.
+        window.setTimeout(() => {
+          if (!active || currentRequest !== requestId) return
+          setLoading(false)
+        }, 800)
         return
       }
 
