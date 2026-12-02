@@ -151,6 +151,17 @@ export async function verifyFirebaseIdToken(idToken, { requireEmailVerification 
   })
 }
 
+export async function generateEmailVerificationLink(email) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  return auth.generateEmailVerificationLink(String(email || '').trim().toLowerCase())
+}
+
 export async function findFirebaseUserByEmail(email) {
   const auth = getFirebaseAuthClient()
   if (!auth) {

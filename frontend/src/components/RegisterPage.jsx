@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   createUserWithEmailAndPassword,
   reload,
-  sendEmailVerification,
   updateProfile,
 } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
@@ -12,6 +11,7 @@ import studentRoleImage from '../assets/role-lerner.png'
 import Turnstile from './Turnstile.jsx'
 import BackButton from './BackButton.jsx'
 import { firebaseAuth } from '../lib/firebase.js'
+import { sendVerificationEmail } from '../lib/sendVerificationEmail.js'
 import { sendInstitutionRegistrationEmail } from '../lib/emailjs.js'
 import {
   createRegistrationApproval,
@@ -199,7 +199,7 @@ export default function RegisterPage() {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
       await updateProfile(user, { displayName: name })
-      await sendEmailVerification(user)
+      await sendVerificationEmail(user)
       saveUserRole(email, role, user.uid)
       if (isApprovalRole(role)) {
         const approvalPayload = {
@@ -269,7 +269,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await sendEmailVerification(user)
+      await sendVerificationEmail(user)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -490,3 +490,4 @@ export default function RegisterPage() {
     </main>
   )
 }
+
