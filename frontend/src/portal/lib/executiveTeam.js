@@ -57,7 +57,9 @@ export function verifyRegistrationCaptcha(turnstileToken) {
 }
 
 export function createRegistrationApproval({ name, role, instituteId, instituteName }) {
-  return getFirebaseAuthToken().then((authToken) =>
+  // Force a fresh token so the server sees the email_verified claim that was
+  // set when the user clicked the verification link.
+  return getFirebaseAuthToken(firebaseAuth.currentUser, true).then((authToken) =>
     request('/approvals/register', {
       method: 'POST',
       authToken,
@@ -86,9 +88,9 @@ export function rejectRegistration(id) {
   return request(`/approvals/${encodeURIComponent(id)}/reject`, { method: 'POST' })
 }
 
-async function getFirebaseAuthToken(user = firebaseAuth.currentUser) {
+async function getFirebaseAuthToken(user = firebaseAuth.currentUser, forceRefresh = false) {
   if (!user) throw new Error('Please log in again.')
-  return user.getIdToken()
+  return user.getIdToken(forceRefresh)
 }
 
 export async function fetchInstituteStudents(user = firebaseAuth.currentUser) {

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   createUserWithEmailAndPassword,
+  onAuthStateChanged,
   reload,
   sendEmailVerification,
-  updateProfile,
 } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
 import institutionsRoleImage from '../assets/role-institution-and-educators.png'
@@ -11,18 +11,17 @@ import facultyRoleImage from '../assets/role-collaborators.png'
 import studentRoleImage from '../assets/role-lerner.png'
 import Turnstile from '../../components/Turnstile.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { sendInstitutionRegistrationEmail } from '../../lib/emailjs.js'
-import {
-  createRegistrationApproval,
-  fetchInstitutes,
-  verifyRegistrationCaptcha,
-} from '../lib/executiveTeam.js'
+import { fetchInstitutes, verifyRegistrationCaptcha } from '../lib/executiveTeam.js'
 import {
   getDashboardPathForRole,
   getUserRole,
   isApprovalRole,
-  saveUserRole,
 } from '../../lib/dashboardRoutes.js'
+import {
+  loadPendingRegistration,
+  savePendingRegistration,
+} from '../../lib/pendingRegistration.js'
+import { completePendingRegistration } from '../lib/registrationActivation.js'
 
 const registrationRoles = [
   {
@@ -65,7 +64,7 @@ export default function RegisterPage() {
   const [registering, setRegistering] = useState(false)
   const [formError, setFormError] = useState('')
   const [verificationEmail, setVerificationEmail] = useState('')
-  const approvalRetryRef = useRef(null)
+  const completionRef = useRef(false)
   const [modalMessage, setModalMessage] = useState('')
   const [checking, setChecking] = useState(false)
   const [approvalSubmitted, setApprovalSubmitted] = useState(false)
@@ -92,23 +91,44 @@ export default function RegisterPage() {
     }
   }, [])
 
-  function getPostVerificationPath(user = firebaseAuth.currentUser) {
-    const role = getUserRole(user)
-    return isApprovalRole(role) ? '/pending-approval' : getDashboardPathForRole(role)
+  function getPostVerificationPath(user = firebaseAuth.currentUser, role = '') {
+    const effectiveRole = role || getUserRole(user)
+    return isApprovalRole(effectiveRole)
+      ? '/pending-approval'
+      : getDashboardPathForRole(effectiveRole)
   }
 
-  async function retryPendingApproval() {
-    const payload = approvalRetryRef.current
-    if (!payload) return true
+  async function finishRegistration(user, pendingRole = '') {
+    if (completionRef.current) return
+    completionRef.current = true
 
-    try {
-      await createRegistrationApproval(payload)
-      approvalRetryRef.current = null
-      return true
-    } catch {
-      return false
+    const done = await completePendingRegistration(user)
+    if (done) {
+      window.location.replace(getPostVerificationPath(user, pendingRole))
+      return
     }
+    completionRef.current = false
   }
+
+  // A registration started in another tab or before a reload should still
+  // resume the verification prompt instead of being silently forgotten.
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
+      if (!user) return
+
+      const pending = loadPendingRegistration(user)
+      if (!pending) return
+
+      if (user.emailVerified) {
+        finishRegistration(user, pending.role)
+        return
+      }
+
+      setVerificationEmail(user.email || '')
+    })
+
+    return unsubscribe
+  }, [])
 
   useEffect(() => {
     if (!verificationEmail) return undefined
@@ -121,9 +141,9 @@ export default function RegisterPage() {
       try {
         await reload(user)
         if (active && user.emailVerified) {
-          if (await retryPendingApproval()) {
-            window.location.replace(getPostVerificationPath(user))
-          } else if (active) {
+          const pendingRole = loadPendingRegistration(user)?.role || ''
+          await finishRegistration(user, pendingRole)
+          if (active && !completionRef.current) {
             setModalMessage(
               'Your email is verified, but your registration could not be submitted for approval. Please try again.',
             )
@@ -197,33 +217,22 @@ export default function RegisterPage() {
     try {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
-      await updateProfile(user, { displayName: name })
       await sendEmailVerification(user)
-      saveUserRole(email, role, user.uid)
-      if (isApprovalRole(role)) {
-        const approvalPayload = {
+      // Keep the details on this device only. MongoDB and the Firebase profile
+      // are updated after the email is verified so unverified requests never
+      // appear as registered accounts.
+      savePendingRegistration(
+        {
           name,
           email,
           role,
           firebaseUid: user.uid,
           instituteId,
           instituteName,
-        }
-        try {
-          await createRegistrationApproval(approvalPayload)
-          approvalRetryRef.current = null
-        } catch {
-          // The account exists now, so keep the request and submit it again once the
-          // email is verified instead of losing the registration silently.
-          approvalRetryRef.current = approvalPayload
-        }
-      }
+        },
+        user,
+      )
       setApprovalSubmitted(true)
-      if (role === 'Institutions and Educators') {
-        await sendInstitutionRegistrationEmail({ name, email, role, instituteName }).catch(
-          () => undefined,
-        )
-      }
       setVerificationEmail(email)
     } catch (error) {
       setFormError(getAuthErrorMessage(error))
@@ -245,9 +254,9 @@ export default function RegisterPage() {
     try {
       await reload(user)
       if (user.emailVerified) {
-        if (await retryPendingApproval()) {
-          window.location.replace(getPostVerificationPath(user))
-        } else {
+        const pendingRole = loadPendingRegistration(user)?.role || ''
+        await finishRegistration(user, pendingRole)
+        if (!completionRef.current) {
           setModalMessage(
             'Your email is verified, but your registration could not be submitted for approval. Please try again.',
           )
@@ -301,11 +310,11 @@ export default function RegisterPage() {
                     <path d="m8 12.5 2.5 2.5L16 9.5" />
                   </svg>
                 </div>
-                <span className="register-success__eyebrow">Registration submitted</span>
-                <h1>Registration successful</h1>
+                <span className="register-success__eyebrow">Verify your email</span>
+                <h1>Check your inbox</h1>
                 <p>
-                  Thank you for registering with ProAzure Academy. Your account has been created
-                  successfully.
+                  Thank you for registering with ProAzure Academy. Verify your email address to
+                  submit your registration for approval.
                 </p>
               </div>
             ) : !selectedRoleData ? (

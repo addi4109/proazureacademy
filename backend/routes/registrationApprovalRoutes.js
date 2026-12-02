@@ -1,9 +1,5 @@
 import { Router } from 'express'
-import {
-  allowUnverifiedEmail,
-  requireAdmin,
-  requireFirebaseUser,
-} from '../middlewares/authMiddleware.js'
+import { requireAdmin, requireFirebaseUser } from '../middlewares/authMiddleware.js'
 import { registrationRateLimit, statusRateLimit } from '../middlewares/rateLimit.middleware.js'
 import {
   checkInstituteAccountExists,
@@ -23,7 +19,8 @@ import {
 
 const router = Router()
 
-router.post('/register', registrationRateLimit, allowUnverifiedEmail, requireFirebaseUser, createRegistration)
+// Registration details are only accepted from accounts with a verified email.
+router.post('/register', registrationRateLimit, requireFirebaseUser, createRegistration)
 router.get('/status', statusRateLimit, requireFirebaseUser, getRegistrationStatus)
 router.get('/institute-account-exists', statusRateLimit, checkInstituteAccountExists)
 router.get('/institute-students', requireFirebaseUser, listInstituteStudents)

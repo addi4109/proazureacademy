@@ -5,6 +5,8 @@ import Turnstile from '../../components/Turnstile.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchRegistrationStatus, loadProfileFromDb, verifyLoginCaptcha } from '../lib/executiveTeam.js'
 import { getAccountId } from '../../lib/userData.js'
+import { loadPendingRegistration } from '../../lib/pendingRegistration.js'
+import { completePendingRegistration } from '../lib/registrationActivation.js'
 import {
   getDashboardPathForRole,
   getUserRole,
@@ -70,6 +72,16 @@ export default function LoginPage() {
       if (!user.emailVerified) {
         await signOut(firebaseAuth)
         setFormError('Please verify your email before logging in.')
+        return
+      }
+
+      // Finish a registration that was waiting for email verification before
+      // checking the approval status. This writes the account details to the
+      // database and the Firebase profile only now.
+      const pending = loadPendingRegistration(user)
+      if (pending && !(await completePendingRegistration(user, pending))) {
+        await signOut(firebaseAuth).catch(() => undefined)
+        setFormError('Could not submit your registration. Please try again.')
         return
       }
 
