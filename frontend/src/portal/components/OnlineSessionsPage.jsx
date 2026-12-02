@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
@@ -83,6 +84,7 @@ export default function OnlineSessionsPage() {
 
   return (
     <section className="student-page-card student-sessions-page">
+      {loading && <DashboardPageLoader label="Loading online sessions..." />}
       <div className="student-sessions-page__header">
         <span className="student-program-card__eyebrow">Live Learning</span>
         <h2>Online Sessions</h2>
