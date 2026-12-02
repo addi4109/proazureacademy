@@ -198,11 +198,7 @@ export default function UserDashboard() {
       .then((certificates) => {
         setCertificateCount(normalizeCertificates(certificates).length)
       })
-      .catch(() => {
-        setEnrolledCourseIds([])
-        setProgressByCourseId({})
-        setCertificateCount(0)
-      })
+      .catch(() => {})
   }
 
   useEffect(() => {

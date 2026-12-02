@@ -282,11 +282,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       .then((certificates) => {
         setCertificateCount(normalizeCertificates(certificates).length)
       })
-      .catch(() => {
-        setEnrolledCourseIds([])
-        setProgressByCourseId({})
-        setCertificateCount(0)
-      })
+      .catch(() => {})
   }
 
   const current = tabs.find((tab) => tab.id === activeTab) || tabs[0]
