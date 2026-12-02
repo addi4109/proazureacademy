@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
+import ExecutiveAbout from './ExecutiveAbout.jsx'
 import { fetchTeamMembers } from '../lib/executiveTeam.js'
 
 export default function ExecutiveTeamPage() {
@@ -137,10 +138,14 @@ export default function ExecutiveTeamPage() {
             <div className="executive-modal__content">
               <span className="executive-modal__eyebrow">{selectedMember.designation}</span>
               <h2 id="executive-member-title">{selectedMember.name}</h2>
-              <p>
-                Detailed profile information for {selectedMember.name} will be added soon.
-                This section is currently reserved for a short biography and area of expertise.
-              </p>
+              {selectedMember.about ? (
+                <ExecutiveAbout text={selectedMember.about} className="executive-modal__about" />
+              ) : (
+                <p>
+                  Detailed profile information for {selectedMember.name} will be added soon.
+                  This section is currently reserved for a short biography and area of expertise.
+                </p>
+              )}
             </div>
           </div>
         </div>

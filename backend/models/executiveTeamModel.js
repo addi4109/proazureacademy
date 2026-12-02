@@ -7,6 +7,7 @@ export function publicMember(member) {
     id: member._id.toString(),
     name: member.name,
     designation: member.designation,
+    about: String(member.about || ''),
     imageUrl: member.imageUrl,
   }
 }

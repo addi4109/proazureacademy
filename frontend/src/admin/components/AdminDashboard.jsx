@@ -3,6 +3,7 @@ import ContentBlockEditor, { createSection } from '../../components/ContentBlock
 import QuizEditor from '../../components/QuizEditor.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import ExecutiveAbout from '../../components/ExecutiveAbout.jsx'
 import {
   addAward,
   addCourse,
@@ -320,6 +321,9 @@ export default function AdminDashboard() {
   const [photo, setPhoto] = useState(null)
   const [preview, setPreview] = useState('')
   const [editingMember, setEditingMember] = useState(null)
+  const [profileMember, setProfileMember] = useState(null)
+  const [profileAbout, setProfileAbout] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
   const [awards, setAwards] = useState([])
   const [awardsLoading, setAwardsLoading] = useState(true)
   const [awardsLoadError, setAwardsLoadError] = useState('')
@@ -1045,6 +1049,43 @@ export default function AdminDashboard() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  function handleOpenProfile(member) {
+    setError('')
+    setSuccess('')
+    setProfileMember(member)
+    setProfileAbout(member.about || '')
+  }
+
+  function handleCloseProfile() {
+    setProfileMember(null)
+    setProfileAbout('')
+  }
+
+  async function handleProfileSubmit(event) {
+    event.preventDefault()
+    if (!profileMember) return
+
+    setError('')
+    setSuccess('')
+    setProfileSaving(true)
+    try {
+      const result = await updateTeamMember(profileMember.id, {
+        name: profileMember.name,
+        designation: profileMember.designation,
+        about: profileAbout,
+      })
+      setMembers((currentMembers) =>
+        currentMembers.map((item) => (item.id === profileMember.id ? result.member : item)),
+      )
+      setSuccess(`Profile for ${profileMember.name} was updated.`)
+      handleCloseProfile()
+    } catch (submitError) {
+      setError(submitError.message || 'Could not update this profile.')
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
@@ -1089,6 +1130,7 @@ export default function AdminDashboard() {
       await deleteTeamMember(member.id)
       setMembers((currentMembers) => currentMembers.filter((item) => item.id !== member.id))
       if (editingMember?.id === member.id) handleCancelEdit()
+      if (profileMember?.id === member.id) handleCloseProfile()
       setSuccess(`${member.name} was removed.`)
     } catch (deleteError) {
       setError(deleteError.message || 'Could not remove this team member.')
@@ -2971,6 +3013,13 @@ export default function AdminDashboard() {
                           </div>
                           <div className="admin-row-actions">
                             <button
+                              className="admin-edit admin-profile"
+                              type="button"
+                              onClick={() => handleOpenProfile(member)}
+                            >
+                              Profile
+                            </button>
+                            <button
                               className="admin-edit"
                               type="button"
                               onClick={() => handleEditMember(member)}
@@ -4835,6 +4884,61 @@ export default function AdminDashboard() {
               </section>
             ))}
         </main>
+
+        {profileMember && (
+          <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="member-profile-title">
+            <div className="admin-modal__card">
+              <div className="admin-modal__header">
+                <div>
+                  <h2 id="member-profile-title">Profile: {profileMember.name}</h2>
+                  <p>Add an about paragraph shown on the public executive team profile.</p>
+                </div>
+                <button
+                  className="admin-modal__close"
+                  type="button"
+                  aria-label="Close profile editor"
+                  onClick={handleCloseProfile}
+                >
+                  ×
+                </button>
+              </div>
+              <form className="admin-member-profile-form" onSubmit={handleProfileSubmit}>
+                <div className="contact-field">
+                  <label htmlFor="member-profile-about">About {profileMember.name}</label>
+                  <textarea
+                    id="member-profile-about"
+                    rows="10"
+                    value={profileAbout}
+                    onChange={(event) => setProfileAbout(event.target.value)}
+                    placeholder="Write a short biography, area of expertise, and highlights."
+                  />
+                  <small className="admin-field-hint">
+                    Line breaks are preserved. Use **text** for bold.
+                  </small>
+                </div>
+                {profileAbout.trim() ? (
+                  <div className="admin-member-profile-preview">
+                    <span>Live preview</span>
+                    <ExecutiveAbout text={profileAbout} />
+                  </div>
+                ) : null}
+                {error && <p className="admin-message admin-message--error">{error}</p>}
+                <div className="admin-modal__actions">
+                  <button
+                    className="admin-button admin-button--secondary"
+                    type="button"
+                    onClick={handleCloseProfile}
+                  >
+                    Cancel
+                  </button>
+                  <button className="admin-button" type="submit" disabled={profileSaving}>
+                    {profileSaving ? 'Saving...' : 'Save Profile'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {documentModalOpen && activeTab === 'documents' && (
           <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="add-document-title">

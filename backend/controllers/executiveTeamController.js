@@ -7,7 +7,7 @@ import { logServerError } from '../lib/redactedLogger.js'
 
 export const listMembers = asyncHandler(async (req, res) => {
   const members = await executiveTeamModel
-    .find({}, { projection: { name: 1, designation: 1, imageUrl: 1 } })
+    .find({}, { projection: { name: 1, designation: 1, about: 1, imageUrl: 1 } })
     .sort({ createdAt: 1 })
     .toArray()
   res.json({ members: members.map(publicMember) })
@@ -16,6 +16,7 @@ export const listMembers = asyncHandler(async (req, res) => {
 export const createMember = asyncHandler(async (req, res) => {
   const name = String(req.body?.name || '').trim()
   const designation = String(req.body?.designation || '').trim()
+  const about = String(req.body?.about || '').trim()
 
   if (!name || !designation || !req.file) {
     return res.status(400).json({ error: 'Photo, name and designation are required.' })
@@ -26,6 +27,7 @@ export const createMember = asyncHandler(async (req, res) => {
   const result = await executiveTeamModel.insertOne({
     name,
     designation,
+    about,
     imageUrl: uploaded.secure_url,
     publicId: uploaded.public_id,
     createdAt: new Date(),
@@ -36,6 +38,7 @@ export const createMember = asyncHandler(async (req, res) => {
       _id: result.insertedId,
       name,
       designation,
+      about,
       imageUrl: uploaded.secure_url,
     }),
   })
@@ -53,6 +56,8 @@ export const updateMember = asyncHandler(async (req, res) => {
 
   const name = String(req.body?.name || '').trim()
   const designation = String(req.body?.designation || '').trim()
+  const about =
+    req.body?.about === undefined ? String(member.about || '') : String(req.body.about || '').trim()
   if (!name || !designation) {
     return res.status(400).json({ error: 'Name and designation are required.' })
   }
@@ -69,7 +74,7 @@ export const updateMember = asyncHandler(async (req, res) => {
 
   await executiveTeamModel.updateOne(
     { _id: member._id },
-    { $set: { name, designation, imageUrl, publicId, updatedAt: new Date() } },
+    { $set: { name, designation, about, imageUrl, publicId, updatedAt: new Date() } },
   )
 
   if (req.file && member.publicId) {
@@ -87,7 +92,7 @@ export const updateMember = asyncHandler(async (req, res) => {
   }
 
   res.json({
-    member: publicMember({ _id: member._id, name, designation, imageUrl }),
+    member: publicMember({ _id: member._id, name, designation, about, imageUrl }),
   })
 })
 

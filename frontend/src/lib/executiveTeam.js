@@ -242,19 +242,21 @@ export function fetchTeamMembers() {
   return request('/executive-team')
 }
 
-export function addTeamMember({ photo, name, designation }) {
+export function addTeamMember({ photo, name, designation, about = '' }) {
   const body = new FormData()
   body.append('photo', photo)
   body.append('name', name)
   body.append('designation', designation)
+  body.append('about', about)
   return request('/executive-team', { method: 'POST', body })
 }
 
-export function updateTeamMember(id, { photo, name, designation }) {
+export function updateTeamMember(id, { photo, name, designation, about }) {
   const body = new FormData()
   if (photo) body.append('photo', photo)
   body.append('name', name)
   body.append('designation', designation)
+  if (about !== undefined) body.append('about', about)
   return request(`/executive-team/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
 
