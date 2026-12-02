@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
-import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
@@ -102,7 +101,6 @@ export default function OnlineSessionsPage() {
 
   return (
     <section className="student-page-card student-sessions-page">
-      {loading && <DashboardPageLoader label="Loading online sessions..." />}
       <div className="student-sessions-page__header">
         <span className="student-program-card__eyebrow">Live Learning</span>
         <h2>Online Sessions</h2>
@@ -116,7 +114,7 @@ export default function OnlineSessionsPage() {
       )}
 
       {loading ? (
-        <LoadingSpinner label="Loading online sessions..." />
+        <PortalPageLoader compact label="Loading online sessions..." />
       ) : loadError ? (
         <div className="student-learnings-empty">
           <h3>Online sessions unavailable</h3>
@@ -127,7 +125,12 @@ export default function OnlineSessionsPage() {
           {sessions.map((session) => (
             <article className="student-program-card student-session-card" key={session.id}>
               <div className="student-program-card__media">
-                <img src={session.banner || facultyProgramImage} alt="" />
+                <img
+                  src={session.banner || facultyProgramImage}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
               <div className="student-program-card__body">
                 <h4>{session.title}</h4>

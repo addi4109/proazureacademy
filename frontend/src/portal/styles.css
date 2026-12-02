@@ -12402,29 +12402,26 @@ textarea:focus {
   border-color: var(--blue);
 }
 
-.certificate-page__loading {
-  display: flex;
+.portal-page-loader {
+  display: grid;
+  width: 100%;
+  min-height: 60vh;
+  place-items: center;
+  padding: 2rem;
+  background: var(--white);
+}
+
+.portal-page-loader .loading-spinner {
+  padding: 0;
+}
+
+.portal-page-loader--compact {
+  min-height: 16rem;
+  padding: 1rem;
+}
+
+.portal-page-loader--screen {
   min-height: 100vh;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  color: var(--text-secondary);
-}
-
-.certificate-page__spinner {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 3px solid rgba(var(--navy-rgb), 0.12);
-  border-top-color: var(--blue);
-  border-radius: 50%;
-  animation: certificate-page-spin 0.8s linear infinite;
-}
-
-@keyframes certificate-page-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .loading-spinner {

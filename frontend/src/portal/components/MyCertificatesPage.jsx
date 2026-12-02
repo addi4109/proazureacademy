@@ -1,8 +1,7 @@
 import EmptyState from './EmptyState.jsx'
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
-import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
 import { syncLearningState } from '../lib/executiveTeam.js'
@@ -103,7 +102,6 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
 
   return (
     <section className="student-page-card my-certificates-page">
-      {loading && <DashboardPageLoader label="Loading certificates..." />}
       <div className="student-card__header">
         <div>
           <span className="student-card__kicker">Certificates</span>
@@ -113,7 +111,7 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
       </div>
 
       {loading ? (
-        <LoadingSpinner label="Loading certificates..." />
+        <PortalPageLoader compact label="Loading certificates..." />
       ) : certificateList.length ? (
         <div className="my-certificates-page__grid">
           {certificateList.map((certificate) => (

@@ -1,5 +1,8 @@
-import WebsiteApp from './WebsiteApp.jsx'
-import PortalApp from './portal/App.jsx'
+import { lazy, Suspense } from 'react'
+import PortalPageLoader from './components/PortalPageLoader.jsx'
+
+const WebsiteApp = lazy(() => import('./WebsiteApp.jsx'))
+const PortalApp = lazy(() => import('./portal/App.jsx'))
 
 function normalize(pathname) {
   return pathname.replace(/\/$/, '') || '/'
@@ -31,10 +34,18 @@ function isPortalRoute(pathname) {
 
 export default function App() {
   const pathname = normalize(window.location.pathname)
+  const isPortal = isPortalRoute(pathname)
 
-  if (isPortalRoute(pathname)) {
-    return <PortalApp />
-  }
-
-  return <WebsiteApp />
+  return (
+    <Suspense
+      fallback={
+        <PortalPageLoader
+          fullScreen
+          label={isPortal ? 'Loading student portal...' : 'Loading website...'}
+        />
+      }
+    >
+      {isPortal ? <PortalApp /> : <WebsiteApp />}
+    </Suspense>
+  )
 }

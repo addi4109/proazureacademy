@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
-import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 
 export default function StudentCoursesPage({
   courses,
@@ -29,7 +28,6 @@ export default function StudentCoursesPage({
 
   return (
     <section className="student-page-card student-courses-page">
-      {loading && <DashboardPageLoader label="Loading courses..." />}
       <div className="student-courses-page__header">
         <div>
           <span className="student-program-card__eyebrow">Course Catalog</span>
@@ -50,7 +48,7 @@ export default function StudentCoursesPage({
 
       {error && <p className="student-courses-page__message">{error}</p>}
       {loading ? (
-        <LoadingSpinner label="Loading courses..." compact />
+        <PortalPageLoader compact label="Loading courses..." />
       ) : !visibleCourses.length ? (
         <div className="student-courses-page__empty" role="status">
           <span className="student-courses-page__empty-icon" aria-hidden="true">
@@ -75,7 +73,12 @@ export default function StudentCoursesPage({
             {visibleCourses.map((course) => (
               <article className="student-program-card" key={course.id}>
                 <div className="student-program-card__media">
-                  <img src={course.imageUrl || facultyProgramImage} alt="" />
+                  <img
+                    src={course.imageUrl || facultyProgramImage}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
                 <div className="student-program-card__body">
                   <span className="student-program-card__eyebrow">

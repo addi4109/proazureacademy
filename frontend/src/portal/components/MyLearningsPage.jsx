@@ -3,9 +3,8 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchCourses, syncLearningState } from '../lib/executiveTeam.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 import EmptyState from './EmptyState.jsx'
-import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 
 function getCompletionPercentage(course, progress) {
   const chapterCount =
@@ -102,10 +101,9 @@ export default function MyLearningsPage() {
       </section>
 
       <section className="my-learnings__body">
-        {loading && <DashboardPageLoader label="Loading your courses..." />}
         {error && <p className="my-learnings__message my-learnings__message--error">{error}</p>}
         {loading ? (
-          <LoadingSpinner label="Loading your courses..." />
+          <PortalPageLoader label="Loading your courses..." />
         ) : !courses.length ? (
           <EmptyState title="No enrolled courses yet" message="Browse the course catalog and enroll in a course to see it here.">
             <a className="my-learnings__button" href="/courses">Browse Courses</a>
@@ -118,7 +116,12 @@ export default function MyLearningsPage() {
               return (
                 <article className="my-learnings__card" key={course.id}>
                   <div className="my-learnings__card-media">
-                    <img src={course.imageUrl || facultyProgramImage} alt="" />
+                    <img
+                      src={course.imageUrl || facultyProgramImage}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                   <div className="my-learnings__card-body">
                     <span className="my-learnings__card-eyebrow">{course.targetRole || 'Course'}</span>

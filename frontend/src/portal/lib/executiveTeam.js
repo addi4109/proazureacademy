@@ -399,8 +399,36 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
   return { enrolledCourseIds, progressByCourseId }
 }
 
-export function fetchCourses() {
-  return request('/courses')
+const COURSE_CACHE_TTL = 5 * 60 * 1000
+let courseCache = null
+let courseCacheAt = 0
+let courseRequest = null
+
+export function fetchCourses({ force = false } = {}) {
+  const now = Date.now()
+
+  if (!force && courseCache && now - courseCacheAt < COURSE_CACHE_TTL) {
+    return Promise.resolve(courseCache)
+  }
+  if (!force && courseRequest) return courseRequest
+
+  courseRequest = request('/courses')
+    .then((data) => {
+      courseCache = data
+      courseCacheAt = Date.now()
+      return data
+    })
+    .finally(() => {
+      courseRequest = null
+    })
+
+  return courseRequest
+}
+
+export function invalidateCoursesCache() {
+  courseCache = null
+  courseCacheAt = 0
+  courseRequest = null
 }
 
 export function fetchCourseAssignments() {

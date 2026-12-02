@@ -9,6 +9,7 @@ import {
 } from '../lib/executiveTeam.js'
 import { getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState([])
@@ -164,7 +165,7 @@ export default function CoursesPage() {
 
         {error && <p className="courses-page__message courses-page__message--error">{error}</p>}
         {loading || assignedLoading ? (
-          <p className="courses-page__message">Loading courses...</p>
+          <PortalPageLoader label="Loading courses..." />
         ) : !visibleCourses.length ? (
           <div className="courses-page__empty" role="status">
             <span className="courses-page__empty-icon" aria-hidden="true">
@@ -185,7 +186,12 @@ export default function CoursesPage() {
             {visibleCourses.map((course) => (
               <article className="courses-page__card" key={course.id}>
                 <div className="courses-page__card-media">
-                  <img src={course.imageUrl || facultyProgramImage} alt="" />
+                  <img
+                    src={course.imageUrl || facultyProgramImage}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
                 <div className="courses-page__card-body">
                   <span className="courses-page__card-eyebrow">{course.targetRole || 'Course'}</span>

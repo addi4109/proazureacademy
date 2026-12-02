@@ -10,6 +10,7 @@ import {
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchServerCertificate, issueServerCertificateForCourse } from '../lib/certificates.js'
 import { normalizeRole } from '../../lib/dashboardRoutes.js'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 import { QUIZ_PROGRESS_KEY, getScopedStorageKey, loadJson, saveJson } from '../../lib/userData.js'
 
 function readScopedJson(baseKey, fallback, user = firebaseAuth.currentUser) {
@@ -669,7 +670,7 @@ export default function CoursePage({ courseId }) {
   if (loading) {
     return (
       <main className="course-page">
-        <p className="course-page__message">Opening course...</p>
+        <PortalPageLoader label="Opening course..." />
       </main>
     )
   }

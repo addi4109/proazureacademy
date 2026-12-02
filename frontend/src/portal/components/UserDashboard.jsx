@@ -9,7 +9,7 @@ import StudentCoursesPage from './StudentCoursesPage.jsx'
 import OnlineSessionsPage from './OnlineSessionsPage.jsx'
 import TrainingProgramsEmpty from './TrainingProgramsEmpty.jsx'
 import MyCertificatesPage from './MyCertificatesPage.jsx'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { syncCertificates } from '../lib/certificates.js'
 import {
@@ -481,8 +481,9 @@ export default function UserDashboard() {
         </header>
 
         <div className="student-content">
-          {dashboardLoading && <DashboardPageLoader />}
-          {activeTab === 'profile' ? (
+          {dashboardLoading ? (
+            <PortalPageLoader label="Loading dashboard..." />
+          ) : activeTab === 'profile' ? (
             <UserProfilePage
               user={user}
               profile={profile}
