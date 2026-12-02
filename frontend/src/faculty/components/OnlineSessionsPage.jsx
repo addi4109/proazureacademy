@@ -4,6 +4,7 @@ import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
+import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
 import { getUserRole, normalizeRole } from '../lib/dashboardRoutes.js'
 import {
@@ -11,6 +12,8 @@ import {
   enrollInSession,
   loadSessionEnrollments,
 } from '../../portal/lib/onlineSessions.js'
+
+const ONLINE_SESSIONS_CACHE = 'faculty-online-sessions'
 
 function formatSessionDate(date, time) {
   if (!date) return ''
@@ -26,10 +29,11 @@ function formatSessionDate(date, time) {
 }
 
 export default function OnlineSessionsPage() {
-  const [sessions, setSessions] = useState([])
+  const cached = readTabData(ONLINE_SESSIONS_CACHE)
+  const [sessions, setSessions] = useState(cached?.sessions || [])
   const [enrolledIds, setEnrolledIds] = useState(() => loadSessionEnrollments())
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const [loading, setLoading] = useState(!cached)
+  const [loadError, setLoadError] = useState(cached?.loadError || '')
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -46,13 +50,27 @@ export default function OnlineSessionsPage() {
         return
       }
 
+      const tabData = readTabData(ONLINE_SESSIONS_CACHE, currentUser)
+      if (tabData) {
+        setSessions(tabData.sessions || [])
+        setLoadError(tabData.loadError || '')
+        setLoading(false)
+        return
+      }
+
       setLoading(true)
       setLoadError('')
       fetchMyOnlineSessions(role, currentUser)
         .then((data) => {
           if (!active) return
-          setSessions(data.sessions || [])
+          const nextSessions = data.sessions || []
+          setSessions(nextSessions)
           setLoadError(data.reason || '')
+          writeTabData(
+            ONLINE_SESSIONS_CACHE,
+            { sessions: nextSessions, loadError: data.reason || '' },
+            currentUser,
+          )
         })
         .catch((requestError) => {
           if (!active) return

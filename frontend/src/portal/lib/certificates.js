@@ -5,6 +5,7 @@ import {
   verifyCertificateNumber,
 } from './executiveTeam.js'
 import { getScopedStorageKey } from '../../lib/userData.js'
+import { clearTabData } from '../../lib/tabDataCache.js'
 
 export const CERTIFICATE_KEY = 'proazure-certificates'
 
@@ -24,6 +25,9 @@ function storeCertificate(courseId, certificate, user) {
   const certificates = readCertificates(user)
   certificates[String(courseId)] = certificate
   writeCertificates(certificates, user)
+  // A newly issued certificate must not be hidden by an older cached tab.
+  clearTabData('portal-certificates', user)
+  clearTabData('faculty-certificates', user)
   return certificate
 }
 

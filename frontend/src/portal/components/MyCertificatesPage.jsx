@@ -4,9 +4,12 @@ import { onAuthStateChanged } from 'firebase/auth'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
+import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
 import { syncLearningState } from '../lib/executiveTeam.js'
 import { syncCertificates } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
+
+const CERTIFICATES_CACHE = 'portal-certificates'
 
 function formatIssueDate(issuedAt) {
   if (!issuedAt) return '—'
@@ -28,8 +31,9 @@ function normalizeCertificates(value) {
 }
 
 export default function MyCertificatesPage({ onCertificatesChange }) {
-  const [certificates, setCertificates] = useState([])
-  const [loading, setLoading] = useState(true)
+  const cached = readTabData(CERTIFICATES_CACHE)
+  const [certificates, setCertificates] = useState(cached?.certificates || [])
+  const [loading, setLoading] = useState(!cached)
 
   useEffect(() => {
     let active = true
@@ -47,6 +51,13 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
         return
       }
 
+      const tabData = readTabData(CERTIFICATES_CACHE, currentUser)
+      if (tabData) {
+        setCertificates(tabData.certificates || [])
+        setLoading(false)
+        return
+      }
+
       syncLearningState(currentUser)
         .then((learning) => {
           if (!active || currentRequest !== requestId) return null
@@ -57,7 +68,14 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
         })
         .then((data) => {
           if (!active || currentRequest !== requestId) return
-          if (data) setCertificates(normalizeCertificates(data))
+          if (!data) return
+          const nextCertificates = normalizeCertificates(data)
+          setCertificates(nextCertificates)
+          writeTabData(
+            CERTIFICATES_CACHE,
+            { certificates: nextCertificates },
+            currentUser,
+          )
         })
         .catch(() => {
           if (!active || currentRequest !== requestId) return
