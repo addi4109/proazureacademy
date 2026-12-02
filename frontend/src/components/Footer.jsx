@@ -20,7 +20,6 @@ const footerColumns = [
   {
     title: 'Services',
     links: [
-      { label: 'Services', href: '/services' },
       { label: 'Technology Training', href: '/services/technology-training' },
       { label: 'Faculty Development', href: '/services/faculty-development' },
       { label: 'Industry Interaction', href: '/services/industry-interaction' },

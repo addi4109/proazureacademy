@@ -829,7 +829,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   }
 
   return (
-    <main className="user-dashboard">
+    <main className="user-dashboard faculty-dashboard">
       {sidebarOpen && (
         <button
           className="student-overlay"

@@ -13331,3 +13331,9 @@ textarea:focus {
 .my-certificates-page__grid > .portal-load-more {
   grid-column: 1 / -1;
 }
+
+
+.faculty-dashboard.user-dashboard .profile-page__heading h2::before {
+  content: 'Faculty account';
+}
+

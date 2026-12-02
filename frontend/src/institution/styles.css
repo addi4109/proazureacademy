@@ -14148,3 +14148,12 @@ textarea:focus {
     max-width: none;
   }
 }
+
+
+.institution-dashboard .institute-profile-view__header .profile-edit-button {
+  position: absolute;
+  top: clamp(1rem, 2vw, 1.5rem);
+  right: clamp(1rem, 2vw, 1.5rem);
+  z-index: 2;
+}
+

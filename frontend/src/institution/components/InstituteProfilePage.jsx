@@ -132,28 +132,6 @@ export default function InstituteProfilePage({
 
   return (
     <section className="student-page-card profile-page">
-      <div className="profile-page__header">
-        <div className="profile-page__heading">
-          <h2>Institute Profile</h2>
-          <p>Manage your institution's identity, contact details, and academic information.</p>
-        </div>
-        <div className="profile-page__header-actions">
-          <button
-            className="profile-edit-button"
-            type="button"
-            onClick={handleEditToggle}
-            disabled={saving || loading}
-          >
-            {isEditing ? (saving ? 'Saving...' : 'Save Changes') : 'Edit Profile'}
-          </button>
-          {message && (
-            <p className="profile-save-message" role={message.includes('successfully') ? 'status' : 'alert'}>
-              {message}
-            </p>
-          )}
-        </div>
-      </div>
-
       {loading ? (
         <p className="institute-students__empty">Loading institute profile...</p>
       ) : error ? (
@@ -163,6 +141,14 @@ export default function InstituteProfilePage({
       ) : (
         <>
           <div className="institute-profile-view__header">
+            <button
+              className="profile-edit-button"
+              type="button"
+              onClick={handleEditToggle}
+              disabled={saving || loading}
+            >
+              {isEditing ? (saving ? 'Saving...' : 'Save Changes') : 'Edit Profile'}
+            </button>
             <img
               className="institute-profile-view__logo"
               src={(isEditing ? logoPreview : instituteProfile?.logoUrl) || defaultProfileImage}
@@ -178,6 +164,11 @@ export default function InstituteProfilePage({
               </p>
             </div>
           </div>
+          {message && (
+            <p className="profile-save-message" role={message.includes('successfully') ? 'status' : 'alert'}>
+              {message}
+            </p>
+          )}
 
           {isEditing ? (
             <div className="institute-profile-editor">
