@@ -226,7 +226,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
         { id: 'dashboard', label: 'Dashboard', Icon: DashboardIcon },
         { id: 'my-learnings', label: learningLabel, Icon: LearningsIcon },
         { id: 'online-session', label: 'Online Session', Icon: EventsActivitiesIcon },
-        { id: 'training-programs', label: 'Faculty Programs (FDS)', Icon: TrainingIcon },
+        { id: 'training-programs', label: "Faculty Programs (FDP'S)", Icon: TrainingIcon },
         { id: 'my-certificate', label: 'My Certificate', Icon: CertificateIcon },
         { id: 'profile', label: 'Profile', Icon: ProfileIcon },
         { id: 'help', label: 'Help', Icon: HelpIcon },
@@ -360,7 +360,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
 
   const dashboardCards = [
     { id: 'my-learnings', label: learningLabel, count: enrolledCourseIds.length, Icon: LearningsIcon },
-    { id: 'training-programs', label: 'Faculty Programs (FDS)', count: 0, Icon: TrainingIcon },
+    { id: 'training-programs', label: "Faculty Programs (FDP'S)", count: 0, Icon: TrainingIcon },
     {
       id: 'my-certificate',
       label: 'My Certificates',
@@ -1607,7 +1607,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
             <MyCertificatesPage onCertificatesChange={handleCertificatesChange} />
           ) : activeTab === 'training-programs' ? (
             <FacultyEmptyState
-              eyebrow="Faculty Programs (FDS)"
+              eyebrow="Faculty Programs (FDP'S)"
               icon="materials"
               title="No faculty programs are available yet"
               message="We are currently curating learning opportunities for your account. Once a program is published, it will appear here and you will receive a dashboard notification."
