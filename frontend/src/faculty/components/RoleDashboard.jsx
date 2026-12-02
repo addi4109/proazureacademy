@@ -12,7 +12,6 @@ import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { syncCertificates } from '../../portal/lib/certificates.js'
-import { getWebsiteHomeUrl } from '../../lib/siteUrl.js'
 import {
   approveInstituteFaculty,
   approveInstituteStudent,
@@ -693,7 +692,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       // Still clear local session state even if remote sign-out fails.
     }
     clearUserSessionStorage()
-    window.location.replace(getWebsiteHomeUrl())
+    window.location.replace('/login')
   }
 
   function handleTabClick(id) {

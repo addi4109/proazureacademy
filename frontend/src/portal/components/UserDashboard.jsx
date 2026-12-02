@@ -12,7 +12,6 @@ import MyCertificatesPage from './MyCertificatesPage.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { syncCertificates } from '../lib/certificates.js'
-import { getWebsiteHomeUrl } from '../../lib/siteUrl.js'
 import {
   fetchAssignedCourses,
   fetchRegistrationStatus,
@@ -336,7 +335,7 @@ export default function UserDashboard() {
 
   async function handleSignOut() {
     await signOut(firebaseAuth)
-    window.location.replace(getWebsiteHomeUrl())
+    window.location.replace('/login')
   }
 
   const current = tabs.find((tab) => tab.id === activeTab) || tabs[0]
