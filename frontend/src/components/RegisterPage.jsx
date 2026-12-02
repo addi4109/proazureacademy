@@ -199,11 +199,7 @@ export default function RegisterPage() {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
       await updateProfile(user, { displayName: name })
-      try {
-        await sendVerificationEmail(user)
-      } catch {
-        // Account is created; verification email can be resent later.
-      }
+      await sendVerificationEmail(user)
       saveUserRole(email, role, user.uid)
       if (isApprovalRole(role)) {
         const approvalPayload = {

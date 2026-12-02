@@ -218,11 +218,7 @@ export default function RegisterPage() {
     try {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
-      try {
-        await sendVerificationEmail(user)
-      } catch {
-        // Account is created; verification email can be resent later.
-      }
+      await sendVerificationEmail(user)
       // Keep the details on this device only. MongoDB and the Firebase profile
       // are updated after the email is verified so unverified requests never
       // appear as registered accounts.
