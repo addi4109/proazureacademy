@@ -2132,6 +2132,7 @@ export default function AdminDashboard() {
       description: String(formData.get('description') || '').trim(),
       domain: String(formData.get('domain') || '').trim(),
       targetRole: facultyProgramMode ? 'Faculty' : String(formData.get('targetRole') || '').trim(),
+      programType: facultyProgramMode ? 'faculty-program' : 'course',
       chapters: Number(String(formData.get('chapters') || '').trim()),
       time: String(formData.get('time') || '').trim(),
       startDate: String(formData.get('startDate') || '').trim(),
@@ -2580,8 +2581,8 @@ export default function AdminDashboard() {
   const isFacultyProgramsTab = activeTab === 'faculty-programs'
   const isCourseWorkspace = activeTab === 'courses' || isFacultyProgramsTab
   const visibleCourses = isFacultyProgramsTab
-    ? courses.filter((course) => normalizeRole(course.targetRole) === 'Faculty')
-    : courses
+    ? courses.filter((course) => course.programType === 'faculty-program')
+    : courses.filter((course) => course.programType !== 'faculty-program')
 
   const dashboardLoading =
     loading ||
@@ -5124,6 +5125,11 @@ export default function AdminDashboard() {
                     />
                   </div>
                 </div>
+                <input
+                  type="hidden"
+                  name="programType"
+                  value={isFacultyProgramsTab ? 'faculty-program' : 'course'}
+                />
                 {isFacultyProgramsTab && <input type="hidden" name="targetRole" value="Faculty" />}
                 <div className="admin-course-form__row">
                   <div className="contact-field">

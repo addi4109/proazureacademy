@@ -25,6 +25,7 @@ export function publicCourse(course, options = {}) {
     description: course.description,
     domain: course.domain,
     targetRole: course.targetRole,
+    programType: course.programType === 'faculty-program' ? 'faculty-program' : 'course',
     chapters: course.chapters,
     time: course.time,
     startDate: course.startDate,

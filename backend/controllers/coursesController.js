@@ -13,11 +13,18 @@ function isValidDate(value) {
 }
 
 function readCourseFields(body) {
+  const requestedProgramType = String(body?.programType || '').trim()
   return {
     title: String(body?.title || '').trim(),
     description: String(body?.description || '').trim(),
     domain: String(body?.domain || '').trim(),
     targetRole: String(body?.targetRole || '').trim(),
+    programType:
+      requestedProgramType === 'faculty-program'
+        ? 'faculty-program'
+        : requestedProgramType === 'course'
+          ? 'course'
+          : '',
     chapters: Number(body?.chapters),
     time: String(body?.time || '').trim(),
     startDate: String(body?.startDate || '').trim(),
@@ -217,8 +224,14 @@ async function removeImages(publicIds, req) {
 }
 
 export const listCourses = asyncHandler(async (req, res) => {
+  const includeFacultyPrograms = ['1', 'true', 'yes'].includes(
+    String(req.query.includeFacultyPrograms || '').toLowerCase(),
+  )
+  const filter = includeFacultyPrograms
+    ? {}
+    : { programType: { $ne: 'faculty-program' } }
   const courses = await coursesModel
-    .find({}, { projection: { publicId: 0, assetPublicIds: 0 } })
+    .find(filter, { projection: { publicId: 0, assetPublicIds: 0 } })
     .sort({ createdAt: -1 })
     .toArray()
 
@@ -240,8 +253,10 @@ export const createCourse = asyncHandler(async (req, res) => {
   await uploadAssetFiles(chapterDetails, assets)
   const assetPublicIds = collectAssetPublicIds(chapterDetails)
 
+  const programType = values.programType || 'course'
   const result = await coursesModel.insertOne({
     ...values,
+    programType,
     endDate: values.endDate || null,
     imageUrl: uploadedBanner.secure_url,
     publicId: uploadedBanner.public_id,
@@ -255,6 +270,7 @@ export const createCourse = asyncHandler(async (req, res) => {
       {
         _id: result.insertedId,
         ...values,
+        programType,
         imageUrl: uploadedBanner.secure_url,
         chapterDetails,
       },
@@ -274,6 +290,7 @@ export const updateCourse = asyncHandler(async (req, res) => {
   }
 
   const values = readCourseFields(req.body)
+  const programType = values.programType || course.programType || 'course'
   const missing = getMissingFields(values)
 
   if (missing.length) {
@@ -308,6 +325,7 @@ export const updateCourse = asyncHandler(async (req, res) => {
     {
       $set: {
         ...values,
+        programType,
         endDate: values.endDate || null,
         imageUrl,
         publicId,
@@ -329,7 +347,7 @@ export const updateCourse = asyncHandler(async (req, res) => {
 
   res.json({
     course: publicCourse(
-      { _id: course._id, ...values, imageUrl, chapterDetails },
+      { _id: course._id, ...values, programType, imageUrl, chapterDetails },
       { includeAnswers: true },
     ),
   })

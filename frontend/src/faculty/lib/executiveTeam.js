@@ -428,7 +428,7 @@ export function fetchCourses() {
   }
   if (courseRequest) return courseRequest
 
-  courseRequest = request('/courses')
+  courseRequest = request('/courses?includeFacultyPrograms=1')
     .then((data) => {
       courseCache = data
       courseCacheAt = Date.now()

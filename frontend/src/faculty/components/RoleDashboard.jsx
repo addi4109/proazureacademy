@@ -339,19 +339,25 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const profileCompletion = Math.round(
     (profileSteps.filter(Boolean).length / profileSteps.length) * 100,
   )
+  const assignedCourses = userCourses.filter(
+    (course) => course.programType !== 'faculty-program',
+  )
+  const assignedFacultyPrograms = userCourses.filter(
+    (course) => course.programType === 'faculty-program',
+  )
   const enrolledCourses = enrolledCourseIds
     .map((id) => userCourses.find((course) => course.id === id))
     .filter(Boolean)
   const latestPrograms = useMemo(
     () =>
-      userCourses.slice(0, 4).map((course) => ({
+      assignedCourses.slice(0, 4).map((course) => ({
         id: course.id,
         title: course.title,
         category: course.domain || course.targetRole,
         image: course.imageUrl || facultyProgramImage,
         description: course.description || '',
       })),
-    [userCourses],
+    [assignedCourses],
   )
   const displayedEnrolledCourses = enrolledCourses.slice(0, learningVisibleLimit)
 
@@ -1524,13 +1530,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   message={userCoursesError}
                   onRetry={handleFacultyRetry}
                 />
-              ) : userCourses.length ? (
+              ) : assignedCourses.length ? (
                 <div className="student-latest-programs student-learnings">
                   <div className="student-section-heading">
                     <h3>Assigned Courses</h3>
                   </div>
                   <div className="student-latest-programs__grid">
-                    {userCourses.map((course) => {
+                    {assignedCourses.map((course) => {
                       const enrolled = enrolledCourseIds.includes(course.id)
 
                       return (
@@ -1696,13 +1702,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   message={userCoursesError}
                   onRetry={handleFacultyRetry}
                 />
-              ) : userCourses.length ? (
+              ) : assignedFacultyPrograms.length ? (
                 <div className="student-latest-programs student-learnings">
                   <div className="student-section-heading">
                     <h3>Assigned Faculty Programs</h3>
                   </div>
                   <div className="student-latest-programs__grid">
-                    {userCourses.map((program) => {
+                    {assignedFacultyPrograms.map((program) => {
                       const enrolled = enrolledCourseIds.includes(program.id)
 
                       return (

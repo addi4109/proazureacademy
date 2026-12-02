@@ -442,7 +442,7 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
 }
 
 export function fetchCourses() {
-  return request('/courses')
+  return request('/courses?includeFacultyPrograms=1')
 }
 
 export function fetchCourseAssignments() {
@@ -563,6 +563,7 @@ function appendCourseFields(body, values) {
   body.append('description', values.description)
   body.append('domain', values.domain)
   body.append('targetRole', values.targetRole)
+  body.append('programType', values.programType || 'course')
   body.append('chapters', values.chapters)
   body.append('time', values.time)
   if (values.startDate) body.append('startDate', values.startDate)
