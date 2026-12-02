@@ -148,7 +148,6 @@ const tabs = [
   { id: 'my-learnings', label: 'My Learnings', Icon: LearningsIcon },
   { id: 'courses', label: 'Courses', Icon: CoursesIcon },
   { id: 'online-session', label: 'Online Session', Icon: OnlineSessionIcon },
-  { id: 'training-programs', label: 'Training Programs', Icon: TrainingIcon },
   { id: 'my-certificate', label: 'My Certificate', Icon: CertificateIcon },
   { id: 'profile', label: 'Profile', Icon: ProfileIcon },
   { id: 'help', label: 'Help', Icon: HelpIcon },
