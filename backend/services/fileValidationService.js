@@ -121,6 +121,11 @@ function categoryFor(type) {
 function inspectContent(buffer, detectedType) {
   const findings = []
   if (!Buffer.isBuffer(buffer) || !buffer.length) return findings
+  // Raster/video payloads are compressed binary data. Textual signature scans
+  // over those bytes produce false positives (for example a valid PNG can
+  // contain a NUL followed by lowercase "mz"). Only PDFs have meaningful
+  // embedded script and executable checks.
+  if (detectedType !== 'pdf') return findings
 
   const text = buffer.toString('latin1')
   const upper = text.toUpperCase()
@@ -212,10 +217,12 @@ export function validateUploadedFile(buffer, originalname, mimetype, expectedTyp
       detectedType = detectType(buffer)
       const detectedCategory = categoryFor(detectedType)
       if (detectedCategory !== expected) findings.push('signature_mismatch')
-      if (detectedType && extensionType && detectedType !== extensionType) {
+      const crossImageLabel =
+        expected === 'image' && detectedCategory === 'image'
+      if (detectedType && extensionType && detectedType !== extensionType && !crossImageLabel) {
         findings.push('content_type_mismatch')
       }
-      if (detectedType && mimeType && detectedType !== mimeType) {
+      if (detectedType && mimeType && detectedType !== mimeType && !crossImageLabel) {
         findings.push('content_type_mismatch')
       }
       if (detectedCategory !== 'video') findings.push(...inspectContent(buffer, detectedType))
