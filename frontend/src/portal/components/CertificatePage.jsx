@@ -4,6 +4,28 @@ import { firebaseAuth } from '../../lib/firebase.js'
 import { issueServerCertificateForCourse, loadServerCertificate } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
 
+const CERTIFICATE_RETRY_DELAYS = [0, 900, 1800]
+
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds))
+}
+
+// A certificate can be missing for a moment while issuance catches up with a
+// just-completed course, so retry before showing the empty state.
+async function resolveCertificate(courseId, user) {
+  for (const delay of CERTIFICATE_RETRY_DELAYS) {
+    if (delay) await wait(delay)
+
+    const certificate = await loadServerCertificate(courseId, user).catch(() => null)
+    if (certificate) return certificate
+
+    const issued = await issueServerCertificateForCourse(courseId, user).catch(() => null)
+    if (issued) return issued
+  }
+
+  return null
+}
+
 function formatIssueDate(issuedAt) {
   if (!issuedAt) return '—'
 
@@ -23,30 +45,31 @@ export default function CertificatePage({ courseId }) {
 
   useEffect(() => {
     let active = true
+    let requestId = 0
 
     const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
-      if (!active) return
+      requestId += 1
+      const currentRequest = requestId
+
+      setCertificate(null)
+      setLoading(true)
 
       if (!currentUser) {
-        setCertificate(null)
         setLoading(false)
         return
       }
 
-      setLoading(true)
-      loadServerCertificate(courseId, currentUser)
-        // Reading a certificate for a 100% course should never leave the page
-        // empty just because issuance was missed earlier; the server rejects
-        // this when the course is not actually complete.
-        .then((data) => data || issueServerCertificateForCourse(courseId, currentUser))
+      resolveCertificate(courseId, currentUser)
         .then((data) => {
-          if (active) setCertificate(data)
+          if (!active || currentRequest !== requestId) return
+          setCertificate(data)
         })
         .catch(() => {
-          if (active) setCertificate(null)
+          if (!active || currentRequest !== requestId) return
+          setCertificate(null)
         })
         .finally(() => {
-          if (active) setLoading(false)
+          if (active && currentRequest === requestId) setLoading(false)
         })
     })
 
@@ -73,8 +96,8 @@ export default function CertificatePage({ courseId }) {
         <section className="certificate-page__empty">
           <h1>Certificate not generated yet</h1>
           <p>Complete all chapters of this course to generate your certificate.</p>
-          <a className="certificate-page__button" href={`/courses/${encodeURIComponent(courseId)}`}>
-            Back to Course
+          <a className="certificate-page__button" href="/my-learnings">
+            Back
           </a>
         </section>
       </main>
@@ -84,8 +107,8 @@ export default function CertificatePage({ courseId }) {
   return (
     <main className="certificate-page">
       <div className="certificate-page__toolbar">
-        <a className="certificate-page__button certificate-page__button--secondary" href={`/courses/${encodeURIComponent(courseId)}`}>
-          Back to Course
+        <a className="certificate-page__button certificate-page__button--secondary" href="/my-learnings">
+          Back
         </a>
         <button className="certificate-page__button" type="button" onClick={() => window.print()}>
           Print / Save PDF
