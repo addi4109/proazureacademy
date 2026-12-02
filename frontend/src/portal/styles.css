@@ -14749,7 +14749,7 @@ textarea:focus {
   justify-content: space-between;
   gap: 1.5rem;
   overflow: hidden;
-  padding: 2.3rem 2.4rem 3.6rem;
+  padding: 2.3rem 2.4rem;
   border: 1px solid rgba(125, 211, 252, 0.18);
   border-radius: 26px;
   background:
@@ -14912,6 +14912,7 @@ textarea:focus {
   grid-template-columns: 240px minmax(0, 1fr);
   gap: 2.2rem;
   align-items: start;
+  margin-top: 1.15rem;
   margin-bottom: 1.15rem;
   padding: 2.25rem;
   border: 1px solid rgba(16, 43, 80, 0.075);
@@ -15112,7 +15113,7 @@ textarea:focus {
 @media (max-width: 760px) {
   .user-dashboard .profile-page__header {
     flex-direction: column;
-    padding: 1.6rem 1.4rem 3.1rem;
+    padding: 1.6rem 1.4rem;
   }
 
   .user-dashboard .profile-page__header-actions {

@@ -25,7 +25,6 @@ export default function UserProfilePage({
   user,
   profile,
   setProfile,
-  completion,
   showEditButton = true,
 }) {
   const fileInputRef = useRef(null)
@@ -150,23 +149,6 @@ export default function UserProfilePage({
           )}
           {saveMessage && <p className="profile-save-message">{saveMessage}</p>}
         </div>
-      </div>
-
-      <div className="profile-progress">
-        <div className="profile-progress__header">
-          <span>Profile Completion</span>
-          <strong>{completion}%</strong>
-        </div>
-        <div className="profile-progress__track">
-          <span style={{ width: `${completion}%` }} />
-        </div>
-        {completion === 100 ? (
-          <p className="profile-progress__complete">Profile completed 100%</p>
-        ) : (
-          <p className="profile-progress__hint">
-            Add a photo, fill in every field, and choose at least one option to reach 100%.
-          </p>
-        )}
       </div>
 
       <div className="profile-editor">
