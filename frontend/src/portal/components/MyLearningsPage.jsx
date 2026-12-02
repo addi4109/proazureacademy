@@ -103,6 +103,12 @@ export default function MyLearningsPage() {
       </section>
 
       <section className="my-learnings__body">
+        <div className="my-learnings__panel">
+          <div className="my-learnings__panel-header">
+            <span className="my-learnings__panel-kicker">Course Library</span>
+            <h2>Enrolled Courses</h2>
+            <p>Continue where you left off and keep building your skills.</p>
+          </div>
         {loading ? (
           <CourseGridSkeleton count={4} label="Loading your learnings..." />
         ) : error ? (
@@ -175,6 +181,7 @@ export default function MyLearningsPage() {
             })}
           </div>
         )}
+        </div>
       </section>
     </main>
   )

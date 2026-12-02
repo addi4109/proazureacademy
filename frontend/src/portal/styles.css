@@ -15500,3 +15500,52 @@ textarea:focus {
     grid-column: auto;
   }
 }
+
+/* My Learnings page container */
+.my-learnings__panel {
+  padding: 2rem;
+  border: 1px solid rgba(16, 43, 80, 0.075);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 18px 46px rgba(16, 43, 80, 0.06);
+}
+
+.my-learnings__panel-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(16, 43, 80, 0.07);
+}
+
+.my-learnings__panel-kicker {
+  display: inline-flex;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #eef7ff;
+  color: #1769aa;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.my-learnings__panel-header h2 {
+  margin: 0.65rem 0 0.4rem;
+  color: #0b2340;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 780;
+  letter-spacing: -0.03em;
+}
+
+.my-learnings__panel-header p {
+  margin: 0;
+  color: #677a91;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+@media (max-width: 700px) {
+  .my-learnings__panel {
+    padding: 1.35rem;
+    border-radius: 20px;
+  }
+}
