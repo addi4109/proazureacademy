@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { syncLearningState } from '../lib/executiveTeam.js'
 import { syncCertificates } from '../../portal/lib/certificates.js'
@@ -26,29 +28,42 @@ function normalizeCertificates(value) {
 
 export default function MyCertificatesPage({ onCertificatesChange }) {
   const [certificates, setCertificates] = useState([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
+    let requestId = 0
 
     const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
+      requestId += 1
+      const currentRequest = requestId
+
+      setCertificates([])
+      setLoading(true)
+
       if (!currentUser) {
-        setCertificates([])
+        setLoading(false)
         return
       }
 
       syncLearningState(currentUser)
         .then((learning) => {
-          if (!active) return null
+          if (!active || currentRequest !== requestId) return null
           const enrolledIds = Array.isArray(learning?.enrolledCourseIds)
             ? learning.enrolledCourseIds.map(String)
             : []
           return syncCertificates(enrolledIds, currentUser)
         })
         .then((data) => {
-          if (active && data) setCertificates(normalizeCertificates(data))
+          if (!active || currentRequest !== requestId) return
+          if (data) setCertificates(normalizeCertificates(data))
         })
         .catch(() => {
-          if (active) setCertificates([])
+          if (!active || currentRequest !== requestId) return
+          setCertificates([])
+        })
+        .finally(() => {
+          if (active && currentRequest === requestId) setLoading(false)
         })
     })
 
@@ -63,11 +78,13 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
   )
 
   useEffect(() => {
+    if (loading) return
     onCertificatesChange?.(certificateList.length)
-  }, [certificateList.length, onCertificatesChange])
+  }, [loading, certificateList.length, onCertificatesChange])
 
   return (
     <section className="student-page-card my-certificates-page">
+      {loading && <DashboardPageLoader label="Loading certificates..." />}
       <div className="student-card__header">
         <div>
           <span className="student-card__kicker">Certificates</span>
@@ -76,7 +93,9 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
         </div>
       </div>
 
-      {certificateList.length ? (
+      {loading ? (
+        <LoadingSpinner label="Loading certificates..." />
+      ) : certificateList.length ? (
         <div className="my-certificates-page__grid">
           {certificateList.map((certificate) => (
             <article className="my-certificates-page__card" key={certificate.courseId || certificate.certificateNumber}>
