@@ -374,10 +374,9 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
 
   let enrolledCourseIds
   try {
-    enrolledCourseIds = cacheServerEnrolledCourseIds(
-      await fetchServerEnrolledCourseIds(user),
-      user,
-    )
+    const serverIds = normalizeServerEnrolledCourseIds(await fetchServerEnrolledCourseIds(user))
+    const cachedIds = readCachedEnrolledCourseIds(user)
+    enrolledCourseIds = cacheServerEnrolledCourseIds([...new Set([...serverIds, ...cachedIds])], user)
   } catch {
     enrolledCourseIds = loadEnrolledCourseIds(user)
   }
