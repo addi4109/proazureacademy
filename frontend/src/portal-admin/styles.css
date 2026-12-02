@@ -13162,3 +13162,152 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Uniform empty states ---- */
+/* When a dashboard page is empty, drop the outer page card and show only the empty card. */
+.student-page-card:has(.empty-state-page),
+.student-page-card:has(.student-learnings-empty),
+.student-page-card:has(.student-courses-page__empty),
+.student-page-card:has(.my-certificates-page__empty),
+.student-page-card:has(.courses-page__empty) {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.student-page-card:has(.empty-state-page) .empty-state-page {
+  min-height: 0;
+  padding: 1.5rem 0;
+}
+
+/* Training Programs wraps the empty card in a large pale-blue panel. Remove that outer panel. */
+.training-programs-section {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* One shared empty-card design across every portal and tab. */
+.empty-state-card,
+.student-learnings-empty,
+.student-courses-page__empty,
+.my-certificates-page__empty,
+.training-programs-empty,
+.courses-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 300px;
+  max-width: 300px;
+  height: 200px;
+  min-height: 200px;
+  margin: 0 auto;
+  padding: 1rem;
+  background: var(--pale-blue);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 10px 24px rgba(var(--navy-rgb), 0.08);
+  text-align: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Keep the fixed card size inside page wrappers that try to stretch it. */
+.student-page-card .empty-state-card,
+.my-trainings-page .empty-state-card,
+.my-certificates-page .empty-state-card {
+  width: 300px;
+  max-width: 300px;
+  height: 200px;
+  min-height: 200px;
+}
+
+.empty-state-card__icon,
+.student-courses-page__empty-icon,
+.my-certificates-page__empty-icon,
+.training-programs-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--azure);
+}
+
+.empty-state-card__icon svg,
+.student-courses-page__empty-icon svg,
+.my-certificates-page__empty-icon svg,
+.training-programs-empty__icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.empty-state-card__eyebrow,
+.training-programs-empty__eyebrow {
+  margin: 0;
+  color: var(--azure);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.empty-state-card__title,
+.student-learnings-empty h3,
+.student-courses-page__empty h3,
+.my-certificates-page__empty h3,
+.training-programs-empty h2,
+.courses-page__empty h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.empty-state-card__message,
+.student-learnings-empty p,
+.student-courses-page__empty p,
+.my-certificates-page__empty p,
+.training-programs-empty p,
+.courses-page__empty p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.empty-state-card .my-learnings__button,
+.student-learnings-empty .student-program-card__button {
+  margin-top: 0.15rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 360px) {
+  .empty-state-card,
+  .student-learnings-empty,
+  .student-courses-page__empty,
+  .my-certificates-page__empty,
+  .training-programs-empty,
+  .courses-page__empty {
+    width: 100%;
+    max-width: 100%;
+  }
+}
