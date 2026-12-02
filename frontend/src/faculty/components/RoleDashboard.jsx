@@ -224,6 +224,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     ? institutionTabs
     : [
         { id: 'dashboard', label: 'Dashboard', Icon: DashboardIcon },
+        { id: 'courses', label: 'Courses', Icon: StudentProgramIcon },
         { id: 'my-learnings', label: learningLabel, Icon: LearningsIcon },
         { id: 'online-session', label: 'Online Session', Icon: EventsActivitiesIcon },
         { id: 'training-programs', label: "Faculty Programs (FDP'S)", Icon: TrainingIcon },
@@ -812,7 +813,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           (instituteStudentsLoading || instituteFacultyLoading)) ||
         (['profile', 'dashboard'].includes(activeTab) && instituteProfileLoading) ||
         (activeTab === 'documents' && instituteDocumentsLoading)
-      : (['dashboard', 'my-learnings'].includes(activeTab) && userCoursesLoading) ||
+      : (['dashboard', 'courses', 'my-learnings'].includes(activeTab) && userCoursesLoading) ||
         (activeTab === 'my-learnings' && learningStateLoading))
 
   function handleFacultyRetry() {
@@ -904,7 +905,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           {dashboardLoading &&
             (isInstitutionDashboard ? (
               <DashboardPageLoader />
-            ) : activeTab === 'my-learnings' ? (
+            ) : ['courses', 'my-learnings'].includes(activeTab) ? (
               <FacultyCourseGridSkeleton count={4} label="Loading your courses..." />
             ) : (
               <FacultyDashboardSkeleton />
@@ -1506,6 +1507,73 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                 )}
               </section>
             </>
+          ) : activeTab === 'courses' ? (
+            <section className="student-page-card student-learnings-page">
+              <div className="student-card__header">
+                <div>
+                  <span className="student-card__kicker">Course Catalog</span>
+                  <h2>Courses</h2>
+                  <p>All courses assigned to your faculty account.</p>
+                </div>
+              </div>
+              {userCoursesError ? (
+                <FacultyErrorState
+                  compact
+                  title="Assigned courses could not be loaded"
+                  message={userCoursesError}
+                  onRetry={handleFacultyRetry}
+                />
+              ) : userCourses.length ? (
+                <div className="student-latest-programs student-learnings">
+                  <div className="student-section-heading">
+                    <h3>Assigned Courses</h3>
+                  </div>
+                  <div className="student-latest-programs__grid">
+                    {userCourses.map((course) => {
+                      const enrolled = enrolledCourseIds.includes(course.id)
+
+                      return (
+                        <article className="student-program-card" key={course.id}>
+                          <div className="student-program-card__media">
+                            <img
+                              src={course.imageUrl || facultyProgramImage}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
+                          <div className="student-program-card__body">
+                            <span className="student-program-card__eyebrow">
+                              {course.targetRole || 'Course'}
+                            </span>
+                            <h4>{course.title}</h4>
+                            {course.description && <p>{course.description}</p>}
+                            <p className="student-program-card__category">{course.domain}</p>
+                            <button
+                              className="student-program-card__button"
+                              type="button"
+                              onClick={() =>
+                                enrolled
+                                  ? handleTabClick('my-learnings')
+                                  : handleOpenCourse(course)
+                              }
+                            >
+                              {enrolled ? 'Go to My Learning' : 'Enroll Now'}
+                            </button>
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <FacultyEmptyState
+                  icon="courses"
+                  title="No courses assigned yet"
+                  message="Courses assigned to your faculty account will appear here."
+                />
+              )}
+            </section>
           ) : activeTab === 'my-learnings' ? (
             <section className="student-page-card student-learnings-page">
               <div className="student-card__header">
