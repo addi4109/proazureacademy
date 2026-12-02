@@ -134,8 +134,8 @@ export default function InstituteProfilePage({
     <section className="student-page-card profile-page">
       <div className="profile-page__header">
         <div className="profile-page__heading">
-          <h2>Profile</h2>
-          <p>Keep your institute details and logo up to date.</p>
+          <h2>Institute Profile</h2>
+          <p>Manage your institution's identity, contact details, and academic information.</p>
         </div>
         <div className="profile-page__header-actions">
           <button

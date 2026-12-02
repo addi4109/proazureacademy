@@ -906,7 +906,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
         </header>
 
         <div className={`student-content${isInstitutionDashboard && (activeTab === 'student-management' || activeTab === 'faculty') ? ' student-content--wide' : ''}`}>
-          {dashboardLoading && <DashboardPageLoader />}
+          {!isInstitutionDashboard && dashboardLoading && <DashboardPageLoader />}
           {isInstitutionDashboard ? (
             activeTab === 'profile' ? (
               <InstituteProfilePage
