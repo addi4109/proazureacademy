@@ -813,7 +813,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           (instituteStudentsLoading || instituteFacultyLoading)) ||
         (['profile', 'dashboard'].includes(activeTab) && instituteProfileLoading) ||
         (activeTab === 'documents' && instituteDocumentsLoading)
-      : (['dashboard', 'courses', 'my-learnings'].includes(activeTab) && userCoursesLoading) ||
+      : (['dashboard', 'courses', 'my-learnings', 'training-programs'].includes(activeTab) &&
+          userCoursesLoading) ||
         (activeTab === 'my-learnings' && learningStateLoading))
 
   function handleFacultyRetry() {
@@ -905,7 +906,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           {dashboardLoading &&
             (isInstitutionDashboard ? (
               <DashboardPageLoader />
-            ) : ['courses', 'my-learnings'].includes(activeTab) ? (
+            ) : ['courses', 'my-learnings', 'training-programs'].includes(activeTab) ? (
               <FacultyCourseGridSkeleton count={4} label="Loading your courses..." />
             ) : (
               <FacultyDashboardSkeleton />
@@ -1680,16 +1681,73 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           ) : activeTab === 'my-certificate' ? (
             <MyCertificatesPage onCertificatesChange={handleCertificatesChange} />
           ) : activeTab === 'training-programs' ? (
-            <FacultyEmptyState
-              eyebrow="Faculty Programs (FDP'S)"
-              icon="materials"
-              title="No faculty programs are available yet"
-              message="We are currently curating learning opportunities for your account. Once a program is published, it will appear here and you will receive a dashboard notification."
-            >
-              <p className="faculty-empty-state__message">
-                This section is under construction. Please check back soon.
-              </p>
-            </FacultyEmptyState>
+            <section className="student-page-card student-learnings-page">
+              <div className="student-card__header">
+                <div>
+                  <span className="student-card__kicker">Faculty Development</span>
+                  <h2>Faculty Programs (FDP'S)</h2>
+                  <p>Programs assigned to you by the academy team.</p>
+                </div>
+              </div>
+              {userCoursesError ? (
+                <FacultyErrorState
+                  compact
+                  title="Faculty programs could not be loaded"
+                  message={userCoursesError}
+                  onRetry={handleFacultyRetry}
+                />
+              ) : userCourses.length ? (
+                <div className="student-latest-programs student-learnings">
+                  <div className="student-section-heading">
+                    <h3>Assigned Faculty Programs</h3>
+                  </div>
+                  <div className="student-latest-programs__grid">
+                    {userCourses.map((program) => {
+                      const enrolled = enrolledCourseIds.includes(program.id)
+
+                      return (
+                        <article className="student-program-card" key={program.id}>
+                          <div className="student-program-card__media">
+                            <img
+                              src={program.imageUrl || facultyProgramImage}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
+                          <div className="student-program-card__body">
+                            <span className="student-program-card__eyebrow">
+                              {program.domain || 'Faculty Program'}
+                            </span>
+                            <h4>{program.title}</h4>
+                            {program.description && <p>{program.description}</p>}
+                            <p className="student-program-card__category">{program.time}</p>
+                            <button
+                              className="student-program-card__button"
+                              type="button"
+                              onClick={() =>
+                                enrolled
+                                  ? handleTabClick('my-learnings')
+                                  : handleOpenCourse(program)
+                              }
+                            >
+                              {enrolled ? 'Go to My Learning' : 'Enroll Now'}
+                            </button>
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <FacultyEmptyState
+                  eyebrow="Faculty Programs (FDP'S)"
+                  icon="materials"
+                  title="No faculty programs assigned yet"
+                  message="Faculty programs created in the admin panel will appear here once they are assigned to you."
+                />
+              )}
+            </section>
           ) : activeTab === 'help' ? (
             <HelpPage user={user} profile={profile} />
           ) : (

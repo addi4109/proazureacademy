@@ -164,6 +164,16 @@ function CoursesIcon() {
   )
 }
 
+function FacultyProgramsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m2 9 10-6 10 6-10 6z" />
+      <path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+      <path d="M22 9v6" />
+    </svg>
+  )
+}
+
 function AssignCourseIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -281,6 +291,7 @@ const navItems = [
   { id: 'reports', label: 'Reports', Icon: ReportsIcon, title: 'Reports', subtitle: 'Review generated institute reports.' },
   { id: 'add-institutes', label: 'Add Institutes', Icon: AddInstituteIcon, title: 'Add Institutes', subtitle: 'Add institute names for the registration dropdown.' },
   { id: 'courses', label: 'Courses', Icon: CoursesIcon, title: 'Courses', subtitle: 'Manage the courses offered by ProAzure Academy.' },
+  { id: 'faculty-programs', label: 'Faculty Programs', Icon: FacultyProgramsIcon, title: 'Faculty Programs', subtitle: 'Create faculty programs and assign them to institutes.' },
   { id: 'assign-course', label: 'Assign Course', Icon: AssignCourseIcon, title: 'Assign Course', subtitle: 'Assign courses to institute students and faculty.' },
   { id: 'online-sessions', label: 'Online Sessions', Icon: OnlineSessionIcon, title: 'Online Sessions', subtitle: 'Add and manage live online sessions for students.' },
 ]
@@ -728,7 +739,10 @@ export default function AdminDashboard() {
     const canLoadForAssignCourse =
       activeTab === 'assign-course' && Boolean(assignCourseInstitute && assignCourseRole)
 
-    if (!isAdminAuthenticated() || (activeTab !== 'courses' && !canLoadForAssignCourse)) {
+    if (
+      !isAdminAuthenticated() ||
+      (!['courses', 'faculty-programs'].includes(activeTab) && !canLoadForAssignCourse)
+    ) {
       if (activeTab === 'assign-course') {
         setCourses([])
         setCoursesLoading(false)
@@ -2112,11 +2126,12 @@ export default function AdminDashboard() {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const banner = formData.get('banner')
+    const facultyProgramMode = activeTab === 'faculty-programs'
     const values = {
       title: String(formData.get('title') || '').trim(),
       description: String(formData.get('description') || '').trim(),
       domain: String(formData.get('domain') || '').trim(),
-      targetRole: String(formData.get('targetRole') || '').trim(),
+      targetRole: facultyProgramMode ? 'Faculty' : String(formData.get('targetRole') || '').trim(),
       chapters: Number(String(formData.get('chapters') || '').trim()),
       time: String(formData.get('time') || '').trim(),
       startDate: String(formData.get('startDate') || '').trim(),
@@ -2562,6 +2577,11 @@ export default function AdminDashboard() {
   const assignCourseCourses = assignCourseRole
     ? courses.filter((course) => normalizeRole(course.targetRole) === assignCourseRole)
     : []
+  const isFacultyProgramsTab = activeTab === 'faculty-programs'
+  const isCourseWorkspace = activeTab === 'courses' || isFacultyProgramsTab
+  const visibleCourses = isFacultyProgramsTab
+    ? courses.filter((course) => normalizeRole(course.targetRole) === 'Faculty')
+    : courses
 
   const dashboardLoading =
     loading ||
@@ -2574,7 +2594,7 @@ export default function AdminDashboard() {
     (['add-institutes', 'assign-course', 'online-sessions'].includes(activeTab) && institutesLoading) ||
     (activeTab === 'online-sessions' && onlineSessionsLoading) ||
     (activeTab === 'documents' && Boolean(selectedDocumentInstitute) && adminDocumentsLoading) ||
-    (activeTab === 'courses' && coursesLoading) ||
+    (['courses', 'faculty-programs'].includes(activeTab) && coursesLoading) ||
     (activeTab === 'assign-course' &&
       Boolean(assignCourseInstitute && assignCourseRole) &&
       (coursesLoading || courseAssignmentsLoading))
@@ -2610,7 +2630,7 @@ export default function AdminDashboard() {
                     setInstitutesLoading(true)
                   }
                   if (id === 'online-sessions') setOnlineSessionsLoading(true)
-                  if (id === 'courses') setCoursesLoading(true)
+                  if (['courses', 'faculty-programs'].includes(id)) setCoursesLoading(true)
                   if (id === 'assign-course') {
                     setCoursesLoading(true)
                     setCourseAssignmentsLoading(true)
@@ -4087,7 +4107,7 @@ export default function AdminDashboard() {
             </section>
           )}
 
-          {activeTab === 'courses' && courseStep !== 'chapters' && editingChaptersCourse && (
+          {isCourseWorkspace && courseStep !== 'chapters' && editingChaptersCourse && (
             <section className="admin-chapter-page">
               <header className="chapter-page__header">
                 <div>
@@ -4208,12 +4228,16 @@ export default function AdminDashboard() {
             </section>
           )}
 
-          {activeTab === 'courses' && courseStep !== 'chapters' && !editingChaptersCourse && (
+          {isCourseWorkspace && courseStep !== 'chapters' && !editingChaptersCourse && (
             <section className="admin-panel">
               <div className="admin-panel__header">
                 <div>
-                  <h2>Courses</h2>
-                  <p>Manage the courses offered by ProAzure Academy.</p>
+                  <h2>{isFacultyProgramsTab ? 'Faculty Programs' : 'Courses'}</h2>
+                  <p>
+                    {isFacultyProgramsTab
+                      ? 'Create faculty programs with the role fixed to Faculty. Programs appear in the faculty portal only after they are assigned.'
+                      : 'Manage the courses offered by ProAzure Academy.'}
+                  </p>
                 </div>
                 <button
                   className="admin-button"
@@ -4231,20 +4255,23 @@ export default function AdminDashboard() {
                     setCourseModalOpen(true)
                   }}
                 >
-                  Create New Course
+                  {isFacultyProgramsTab ? 'Create New Faculty Program' : 'Create New Course'}
                 </button>
               </div>
               <div className="admin-card admin-list">
-                <h3>Current Courses <span>{courses.length}</span></h3>
+                <h3>
+                  {isFacultyProgramsTab ? 'Current Faculty Programs' : 'Current Courses'}{' '}
+                  <span>{visibleCourses.length}</span>
+                </h3>
                 {courseError && <p className="admin-message admin-message--error">{courseError}</p>}
                 {courseSuccess && <p className="admin-message admin-message--success">{courseSuccess}</p>}
                 {coursesLoading ? (
                   <LoadingSpinner label="Loading courses..." compact />
                 ) : coursesLoadError ? (
                   <p className="admin-message admin-message--error">{coursesLoadError}</p>
-                ) : courses.length ? (
+                ) : visibleCourses.length ? (
                   <div className="admin-course-list">
-                    {courses.map((course) => (
+                    {visibleCourses.map((course) => (
                       <article className="admin-course-card" key={course.id}>
                         <img src={course.imageUrl} alt="" />
                         <div className="admin-course-card__body">
@@ -4286,13 +4313,17 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <p className="admin-empty">No courses to display yet.</p>
+                  <p className="admin-empty">
+                    {isFacultyProgramsTab
+                      ? 'No faculty programs created yet.'
+                      : 'No courses to display yet.'}
+                  </p>
                 )}
               </div>
             </section>
           )}
 
-          {activeTab === 'courses' && courseStep === 'chapters' && (
+          {isCourseWorkspace && courseStep === 'chapters' && (
             <section className="admin-chapter-page">
               <header className="chapter-page__header">
                 <div>
@@ -5020,13 +5051,29 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {courseModalOpen && activeTab === 'courses' && (
+        {courseModalOpen && isCourseWorkspace && (
           <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="create-course-title">
             <div className="admin-modal__card">
               <div className="admin-modal__header">
                 <div>
-                  <h2 id="create-course-title">{editingCourse ? 'Edit Course' : 'Create New Course'}</h2>
-                  <p>{editingCourse ? 'Update the details for this course.' : 'Add the details for a new course.'}</p>
+                  <h2 id="create-course-title">
+                    {isFacultyProgramsTab
+                      ? editingCourse
+                        ? 'Edit Faculty Program'
+                        : 'Create New Faculty Program'
+                      : editingCourse
+                        ? 'Edit Course'
+                        : 'Create New Course'}
+                  </h2>
+                  <p>
+                    {isFacultyProgramsTab
+                      ? editingCourse
+                        ? 'Update the details for this faculty program.'
+                        : 'Add the details for a new faculty program. Target role is set to Faculty automatically.'
+                      : editingCourse
+                        ? 'Update the details for this course.'
+                        : 'Add the details for a new course.'}
+                  </p>
                 </div>
                 <button
                   className="admin-modal__close"
@@ -5077,6 +5124,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                 </div>
+                {isFacultyProgramsTab && <input type="hidden" name="targetRole" value="Faculty" />}
                 <div className="admin-course-form__row">
                   <div className="contact-field">
                     <label htmlFor="course-domain">Domain</label>
@@ -5089,12 +5137,22 @@ export default function AdminDashboard() {
                   </div>
                   <div className="contact-field">
                     <label htmlFor="course-role">Target role</label>
-                    <select id="course-role" name="targetRole" defaultValue={normalizeRole(editingCourse?.targetRole || '')}>
-                      <option value="" disabled>Select a role</option>
-                      {courseRoles.map((role) => (
-                        <option key={role} value={role}>{role}</option>
-                      ))}
-                    </select>
+                    {isFacultyProgramsTab ? (
+                      <input
+                        id="course-role"
+                        type="text"
+                        value="Faculty"
+                        readOnly
+                        aria-readonly="true"
+                      />
+                    ) : (
+                      <select id="course-role" name="targetRole" defaultValue={normalizeRole(editingCourse?.targetRole || '')}>
+                        <option value="" disabled>Select a role</option>
+                        {courseRoles.map((role) => (
+                          <option key={role} value={role}>{role}</option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
                 <div className="admin-course-form__row">
@@ -5155,7 +5213,9 @@ export default function AdminDashboard() {
                         : 'Creating...'
                       : editingCourse
                         ? 'Save Changes'
-                        : 'Create Course'}
+                        : isFacultyProgramsTab
+                          ? 'Create Faculty Program'
+                          : 'Create Course'}
                   </button>
                 </div>
               </form>
