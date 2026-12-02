@@ -51,8 +51,21 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      await verifyLoginCaptcha(turnstileToken)
-      const { user } = await signInWithEmailAndPassword(firebaseAuth, email, password)
+      const [captchaResult, signInResult] = await Promise.allSettled([
+        verifyLoginCaptcha(turnstileToken),
+        signInWithEmailAndPassword(firebaseAuth, email, password),
+      ])
+
+      if (captchaResult.status === 'rejected') {
+        if (signInResult.status === 'fulfilled') {
+          await signOut(firebaseAuth).catch(() => undefined)
+        }
+        throw captchaResult.reason
+      }
+
+      if (signInResult.status === 'rejected') throw signInResult.reason
+
+      const { user } = signInResult.value
 
       if (!user.emailVerified) {
         await signOut(firebaseAuth)
@@ -61,28 +74,34 @@ export default function LoginPage() {
       }
 
       const role = getUserRole({ email: user.email || email, uid: user.uid })
+      const needsApproval = isApprovalRole(role)
 
-      try {
-        const profile = await loadProfileFromDb(
-          getAccountId({ email: user.email || email, uid: user.uid }),
-        )
-        if (profile?.active === false) {
-          await signOut(firebaseAuth)
-          setAccountDeactivated(true)
-          return
-        }
-      } catch {}
+      const [profileResult, approvalResult] = await Promise.allSettled([
+        loadProfileFromDb(getAccountId({ email: user.email || email, uid: user.uid })),
+        needsApproval
+          ? fetchRegistrationStatus({
+              email: user.email || email,
+              role,
+              name: user.displayName || '',
+              firebaseUid: user.uid,
+            })
+          : Promise.resolve(null),
+      ])
+
+      const profile = profileResult.status === 'fulfilled' ? profileResult.value : null
+      if (profile?.active === false) {
+        await signOut(firebaseAuth)
+        setAccountDeactivated(true)
+        return
+      }
 
       let effectiveRole = role
 
-      if (isApprovalRole(role)) {
+      if (needsApproval) {
         try {
-          const approval = await fetchRegistrationStatus({
-            email: user.email || email,
-            role,
-            name: user.displayName || '',
-            firebaseUid: user.uid,
-          })
+          if (approvalResult.status === 'rejected') throw approvalResult.reason
+          const approval = approvalResult.value
+
           if (!approval?.approval) {
             await signOut(firebaseAuth)
             setFormError('Approval in process. Your account activation is in progress.')
