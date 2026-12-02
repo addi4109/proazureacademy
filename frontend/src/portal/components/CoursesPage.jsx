@@ -200,9 +200,7 @@ export default function CoursesPage() {
                     className={`courses-page__button${
                       enrolledCourseIds.includes(course.id) ? ' courses-page__button--enrolled' : ''
                     }`}
-                    href={`/enrollment-success/${encodeURIComponent(course.id)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="/my-learnings"
                     aria-disabled={enrolledCourseIds.includes(course.id)}
                     onClick={async (event) => {
                       event.preventDefault()
@@ -219,11 +217,7 @@ export default function CoursesPage() {
                           return
                         }
                         setEnrolledCourseIds(result.enrolledCourseIds)
-                        window.open(
-                          `/enrollment-success/${encodeURIComponent(course.id)}`,
-                          '_blank',
-                          'noopener,noreferrer',
-                        )
+                        window.location.assign('/my-learnings')
                       } catch (requestError) {
                         window.alert(requestError?.message || 'Could not register for this course.')
                       }

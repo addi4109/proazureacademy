@@ -174,7 +174,6 @@ export default function UserDashboard() {
   const [profileLoading, setProfileLoading] = useState(true)
   const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
   const [progressByCourseId, setProgressByCourseId] = useState({})
-  const [successCourseId, setSuccessCourseId] = useState('')
   const [profile, setProfile] = useState(() => loadUserProfile(firebaseAuth.currentUser))
   const [certificateCount, setCertificateCount] = useState(0)
   const handleCertificatesChange = useCallback((count) => setCertificateCount(count), [])
@@ -349,8 +348,6 @@ export default function UserDashboard() {
   const enrolledCourses = enrolledCourseIds
     .map((id) => allCourses.find((course) => course.id === id))
     .filter(Boolean)
-  const successCourseTitle =
-    allCourses.find((course) => course.id === successCourseId)?.title || 'this course'
   const profileSteps = [
     Boolean(profile.image),
     Boolean(profile.name?.trim()),
@@ -389,8 +386,7 @@ export default function UserDashboard() {
         return
       }
       setEnrolledCourseIds(result.enrolledCourseIds)
-      setSuccessCourseId(program.id)
-      setActiveTab('enrollment-success')
+      setActiveTab('my-learnings')
       setSidebarOpen(false)
     } catch (error) {
       window.alert(error?.message || 'Could not register for this course.')
@@ -555,36 +551,6 @@ export default function UserDashboard() {
                 )}
               </section>
             </>
-          ) : activeTab === 'enrollment-success' ? (
-            <section className="student-page-card student-enrollment-success">
-              <span className="student-enrollment-success__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m5 12.5 4.5 4.5L19 7.5" />
-                </svg>
-              </span>
-              <span className="student-enrollment-success__eyebrow">Enrollment confirmed</span>
-              <h2>You're enrolled!</h2>
-              <p>
-                You have successfully enrolled in {successCourseTitle}. You can access it anytime
-                from My Learnings.
-              </p>
-              <div className="student-enrollment-success__actions">
-                <button
-                  className="student-program-card__button student-enrollment-success__primary"
-                  type="button"
-                  onClick={() => handleTabClick('my-learnings')}
-                >
-                  Go To My Learnings
-                </button>
-                <button
-                  className="student-program-card__button student-enrollment-success__secondary"
-                  type="button"
-                  onClick={() => handleTabClick('dashboard')}
-                >
-                  Back to Dashboard
-                </button>
-              </div>
-            </section>
           ) : activeTab === 'my-learnings' ? (
             <section className="student-page-card student-learnings-page">
               <h2>My Learnings</h2>
