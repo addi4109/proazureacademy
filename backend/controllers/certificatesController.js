@@ -112,6 +112,31 @@ async function findCourse(courseId) {
   return courses.findOne({ _id: new ObjectId(courseId) })
 }
 
+// GET /api/v1/certificates/mine
+export async function listMyCertificates(req, res) {
+  const accountId = accountIdFor(req)
+  if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
+
+  const rows = await certificates
+    .find(
+      { accountId },
+      {
+        projection: {
+          courseId: 1,
+          courseTitle: 1,
+          learnerName: 1,
+          certificateNumber: 1,
+          issuedAt: 1,
+        },
+      },
+    )
+    .sort({ issuedAt: -1 })
+    .toArray()
+  const learnerName = rows.length ? await fullNameFor(accountId) : ''
+
+  return res.json({ certificates: rows.map((row) => publicCertificate(row, learnerName)) })
+}
+
 // GET /api/v1/certificates/:courseId
 export async function getCertificate(req, res) {
   const accountId = accountIdFor(req)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import defaultProfileImage from '../assets/default-profile.svg'
 import proazureLogo from '../assets/Proazure Academy Logo.webp'
@@ -9,9 +9,12 @@ import StudentCoursesPage from './StudentCoursesPage.jsx'
 import OnlineSessionsPage from './OnlineSessionsPage.jsx'
 import TrainingProgramsEmpty from './TrainingProgramsEmpty.jsx'
 import MyCertificatesPage from './MyCertificatesPage.jsx'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import EmptyState from './EmptyState.jsx'
+import ErrorState from './ErrorState.jsx'
+import { DashboardSkeleton } from './PortalSkeleton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { syncCertificates } from '../lib/certificates.js'
+import { syncAllCertificates } from '../lib/certificates.js'
+import { writeTabData } from '../../lib/tabDataCache.js'
 import {
   fetchAssignedCourses,
   fetchRegistrationStatus,
@@ -166,7 +169,6 @@ export default function UserDashboard() {
   const [role, setRole] = useState(() => getStoredRole(firebaseAuth.currentUser))
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [latestPrograms, setLatestPrograms] = useState([])
   const [allCourses, setAllCourses] = useState([])
   const [coursesLoading, setCoursesLoading] = useState(true)
   const [coursesError, setCoursesError] = useState('')
@@ -175,6 +177,7 @@ export default function UserDashboard() {
   const [progressByCourseId, setProgressByCourseId] = useState({})
   const [profile, setProfile] = useState(() => loadUserProfile(firebaseAuth.currentUser))
   const [certificateCount, setCertificateCount] = useState(0)
+  const [coursesReloadKey, setCoursesReloadKey] = useState(0)
   const handleCertificatesChange = useCallback((count) => setCertificateCount(count), [])
 
   function refreshServerState(currentUser) {
@@ -192,10 +195,16 @@ export default function UserDashboard() {
           : []
         setEnrolledCourseIds(ids)
         setProgressByCourseId(learning?.progressByCourseId || {})
-        return syncCertificates(ids, currentUser)
       })
+      .catch(() => {})
+
+    syncAllCertificates(currentUser)
       .then((certificates) => {
-        setCertificateCount(normalizeCertificates(certificates).length)
+        const certificateList = normalizeCertificates(certificates)
+        setCertificateCount(certificateList.length)
+        // Reuse this result when the certificates tab opens instead of
+        // fetching every certificate again.
+        writeTabData('portal-certificates', { certificates: certificateList }, currentUser)
       })
       .catch(() => {})
   }
@@ -246,6 +255,7 @@ export default function UserDashboard() {
     if (!user) return undefined
 
     let active = true
+    setCoursesLoading(true)
 
     async function loadUserCourses() {
       try {
@@ -266,19 +276,11 @@ export default function UserDashboard() {
     return () => {
       active = false
     }
-  }, [role, user])
+  }, [role, user, coursesReloadKey])
 
-  useEffect(() => {
-    setLatestPrograms(
-      allCourses.slice(0, 4).map((course) => ({
-        id: course.id,
-        title: course.title,
-        category: course.domain || course.targetRole,
-        image: course.imageUrl || facultyProgramImage,
-        description: course.description || '',
-      })),
-    )
-  }, [allCourses])
+  function handleCoursesRetry() {
+    setCoursesReloadKey((key) => key + 1)
+  }
 
   useEffect(() => {
     saveUserProfile(profile, user)
@@ -339,6 +341,17 @@ export default function UserDashboard() {
   }
 
   const current = tabs.find((tab) => tab.id === activeTab) || tabs[0]
+  const latestPrograms = useMemo(
+    () =>
+      allCourses.slice(0, 4).map((course) => ({
+        id: course.id,
+        title: course.title,
+        category: course.domain || course.targetRole,
+        image: course.imageUrl || facultyProgramImage,
+        description: course.description || '',
+      })),
+    [allCourses],
+  )
   const displayName = profile.name || user?.displayName || user?.email?.split('@')[0] || 'there'
   const enrolledCourses = enrolledCourseIds
     .map((id) => allCourses.find((course) => course.id === id))
@@ -482,7 +495,7 @@ export default function UserDashboard() {
 
         <div className="student-content">
           {dashboardLoading ? (
-            <PortalPageLoader label="Loading dashboard..." />
+            <DashboardSkeleton />
           ) : activeTab === 'profile' ? (
             <UserProfilePage
               user={user}
@@ -523,12 +536,19 @@ export default function UserDashboard() {
                 <div className="student-section-heading">
                   <h3>Latest Programs</h3>
                 </div>
-                {latestPrograms.length ? (
+                {coursesError ? (
+                  <ErrorState
+                    compact
+                    title="Programs could not be loaded"
+                    message={coursesError}
+                    onRetry={handleCoursesRetry}
+                  />
+                ) : latestPrograms.length ? (
                   <div className="student-latest-programs__grid">
                     {latestPrograms.map((program, index) => (
                       <article className="student-program-card" key={program.id || `${program.title}-${index}`}>
                         <div className="student-program-card__media">
-                          <img src={program.image} alt="" />
+                          <img src={program.image} alt="" loading="lazy" decoding="async" />
                         </div>
                         <div className="student-program-card__body">
                           <span className="student-program-card__eyebrow">Latest Program</span>
@@ -548,14 +568,26 @@ export default function UserDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <p className="student-learnings-empty">No programs are available for this role yet.</p>
+                  <EmptyState
+                    compact
+                    icon="courses"
+                    title="No programs available yet"
+                    message="Programs assigned to your institute and role will appear here."
+                  />
                 )}
               </section>
             </>
           ) : activeTab === 'my-learnings' ? (
             <section className="student-page-card student-learnings-page">
               <h2>My Learnings</h2>
-              {enrolledCourses.length ? (
+              {coursesError ? (
+                <ErrorState
+                  compact
+                  title="Your learnings could not be loaded"
+                  message={coursesError}
+                  onRetry={handleCoursesRetry}
+                />
+              ) : enrolledCourses.length ? (
                 <div className="student-latest-programs student-learnings">
                   <div className="student-section-heading">
                     <h3>Enrolled Courses</h3>
@@ -570,7 +602,12 @@ export default function UserDashboard() {
                       return (
                         <article className="student-program-card" key={course.id}>
                           <div className="student-program-card__media">
-                            <img src={course.imageUrl || facultyProgramImage} alt="" />
+                            <img
+                              src={course.imageUrl || facultyProgramImage}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
                           </div>
                           <div className="student-program-card__body">
                             <span className="student-program-card__eyebrow">
@@ -608,10 +645,13 @@ export default function UserDashboard() {
                     })}
                   </div>
                 </div>
-              ) : (
-                <div className="student-learnings-empty">
-                  <h3>No enrolled courses yet</h3>
-                  <p>Browse the dashboard programs and enroll in a course to see it here.</p>
+                              ) : (
+                <EmptyState
+                  compact
+                  icon="learnings"
+                  title="No enrolled courses yet"
+                  message="Browse the dashboard programs and enroll in a course to see it here."
+                >
                   <button
                     className="student-program-card__button"
                     type="button"
@@ -619,7 +659,7 @@ export default function UserDashboard() {
                   >
                     Browse Courses
                   </button>
-                </div>
+                </EmptyState>
               )}
             </section>
           ) : activeTab === 'courses' ? (
@@ -629,6 +669,7 @@ export default function UserDashboard() {
               loading={coursesLoading}
               error={coursesError}
               onEnroll={handleOpenCourse}
+              onRetry={handleCoursesRetry}
             />
           ) : activeTab === 'online-session' ? (
             <OnlineSessionsPage />

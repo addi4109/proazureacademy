@@ -70,6 +70,44 @@ async function findCourse(courseId) {
   return courses.findOne({ _id: new ObjectId(courseId) })
 }
 
+async function courseExists(courseId) {
+  if (!ObjectId.isValid(courseId)) return null
+  return courses.findOne(
+    { _id: new ObjectId(courseId) },
+    { projection: { _id: 1 } },
+  )
+}
+
+// Progress endpoints only need the chapter total, not every chapter and quiz.
+async function findCourseChapterCount(courseId) {
+  if (!ObjectId.isValid(courseId)) return 0
+
+  const counts = await findCourseChapterCounts([courseId])
+  return counts.get(String(courseId)) || 0
+}
+
+async function findCourseChapterCounts(courseIds) {
+  const ids = [...new Set(
+    (Array.isArray(courseIds) ? courseIds : [])
+      .filter((courseId) => ObjectId.isValid(courseId))
+      .map(String),
+  )]
+  if (!ids.length) return new Map()
+
+  const rows = await courses
+    .aggregate([
+      { $match: { _id: { $in: ids.map((id) => new ObjectId(id)) } } },
+      {
+        $project: {
+          count: { $size: { $ifNull: ['$chapterDetails', []] } },
+        },
+      },
+    ])
+    .toArray()
+
+  return new Map(rows.map((row) => [String(row._id), Number(row.count) || 0]))
+}
+
 async function findEnrollment(accountId, courseId) {
   return enrollments.findOne({ accountId, courseId })
 }
@@ -95,7 +133,7 @@ export async function enrollCourse(req, res) {
 
   // Validate course exists when it is a valid ObjectId; don't hard-fail otherwise.
   if (ObjectId.isValid(courseId)) {
-    const course = await database.collection('courses').findOne({ _id: new ObjectId(courseId) })
+    const course = await courseExists(courseId)
     if (!course) return res.status(404).json({ error: 'Course not found.' })
   }
 
@@ -108,7 +146,7 @@ export async function enrollCourse(req, res) {
     { upsert: true },
   )
 
-  const rows = await enrollments.find({ accountId }).toArray()
+  const rows = await enrollments.find({ accountId }, { projection: { courseId: 1 } }).toArray()
   const enrolledCourseIds = [...new Set(rows.map((row) => String(row.courseId)).filter(Boolean))]
 
   return res.status(201).json({ ok: true, enrolledCourseIds, enrolledCourseIdsCount: enrolledCourseIds.length })
@@ -122,8 +160,11 @@ export async function getLearningProgress(req, res) {
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
   if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
 
-  const [course, enrollment] = await Promise.all([findCourse(courseId), findEnrollment(accountId, courseId)])
-  return res.json(buildProgress(enrollment, courseChapterCount(course)))
+  const [chapterCount, enrollment] = await Promise.all([
+    findCourseChapterCount(courseId),
+    findEnrollment(accountId, courseId),
+  ])
+  return res.json(buildProgress(enrollment, chapterCount))
 }
 
 // PUT /api/v1/learning/progress/:courseId  { completedChapters }
@@ -137,13 +178,13 @@ export async function saveLearningProgress(req, res) {
     return res.status(400).json({ error: 'completedChapters must be an array.' })
   }
 
-  const course = await findCourse(courseId)
+  const chapterCount = await findCourseChapterCount(courseId)
   const completedChapters = normalizeCompletedChapters(req.body.completedChapters)
 
   await saveEnrollmentFields(accountId, courseId, { completedChapters })
 
   const enrollment = await findEnrollment(accountId, courseId)
-  return res.json({ ok: true, ...buildProgress(enrollment, courseChapterCount(course)) })
+  return res.json({ ok: true, ...buildProgress(enrollment, chapterCount) })
 }
 
 // POST /api/v1/learning/assessments/:courseId/submit  { chapterIndex, answers }
@@ -197,7 +238,20 @@ export async function listMyEnrollments(req, res) {
   const accountId = accountIdFor(req)
   if (!accountId) return res.json({ enrolledCourseIds: [] })
 
-  const rows = await enrollments.find({ accountId }).toArray()
+  const rows = await enrollments
+    .find(
+      { accountId },
+      { projection: { courseId: 1, completedChapters: 1, quizResults: 1 } },
+    )
+    .toArray()
   const enrolledCourseIds = [...new Set(rows.map((row) => String(row.courseId)).filter(Boolean))]
-  return res.json({ enrolledCourseIds })
+  const chapterCounts = await findCourseChapterCounts(enrolledCourseIds)
+  const progressByCourseId = Object.fromEntries(
+    rows.map((row) => [
+      String(row.courseId),
+      buildProgress(row, chapterCounts.get(String(row.courseId)) || 0),
+    ]),
+  )
+
+  return res.json({ enrolledCourseIds, progressByCourseId })
 }

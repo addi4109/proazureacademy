@@ -373,8 +373,10 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
   }
 
   let enrolledCourseIds
+  let serverLearning = null
   try {
-    const serverIds = normalizeServerEnrolledCourseIds(await fetchServerEnrolledCourseIds(user))
+    serverLearning = await fetchServerLearningState(user)
+    const serverIds = normalizeServerEnrolledCourseIds(serverLearning?.enrolledCourseIds)
     const cachedIds = readCachedEnrolledCourseIds(user)
     enrolledCourseIds = cacheServerEnrolledCourseIds([...new Set([...serverIds, ...cachedIds])], user)
   } catch {
@@ -382,9 +384,26 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
   }
 
   const progressByCourseId = {}
+  const serverProgress =
+    serverLearning?.progressByCourseId && typeof serverLearning.progressByCourseId === 'object'
+      ? serverLearning.progressByCourseId
+      : null
+  const missingProgressIds = []
 
+  enrolledCourseIds.forEach((courseId) => {
+    const progress = serverProgress?.[courseId] ?? serverProgress?.[String(courseId)]
+    if (progress) {
+      progressByCourseId[courseId] = progress
+      cacheServerProgress(courseId, progress, user)
+      return
+    }
+    missingProgressIds.push(courseId)
+  })
+
+  // Older servers may not return progress in the enrollment response, and a
+  // just-cached enrollment can be missing from it. Fetch only those gaps.
   await Promise.all(
-    enrolledCourseIds.map(async (courseId) => {
+    missingProgressIds.map(async (courseId) => {
       try {
         const progress = await fetchLearningProgress(courseId, user)
         progressByCourseId[courseId] = progress
@@ -429,6 +448,7 @@ export function invalidateCoursesCache() {
   courseCache = null
   courseCacheAt = 0
   courseRequest = null
+  courseDetailCache.clear()
 }
 
 export function fetchCourseAssignments() {
@@ -809,10 +829,12 @@ export function fetchAuthMe(user = firebaseAuth.currentUser) {
   return authenticatedRequest('/v1/auth/me', {}, user)
 }
 
+export function fetchServerLearningState(user = firebaseAuth.currentUser) {
+  return authenticatedRequest('/v1/learning/enrollments/mine', {}, user)
+}
+
 export function fetchServerEnrolledCourseIds(user = firebaseAuth.currentUser) {
-  return authenticatedRequest('/v1/learning/enrollments/mine', {}, user).then(
-    (data) => data.enrolledCourseIds || [],
-  )
+  return fetchServerLearningState(user).then((data) => data.enrolledCourseIds || [])
 }
 
 export function enrollCourseOnServer(courseId, user = firebaseAuth.currentUser) {
@@ -827,11 +849,29 @@ export function enrollCourseOnServer(courseId, user = firebaseAuth.currentUser) 
   )
 }
 
+const COURSE_DETAIL_CACHE_TTL = 2 * 60 * 1000
+const courseDetailCache = new Map()
+const courseDetailRequests = new Map()
+
 export function fetchLearningCourse(courseId, user = firebaseAuth.currentUser) {
-    return request(`/courses/${encodeURIComponent(courseId)}`).then(
-      (data) => data.course || null,
-    )
+  const key = String(courseId)
+  const cached = courseDetailCache.get(key)
+  if (cached && Date.now() - cached.at < COURSE_DETAIL_CACHE_TTL) {
+    return Promise.resolve(cached.course)
   }
+  if (courseDetailRequests.has(key)) return courseDetailRequests.get(key)
+
+  const pending = request(`/courses/${encodeURIComponent(courseId)}`)
+    .then((data) => {
+      const course = data.course || null
+      if (course) courseDetailCache.set(key, { course, at: Date.now() })
+      return course
+    })
+    .finally(() => courseDetailRequests.delete(key))
+
+  courseDetailRequests.set(key, pending)
+  return pending
+}
 
 export function fetchLearningProgress(courseId, user = firebaseAuth.currentUser) {
   return authenticatedRequest(`/v1/learning/progress/${encodeURIComponent(courseId)}`, {}, user)
@@ -864,6 +904,12 @@ export function submitQuizAttempt(courseId, chapterIndex, answers, user = fireba
 export function fetchServerCertificate(courseId, user = firebaseAuth.currentUser) {
   return authenticatedRequest(`/v1/certificates/${encodeURIComponent(courseId)}`, {}, user).then(
     (data) => data.certificate || null,
+  )
+}
+
+export function fetchServerCertificates(user = firebaseAuth.currentUser) {
+  return authenticatedRequest('/v1/certificates/mine', {}, user).then(
+    (data) => (Array.isArray(data.certificates) ? data.certificates : []),
   )
 }
 

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import EmptyState from './EmptyState.jsx'
+import ErrorState from './ErrorState.jsx'
+import { SessionCardsSkeleton } from './PortalSkeleton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
@@ -33,7 +35,9 @@ export default function OnlineSessionsPage() {
   const [enrolledIds, setEnrolledIds] = useState(() => loadSessionEnrollments())
   const [loading, setLoading] = useState(!cached)
   const [loadError, setLoadError] = useState(cached?.loadError || '')
+  const [authRequired, setAuthRequired] = useState(false)
   const [message, setMessage] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -44,10 +48,13 @@ export default function OnlineSessionsPage() {
 
       if (!currentUser) {
         setSessions([])
-        setLoadError('Please log in to view online sessions.')
+        setLoadError('')
+        setAuthRequired(true)
         setLoading(false)
         return
       }
+
+      setAuthRequired(false)
 
       const tabData = readTabData(ONLINE_SESSIONS_CACHE, currentUser)
       if (tabData) {
@@ -85,7 +92,7 @@ export default function OnlineSessionsPage() {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
 
   function handleEnroll(session) {
     const nextEnrollments = enrollInSession(session.id, firebaseAuth.currentUser)
@@ -114,12 +121,20 @@ export default function OnlineSessionsPage() {
       )}
 
       {loading ? (
-        <PortalPageLoader compact label="Loading online sessions..." />
+        <SessionCardsSkeleton count={3} />
+      ) : authRequired ? (
+        <ErrorState
+          compact
+          title="Sign in required"
+          message="Your session has ended. Sign in again to view online sessions."
+        />
       ) : loadError ? (
-        <div className="student-learnings-empty">
-          <h3>Online sessions unavailable</h3>
-          <p>{loadError}</p>
-        </div>
+        <ErrorState
+          compact
+          title="Online sessions could not be loaded"
+          message={loadError}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       ) : sessions.length ? (
         <div className="student-latest-programs__grid">
           {sessions.map((session) => (
@@ -155,10 +170,12 @@ export default function OnlineSessionsPage() {
           ))}
         </div>
       ) : (
-        <div className="student-learnings-empty">
-          <h3>No online sessions yet</h3>
-          <p>No online sessions are available yet.</p>
-        </div>
+        <EmptyState
+          compact
+          icon="sessions"
+          title="No online sessions yet"
+          message="New live learning sessions will appear here when they are scheduled."
+        />
       )}
     </section>
   )

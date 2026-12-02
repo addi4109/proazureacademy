@@ -1,11 +1,11 @@
 import EmptyState from './EmptyState.jsx'
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import ErrorState from './ErrorState.jsx'
+import { CertificatesSkeleton } from './PortalSkeleton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
-import { syncLearningState } from '../lib/executiveTeam.js'
-import { syncCertificates } from '../lib/certificates.js'
+import { syncAllCertificates } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
 
 const CERTIFICATES_CACHE = 'portal-certificates'
@@ -33,6 +33,8 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
   const cached = readTabData(CERTIFICATES_CACHE)
   const [certificates, setCertificates] = useState(cached?.certificates || [])
   const [loading, setLoading] = useState(!cached)
+  const [loadError, setLoadError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -41,11 +43,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
     const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
       requestId += 1
       const currentRequest = requestId
-
-      setCertificates([])
-      setLoading(true)
+      setLoadError('')
 
       if (!currentUser) {
+        setCertificates([])
         setLoading(false)
         return
       }
@@ -57,14 +58,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
         return
       }
 
-      syncLearningState(currentUser)
-        .then((learning) => {
-          if (!active || currentRequest !== requestId) return null
-          const enrolledIds = Array.isArray(learning?.enrolledCourseIds)
-            ? learning.enrolledCourseIds.map(String)
-            : []
-          return syncCertificates(enrolledIds, currentUser)
-        })
+      setCertificates([])
+      setLoading(true)
+
+      syncAllCertificates(currentUser)
         .then((data) => {
           if (!active || currentRequest !== requestId) return
           if (!data) return
@@ -76,9 +73,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
             currentUser,
           )
         })
-        .catch(() => {
+        .catch((requestError) => {
           if (!active || currentRequest !== requestId) return
           setCertificates([])
+          setLoadError(requestError?.message || 'Could not load your certificates.')
         })
         .finally(() => {
           if (active && currentRequest === requestId) setLoading(false)
@@ -89,7 +87,7 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
 
   const certificateList = [...certificates].sort(
     (first, second) => new Date(second.issuedAt) - new Date(first.issuedAt),
@@ -111,7 +109,14 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
       </div>
 
       {loading ? (
-        <PortalPageLoader compact label="Loading certificates..." />
+        <CertificatesSkeleton count={2} />
+      ) : loadError ? (
+        <ErrorState
+          compact
+          title="Certificates could not be loaded"
+          message={loadError}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       ) : certificateList.length ? (
         <div className="my-certificates-page__grid">
           {certificateList.map((certificate) => (
@@ -137,7 +142,11 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
           ))}
         </div>
       ) : (
-        <EmptyState title="No certificates yet" message="Complete all chapters of a course to generate your certificate here." />
+        <EmptyState
+          icon="certificates"
+          title="No certificates yet"
+          message="Complete all chapters of a course to generate your certificate here."
+        />
       )}
     </section>
   )

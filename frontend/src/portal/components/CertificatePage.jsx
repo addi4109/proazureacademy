@@ -3,28 +3,22 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { issueServerCertificateForCourse, loadServerCertificate } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import ErrorState from './ErrorState.jsx'
+import { CertificateSkeleton } from './PortalSkeleton.jsx'
 
-const CERTIFICATE_RETRY_DELAYS = [0, 900, 1800]
-
-function wait(milliseconds) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds))
-}
-
-// A certificate can be missing for a moment while issuance catches up with a
-// just-completed course, so retry before showing the empty state.
+// Load the certificate, then try one issuance fallback for a course that just
+// reached completion. A 409 means the course is not complete yet, which is an
+// empty state, not a request failure.
 async function resolveCertificate(courseId, user) {
-  for (const delay of CERTIFICATE_RETRY_DELAYS) {
-    if (delay) await wait(delay)
+  const certificate = await loadServerCertificate(courseId, user)
+  if (certificate) return certificate
 
-    const certificate = await loadServerCertificate(courseId, user).catch(() => null)
-    if (certificate) return certificate
-
-    const issued = await issueServerCertificateForCourse(courseId, user).catch(() => null)
-    if (issued) return issued
+  try {
+    return await issueServerCertificateForCourse(courseId, user)
+  } catch (error) {
+    if (error?.status === 409 || error?.status === 404) return null
+    throw error
   }
-
-  return null
 }
 
 function formatIssueDate(issuedAt) {
@@ -43,6 +37,8 @@ function formatIssueDate(issuedAt) {
 export default function CertificatePage({ courseId }) {
   const [certificate, setCertificate] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -53,6 +49,7 @@ export default function CertificatePage({ courseId }) {
       const currentRequest = requestId
 
       setCertificate(null)
+      setError('')
       setLoading(true)
 
       if (!currentUser) {
@@ -62,6 +59,7 @@ export default function CertificatePage({ courseId }) {
         window.setTimeout(() => {
           if (!active || currentRequest !== requestId) return
           setLoading(false)
+          setError('Please sign in again to view this certificate.')
         }, 800)
         return
       }
@@ -71,9 +69,10 @@ export default function CertificatePage({ courseId }) {
           if (!active || currentRequest !== requestId) return
           setCertificate(data)
         })
-        .catch(() => {
+        .catch((requestError) => {
           if (!active || currentRequest !== requestId) return
           setCertificate(null)
+          setError(requestError?.message || 'Could not load this certificate.')
         })
         .finally(() => {
           if (active && currentRequest === requestId) setLoading(false)
@@ -84,12 +83,24 @@ export default function CertificatePage({ courseId }) {
       active = false
       unsubscribe()
     }
-  }, [courseId])
+  }, [courseId, reloadKey])
 
   if (loading) {
     return (
       <main className="certificate-page">
-        <PortalPageLoader label="Loading certificate..." />
+        <CertificateSkeleton />
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="certificate-page">
+        <ErrorState
+          title="Certificate could not be loaded"
+          message={error}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       </main>
     )
   }

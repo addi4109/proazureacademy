@@ -3,8 +3,9 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchCourses, syncLearningState } from '../lib/executiveTeam.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
 import EmptyState from './EmptyState.jsx'
+import ErrorState from './ErrorState.jsx'
+import { CourseGridSkeleton } from './PortalSkeleton.jsx'
 
 function getCompletionPercentage(course, progress) {
   const chapterCount =
@@ -30,6 +31,7 @@ export default function MyLearningsPage() {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -46,33 +48,29 @@ export default function MyLearningsPage() {
         return
       }
 
-      syncLearningState(currentUser)
-        .then((learning) => {
+      Promise.all([syncLearningState(currentUser), fetchCourses()])
+        .then(([learning, data]) => {
           if (!active || loadId !== latestLoad) return null
           const enrolledIds = Array.isArray(learning?.enrolledCourseIds)
             ? learning.enrolledCourseIds.map(String)
             : []
           if (!enrolledIds.length) return []
 
-          return fetchCourses().then((data) => {
-            if (!active || loadId !== latestLoad) return null
-            const coursesById = new Map((data.courses || []).map((course) => [String(course.id), course]))
-            const progressByCourseId = learning?.progressByCourseId || {}
+          const coursesById = new Map((data.courses || []).map((course) => [String(course.id), course]))
+          const progressByCourseId = learning?.progressByCourseId || {}
 
-            const resolved = enrolledIds
-              .map((id) => {
-                const course = coursesById.get(String(id))
-                if (!course) return null
-                const progress = progressByCourseId[id] ?? progressByCourseId[String(id)]
-                return { ...course, progress }
-              })
-              .filter(Boolean)
-            return resolved.length ? resolved : null
-          })
+          return enrolledIds
+            .map((id) => {
+              const course = coursesById.get(String(id))
+              if (!course) return null
+              const progress = progressByCourseId[id] ?? progressByCourseId[String(id)]
+              return { ...course, progress }
+            })
+            .filter(Boolean)
         })
         .then((nextCourses) => {
-          if (active && loadId !== latestLoad) return
-          if (Array.isArray(nextCourses)) setCourses(nextCourses)
+          if (!active || loadId !== latestLoad) return
+          setCourses(Array.isArray(nextCourses) ? nextCourses : [])
         })
         .catch((requestError) => {
           if (active && loadId === latestLoad) {
@@ -88,7 +86,11 @@ export default function MyLearningsPage() {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
+
+  function handleRetry() {
+    setReloadKey((key) => key + 1)
+  }
 
   return (
     <main className="my-learnings">
@@ -101,11 +103,20 @@ export default function MyLearningsPage() {
       </section>
 
       <section className="my-learnings__body">
-        {error && <p className="my-learnings__message my-learnings__message--error">{error}</p>}
         {loading ? (
-          <PortalPageLoader label="Loading your courses..." />
+          <CourseGridSkeleton count={4} label="Loading your learnings..." />
+        ) : error ? (
+          <ErrorState
+            title="Your learnings could not be loaded"
+            message={error}
+            onRetry={handleRetry}
+          />
         ) : !courses.length ? (
-          <EmptyState title="No enrolled courses yet" message="Browse the course catalog and enroll in a course to see it here.">
+          <EmptyState
+            icon="learnings"
+            title="No enrolled courses yet"
+            message="Browse the course catalog and enroll in a course to see it here."
+          >
             <a className="my-learnings__button" href="/courses">Browse Courses</a>
           </EmptyState>
         ) : (

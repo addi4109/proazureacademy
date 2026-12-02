@@ -1,6 +1,7 @@
 import { firebaseAuth } from '../../lib/firebase.js'
 import {
   fetchServerCertificate,
+  fetchServerCertificates,
   issueServerCertificate,
   verifyCertificateNumber,
 } from './executiveTeam.js'
@@ -10,6 +11,7 @@ import { clearTabData } from '../../lib/tabDataCache.js'
 export const CERTIFICATE_KEY = 'proazure-certificates'
 
 const certificatesByUser = new Map()
+const certificateSyncRequests = new Map()
 
 function readCertificates(user = firebaseAuth.currentUser) {
   const stored = certificatesByUser.get(getScopedStorageKey(CERTIFICATE_KEY, user))
@@ -77,6 +79,36 @@ export async function syncCertificates(courseIds, user = firebaseAuth.currentUse
 
   removeLegacyCertificateStorage(user)
   return readCertificates(user)
+}
+
+// One request for the student's whole certificate list instead of one request
+// per enrolled course. Concurrent callers share the same request.
+export function syncAllCertificates(user = firebaseAuth.currentUser) {
+  if (!user) {
+    certificatesByUser.clear()
+    removeLegacyCertificateStorage(user)
+    return Promise.resolve({})
+  }
+
+  const key = getScopedStorageKey(CERTIFICATE_KEY, user)
+  if (certificateSyncRequests.has(key)) return certificateSyncRequests.get(key)
+
+  const pending = fetchServerCertificates(user)
+    .then((certificates) => {
+      const next = {}
+      certificates.forEach((certificate) => {
+        if (certificate?.courseId) next[String(certificate.courseId)] = certificate
+      })
+
+      writeCertificates(next, user)
+      clearTabData('portal-certificates', user)
+      removeLegacyCertificateStorage(user)
+      return next
+    })
+    .finally(() => certificateSyncRequests.delete(key))
+
+  certificateSyncRequests.set(key, pending)
+  return pending
 }
 
 export async function loadServerCertificate(courseId, user = firebaseAuth.currentUser) {

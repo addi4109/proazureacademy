@@ -1,6 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import EmptyState from './EmptyState.jsx'
+import ErrorState from './ErrorState.jsx'
+import { CourseGridSkeleton } from './PortalSkeleton.jsx'
+import useDebouncedValue from '../lib/useDebouncedValue.js'
+
+const PAGE_SIZE = 9
 
 export default function StudentCoursesPage({
   courses,
@@ -8,10 +13,13 @@ export default function StudentCoursesPage({
   loading,
   error,
   onEnroll,
+  onRetry,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [enrollingId, setEnrollingId] = useState('')
-  const normalizedSearch = searchTerm.trim().toLowerCase()
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
+  const debouncedSearch = useDebouncedValue(searchTerm, 250)
+  const normalizedSearch = debouncedSearch.trim().toLowerCase()
   const visibleCourses = courses.filter((course) => {
     const searchableText = [
       course.title,
@@ -25,6 +33,13 @@ export default function StudentCoursesPage({
       .toLowerCase()
     return !normalizedSearch || searchableText.includes(normalizedSearch)
   })
+
+  useEffect(() => {
+    setVisibleLimit(PAGE_SIZE)
+  }, [debouncedSearch])
+
+  const displayedCourses = visibleCourses.slice(0, visibleLimit)
+  const hasMoreCourses = visibleCourses.length > visibleLimit
 
   return (
     <section className="student-page-card student-courses-page">
@@ -46,31 +61,43 @@ export default function StudentCoursesPage({
         </label>
       </div>
 
-      {error && <p className="student-courses-page__message">{error}</p>}
       {loading ? (
-        <PortalPageLoader compact label="Loading courses..." />
+        <CourseGridSkeleton count={6} label="Loading courses..." />
+      ) : error ? (
+        <ErrorState
+          title="Courses could not be loaded"
+          message={error}
+          onRetry={onRetry}
+          compact
+        />
       ) : !visibleCourses.length ? (
-        <div className="student-courses-page__empty" role="status">
-          <span className="student-courses-page__empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l2 2h6.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" />
-              <path d="M4 9h16" />
-            </svg>
-          </span>
-          <h3>{normalizedSearch ? 'No matching courses' : 'No assigned courses yet'}</h3>
-          <p>
-            {normalizedSearch
-              ? 'Try changing your search to find an assigned course.'
-              : 'Your institute and role do not have any assigned courses yet.'}
-          </p>
-        </div>
+        <EmptyState
+          compact
+          icon={courses.length ? 'search' : 'courses'}
+          title={courses.length ? 'No matching courses' : 'No assigned courses yet'}
+          message={
+            courses.length
+              ? 'Try a different search term to find an assigned course.'
+              : 'Your institute and role do not have any assigned courses yet.'
+          }
+        >
+          {courses.length ? (
+            <button
+              className="student-program-card__button"
+              type="button"
+              onClick={() => setSearchTerm('')}
+            >
+              Clear search
+            </button>
+          ) : null}
+        </EmptyState>
       ) : (
         <>
           <p className="student-courses-page__results">
-            Showing {visibleCourses.length} of {courses.length} assigned courses
+            Showing {displayedCourses.length} of {visibleCourses.length} matching courses
           </p>
           <div className="student-latest-programs__grid">
-            {visibleCourses.map((course) => (
+            {displayedCourses.map((course) => (
               <article className="student-program-card" key={course.id}>
                 <div className="student-program-card__media">
                   <img
@@ -91,14 +118,36 @@ export default function StudentCoursesPage({
                     className="student-program-card__button"
                     type="button"
                     disabled={enrolledCourseIds.includes(course.id)}
-                    onClick={() => { setEnrollingId(course.id); onEnroll(course) }}
+                    onClick={async () => {
+                      setEnrollingId(course.id)
+                      try {
+                        await onEnroll(course)
+                      } finally {
+                        setEnrollingId('')
+                      }
+                    }}
                   >
-                    {enrolledCourseIds.includes(course.id) ? 'Enrolled' : enrollingId === course.id ? 'Enrolling...' : 'Enroll Now'}
+                    {enrolledCourseIds.includes(course.id)
+                      ? 'Enrolled'
+                      : enrollingId === course.id
+                        ? 'Enrolling...'
+                        : 'Enroll Now'}
                   </button>
                 </div>
               </article>
             ))}
           </div>
+          {hasMoreCourses ? (
+            <div className="portal-load-more">
+              <button
+                className="student-program-card__button"
+                type="button"
+                onClick={() => setVisibleLimit((limit) => limit + PAGE_SIZE)}
+              >
+                Load more courses
+              </button>
+            </div>
+          ) : null}
         </>
       )}
     </section>

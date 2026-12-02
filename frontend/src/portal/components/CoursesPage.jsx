@@ -9,7 +9,12 @@ import {
 } from '../lib/executiveTeam.js'
 import { getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import EmptyState from './EmptyState.jsx'
+import ErrorState from './ErrorState.jsx'
+import { CourseGridSkeleton } from './PortalSkeleton.jsx'
+import useDebouncedValue from '../lib/useDebouncedValue.js'
+
+const PAGE_SIZE = 9
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState([])
@@ -20,10 +25,18 @@ export default function CoursesPage() {
   const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
   const [assignedCourseIds, setAssignedCourseIds] = useState([])
   const [assignedReason, setAssignedReason] = useState('')
+  const [assignedError, setAssignedError] = useState('')
   const [assignedLoading, setAssignedLoading] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
+  const [enrollingId, setEnrollingId] = useState('')
+  const debouncedSearch = useDebouncedValue(searchTerm, 250)
 
   useEffect(() => {
     let active = true
+
+    setLoading(true)
+    setError('')
 
     fetchCourses()
       .then((data) => {
@@ -39,7 +52,7 @@ export default function CoursesPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [reloadKey])
 
   useEffect(() => {
     let active = true
@@ -71,6 +84,7 @@ export default function CoursesPage() {
 
       setAssignedLoading(true)
       setAssignedReason('')
+      setAssignedError('')
       fetchAssignedCourseIds(normalizeRole(getUserRole(currentUser)), currentUser)
         .then((data) => {
           if (!active || requestId !== latestRequestId) return
@@ -80,7 +94,7 @@ export default function CoursesPage() {
         .catch((requestError) => {
           if (!active || requestId !== latestRequestId) return
           setAssignedCourseIds([])
-          setAssignedReason(requestError?.message || 'Could not verify course assignments.')
+          setAssignedError(requestError?.message || 'Could not verify course assignments.')
         })
         .finally(() => {
           if (active && requestId === latestRequestId) setAssignedLoading(false)
@@ -91,7 +105,7 @@ export default function CoursesPage() {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
 
   const assignedCourseIdSet = new Set(assignedCourseIds.map(String))
   const assignedCourses = courses.filter((course) => assignedCourseIdSet.has(String(course.id)))
@@ -99,7 +113,7 @@ export default function CoursesPage() {
     'All',
     ...new Set(assignedCourses.map((course) => normalizeRole(course.targetRole)).filter(Boolean)),
   ]
-  const normalizedSearch = searchTerm.trim().toLowerCase()
+  const normalizedSearch = debouncedSearch.trim().toLowerCase()
   const visibleCourses = assignedCourses.filter((course) => {
     const targetRole = normalizeRole(course.targetRole)
     const matchesRole = roleFilter === 'All' || targetRole === roleFilter
@@ -116,16 +130,22 @@ export default function CoursesPage() {
     return matchesRole && (!normalizedSearch || searchableText.includes(normalizedSearch))
   })
 
-  const emptyTitle = assignedReason
-    ? 'Courses unavailable'
-    : !assignedCourses.length
-      ? 'No assigned courses yet'
-      : 'No matching courses'
-  const emptyMessage =
-    assignedReason ||
-    (!assignedCourses.length
-      ? 'Your institute and role do not have any assigned courses yet.'
-      : 'Try changing your search or role filter.')
+  useEffect(() => {
+    setVisibleLimit(PAGE_SIZE)
+  }, [debouncedSearch, roleFilter])
+
+  const displayedCourses = visibleCourses.slice(0, visibleLimit)
+  const hasMoreCourses = visibleCourses.length > visibleLimit
+  const loadError = error || assignedError
+
+  function handleRetry() {
+    setReloadKey((key) => key + 1)
+  }
+
+  function clearFilters() {
+    setSearchTerm('')
+    setRoleFilter('All')
+  }
 
   return (
     <main className="courses-page">
@@ -163,27 +183,43 @@ export default function CoursesPage() {
           </div>
         </div>
 
-        {error && <p className="courses-page__message courses-page__message--error">{error}</p>}
         {loading || assignedLoading ? (
-          <PortalPageLoader label="Loading courses..." />
+          <CourseGridSkeleton count={6} label="Loading courses..." />
+        ) : loadError ? (
+          <ErrorState
+            title="Courses could not be loaded"
+            message={loadError}
+            onRetry={handleRetry}
+          />
+        ) : assignedReason && !assignedCourses.length ? (
+          <EmptyState
+            icon="courses"
+            title="Courses unavailable"
+            message={assignedReason}
+          />
         ) : !visibleCourses.length ? (
-          <div className="courses-page__empty" role="status">
-            <span className="courses-page__empty-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l2 2h6.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" />
-                <path d="M4 9h16" />
-              </svg>
-            </span>
-            <h2>{emptyTitle}</h2>
-            <p>{emptyMessage}</p>
-          </div>
+          <EmptyState
+            icon={assignedCourses.length ? 'search' : 'courses'}
+            title={assignedCourses.length ? 'No matching courses' : 'No assigned courses yet'}
+            message={
+              assignedCourses.length
+                ? 'Try a different search term or role filter.'
+                : 'Your institute and role do not have any assigned courses yet.'
+            }
+          >
+            {assignedCourses.length ? (
+              <button className="courses-page__filter" type="button" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : null}
+          </EmptyState>
         ) : (
           <>
             <p className="courses-page__results">
-              Showing {visibleCourses.length} of {assignedCourses.length} assigned courses
+              Showing {displayedCourses.length} of {visibleCourses.length} matching courses
             </p>
           <div className="courses-page__grid">
-            {visibleCourses.map((course) => (
+            {displayedCourses.map((course) => (
               <article className="courses-page__card" key={course.id}>
                 <div className="courses-page__card-media">
                   <img
@@ -207,11 +243,14 @@ export default function CoursesPage() {
                       enrolledCourseIds.includes(course.id) ? ' courses-page__button--enrolled' : ''
                     }`}
                     href="/my-learnings"
-                    aria-disabled={enrolledCourseIds.includes(course.id)}
+                    aria-disabled={
+                      enrolledCourseIds.includes(course.id) || enrollingId === course.id
+                    }
                     onClick={async (event) => {
                       event.preventDefault()
-                      if (enrolledCourseIds.includes(course.id)) return
+                      if (enrolledCourseIds.includes(course.id) || enrollingId === course.id) return
 
+                      setEnrollingId(course.id)
                       try {
                         const result = await registerForCourse(
                           course.id,
@@ -226,15 +265,32 @@ export default function CoursesPage() {
                         window.location.assign('/my-learnings')
                       } catch (requestError) {
                         window.alert(requestError?.message || 'Could not register for this course.')
+                      } finally {
+                        setEnrollingId('')
                       }
                     }}
                   >
-                    {enrolledCourseIds.includes(course.id) ? 'Enrolled' : 'Enroll Now'}
+                    {enrolledCourseIds.includes(course.id)
+                      ? 'Enrolled'
+                      : enrollingId === course.id
+                        ? 'Enrolling...'
+                        : 'Enroll Now'}
                   </a>
                 </div>
               </article>
             ))}
           </div>
+            {hasMoreCourses ? (
+              <div className="portal-load-more">
+                <button
+                  className="courses-page__button"
+                  type="button"
+                  onClick={() => setVisibleLimit((limit) => limit + PAGE_SIZE)}
+                >
+                  Load more courses
+                </button>
+              </div>
+            ) : null}
           </>
         )}
       </section>

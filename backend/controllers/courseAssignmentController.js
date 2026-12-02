@@ -187,10 +187,13 @@ export const listAssignedCourses = asyncHandler(async (req, res) => {
   }
 
   const assignments = await courseAssignmentsModel
-    .find({
-      instituteId: { $in: instituteIdValues(context.instituteId) },
-      role: context.role,
-    })
+    .find(
+      {
+        instituteId: { $in: instituteIdValues(context.instituteId) },
+        role: context.role,
+      },
+      { projection: { courseId: 1 } },
+    )
     .toArray()
 
   res.json({

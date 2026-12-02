@@ -10,7 +10,9 @@ import {
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchServerCertificate, issueServerCertificateForCourse } from '../lib/certificates.js'
 import { normalizeRole } from '../../lib/dashboardRoutes.js'
-import PortalPageLoader from '../../components/PortalPageLoader.jsx'
+import ErrorState from './ErrorState.jsx'
+import EmptyState from './EmptyState.jsx'
+import { CourseDetailSkeleton } from './PortalSkeleton.jsx'
 import { QUIZ_PROGRESS_KEY, getScopedStorageKey, loadJson, saveJson } from '../../lib/userData.js'
 
 function readScopedJson(baseKey, fallback, user = firebaseAuth.currentUser) {
@@ -411,6 +413,7 @@ export default function CoursePage({ courseId }) {
   const [authReady, setAuthReady] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
   const [progressError, setProgressError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const contentRef = useRef(null)
 
   function getChapters() {
@@ -593,12 +596,13 @@ export default function CoursePage({ courseId }) {
     }
 
     Promise.all([
-      fetchLearningCourse(courseId, authUser).catch(() => null),
+      fetchLearningCourse(courseId, authUser),
       fetchLearningProgress(courseId, authUser).catch(() => ({ completedChapters: [], quizResults: {} })),
       fetchServerCertificate(courseId, authUser).catch(() => null),
     ])
       .then(([courseData, progressData, certificateData]) => {
         if (!active) return
+        if (!courseData) throw new Error('This course could not be found.')
 
         const serverCompleted = normalizeCompletedChapters(progressData)
         const chapters = Array.isArray(courseData?.chapterDetails) ? courseData.chapterDetails : []
@@ -640,7 +644,7 @@ export default function CoursePage({ courseId }) {
     return () => {
       active = false
     }
-  }, [courseId, authReady, authUser])
+  }, [courseId, authReady, authUser, reloadKey])
 
   useEffect(() => {
     if (activeTab !== 'quiz') return undefined
@@ -670,7 +674,7 @@ export default function CoursePage({ courseId }) {
   if (loading) {
     return (
       <main className="course-page">
-        <PortalPageLoader label="Opening course..." />
+        <CourseDetailSkeleton />
       </main>
     )
   }
@@ -678,7 +682,11 @@ export default function CoursePage({ courseId }) {
   if (error) {
     return (
       <main className="course-page">
-        <p className="course-page__message course-page__message--error">{error}</p>
+        <ErrorState
+          title="Course could not be opened"
+          message={error}
+          onRetry={authUser ? () => setReloadKey((key) => key + 1) : undefined}
+        />
       </main>
     )
   }
@@ -909,10 +917,12 @@ export default function CoursePage({ courseId }) {
                       hasNext={hasNextAfterQuiz()}
                     />
                   ) : (
-                    <div className="course-page__empty course-page__empty--quiz">
-                      <h3>No quiz questions yet.</h3>
-                      <p>Your instructor has not added questions for this chapter.</p>
-                    </div>
+                    <EmptyState
+                      compact
+                      icon="materials"
+                      title="No quiz questions yet"
+                      message="Your instructor has not added questions for this chapter."
+                    />
                   )}
                 </article>
               )}
@@ -943,10 +953,12 @@ export default function CoursePage({ courseId }) {
                       ))}
                     </div>
                   ) : (
-                    <div className="course-page__empty course-page__empty--files">
-                      <h3>No files uploaded yet.</h3>
-                      <p>Files added to course chapters will appear here.</p>
-                    </div>
+                    <EmptyState
+                      compact
+                      icon="materials"
+                      title="No files uploaded yet"
+                      message="Files added to course chapters will appear here."
+                    />
                   )}
                 </article>
               )}
@@ -972,10 +984,12 @@ export default function CoursePage({ courseId }) {
           </div>
         ) : (
           <div className="course-page__main course-page__main--standalone">
-            <section className="course-page__empty">
-              <h2>Course content is being prepared.</h2>
-              <p>Check back soon for chapters and learning materials.</p>
-            </section>
+            <EmptyState
+              compact
+              icon="materials"
+              title="Course content is being prepared"
+              message="Check back soon for chapters and learning materials."
+            />
           </div>
         )}
       </section>
