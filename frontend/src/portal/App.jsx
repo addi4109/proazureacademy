@@ -25,7 +25,7 @@ function renderRoute(pathname, courseMatch, certificateMatch, enrollmentMatch) {
         role="Faculty"
         portalId="faculty"
         portalLabel="Faculty Portal"
-        learningLabel="Courses"
+        learningLabel="My Learning"
       />
     )
   }
