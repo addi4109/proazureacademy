@@ -742,9 +742,10 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     }
   }
 
-  function handleContinueCourse(program) {
+  function handleContinueCourse(program, completion = 0) {
     if (!program.id) return
-    window.location.assign(`/courses/${encodeURIComponent(program.id)}`)
+    const welcome = completion === 0 ? '?welcome=1' : ''
+    window.location.assign(`/courses/${encodeURIComponent(program.id)}${welcome}`)
   }
 
   const dashboardLoading =
@@ -1457,9 +1458,9 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                             <button
                               className="student-program-card__button"
                               type="button"
-                              onClick={() => handleContinueCourse(course)}
+                              onClick={() => handleContinueCourse(course, completion)}
                             >
-                              Continue Learning
+                              {completion === 0 ? 'Start Course' : 'Continue Learning'}
                             </button>
                           </div>
                         </article>

@@ -141,9 +141,9 @@ export default function MyLearningsPage() {
                     </div>
                     <a
                       className="my-learnings__button"
-                      href={`/courses/${encodeURIComponent(course.id)}`}
+                      href={`/courses/${encodeURIComponent(course.id)}${completion === 0 ? '?welcome=1' : ''}`}
                     >
-                      Continue Learning
+                      {completion === 0 ? 'Start Course' : 'Continue Learning'}
                     </a>
                   </div>
                 </article>

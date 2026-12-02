@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
+import welcomeImage from '../../assets/about-img.jpg'
 import {
   fetchLearningCourse,
   fetchLearningProgress,
@@ -404,6 +405,7 @@ export default function CoursePage({ courseId }) {
   const [completedChapters, setCompletedChapters] = useState([])
   const [quizResults, setQuizResults] = useState({})
   const [certificateReady, setCertificateReady] = useState(false)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [authUser, setAuthUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
@@ -581,6 +583,7 @@ export default function CoursePage({ courseId }) {
     setError('')
     setProgressError('')
     setCourse(null)
+    setShowWelcome(false)
 
     if (!authUser) {
       setError('Please log in to access this course.')
@@ -610,6 +613,13 @@ export default function CoursePage({ courseId }) {
         setActiveChapter(0)
         setActiveSection(0)
         setActiveTab('content')
+
+        const welcomeRequested = new URLSearchParams(window.location.search).get('welcome') === '1'
+        const welcomeSeen = localStorage.getItem(`course-welcome-seen:${courseId}`) === '1'
+        const completionPercent = chapters.length
+          ? Math.round((serverCompleted.length / chapters.length) * 100)
+          : 0
+        setShowWelcome(welcomeRequested && completionPercent === 0 && !welcomeSeen)
 
         if (!certificateData && chapters.length && serverCompleted.length >= chapters.length) {
           issueServerCertificateForCourse(courseId, authUser)
@@ -673,6 +683,35 @@ export default function CoursePage({ courseId }) {
   }
 
   if (!course) return null
+
+  if (showWelcome) {
+    return (
+      <main className="course-welcome">
+        <img className="course-welcome__bg" src={welcomeImage} alt="" />
+        <div className="course-welcome__overlay" aria-hidden="true" />
+        <div className="course-welcome__content">
+          <p className="course-welcome__eyebrow">ProAzure Academy</p>
+          <h1>Welcome to ProAzure Academy</h1>
+          <p className="course-welcome__text">
+            Explore industry-oriented courses, develop practical skills, and prepare yourself for
+            real-world opportunities.
+          </p>
+          {course.time ? <p className="course-welcome__duration">Duration: {course.time}</p> : null}
+          <button
+            className="course-welcome__button"
+            type="button"
+            onClick={() => {
+              localStorage.setItem(`course-welcome-seen:${courseId}`, '1')
+              setShowWelcome(false)
+              window.history.replaceState({}, '', window.location.pathname)
+            }}
+          >
+            Start Learning
+          </button>
+        </div>
+      </main>
+    )
+  }
 
   const chapters = Array.isArray(course.chapterDetails) ? course.chapterDetails : []
   const chapter = chapters[activeChapter] || null
