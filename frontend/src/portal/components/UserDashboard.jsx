@@ -275,9 +275,8 @@ export default function UserDashboard() {
   }, [role, user])
 
   useEffect(() => {
-    const roleCourses = allCourses.filter((course) => course.targetRole === role)
     setLatestPrograms(
-      roleCourses.slice(0, 4).map((course) => ({
+      allCourses.slice(0, 4).map((course) => ({
         id: course.id,
         title: course.title,
         category: course.domain || course.targetRole,
@@ -285,7 +284,7 @@ export default function UserDashboard() {
         description: course.description || '',
       })),
     )
-  }, [allCourses, role])
+  }, [allCourses])
 
   useEffect(() => {
     saveUserProfile(profile, user)
@@ -509,7 +508,7 @@ export default function UserDashboard() {
                   </div>
 
                 </section>
-              <div className="student-stats-grid">
+              <div className="student-stats-grid institute-stats-grid">
                 {dashboardCards.map(({ id, label, count, Icon, unit }) => (
                   <button
                     className="student-stat-card"
@@ -523,11 +522,11 @@ export default function UserDashboard() {
                   </button>
                 ))}
               </div>
-              {latestPrograms.length > 0 && (
-                <section className="student-latest-programs">
-                  <div className="student-section-heading">
-                    <h3>Latest Programs</h3>
-                  </div>
+              <section className="student-latest-programs">
+                <div className="student-section-heading">
+                  <h3>Latest Programs</h3>
+                </div>
+                {latestPrograms.length ? (
                   <div className="student-latest-programs__grid">
                     {latestPrograms.map((program, index) => (
                       <article className="student-program-card" key={program.id || `${program.title}-${index}`}>
@@ -551,8 +550,10 @@ export default function UserDashboard() {
                       </article>
                     ))}
                   </div>
-                </section>
-              )}
+                ) : (
+                  <p className="student-learnings-empty">No programs are available for this role yet.</p>
+                )}
+              </section>
             </>
           ) : activeTab === 'enrollment-success' ? (
             <section className="student-page-card student-enrollment-success">
