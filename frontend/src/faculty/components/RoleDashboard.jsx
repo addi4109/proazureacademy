@@ -367,6 +367,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       count: certificateCountError ? '—' : certificateCount,
       Icon: CertificateIcon,
     },
+    { id: 'profile', label: 'Profile Completion', count: profileCompletion, Icon: ProfileIcon, unit: '%' },
   ]
   const pendingStudentCount = instituteStudents.filter(
     (student) => student.status === 'pending',
@@ -1439,7 +1440,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                 </div>
               </section>
               <div className="student-stats-grid">
-                {dashboardCards.map(({ id, label, count, Icon }) => (
+                {dashboardCards.map(({ id, label, count, Icon, unit }) => (
                   <button
                     className="student-stat-card"
                     key={id}
@@ -1447,7 +1448,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                     onClick={() => handleTabClick(id)}
                   >
                     <Icon />
-                    <strong>{count}</strong>
+                    <strong>{count}{unit || ''}</strong>
                     <span>{label}</span>
                   </button>
                 ))}
