@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
-import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import FacultyEmptyState from './FacultyEmptyState.jsx'
+import FacultyErrorState from './FacultyErrorState.jsx'
+import { FacultySessionsSkeleton } from './FacultySkeleton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
@@ -34,7 +35,10 @@ export default function OnlineSessionsPage() {
   const [enrolledIds, setEnrolledIds] = useState(() => loadSessionEnrollments())
   const [loading, setLoading] = useState(!cached)
   const [loadError, setLoadError] = useState(cached?.loadError || '')
+  const [authRequired, setAuthRequired] = useState(false)
   const [message, setMessage] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+  const [visibleLimit, setVisibleLimit] = useState(6)
 
   useEffect(() => {
     let active = true
@@ -45,10 +49,13 @@ export default function OnlineSessionsPage() {
 
       if (!currentUser) {
         setSessions([])
-        setLoadError('Please log in to view online sessions.')
+        setLoadError('')
+        setAuthRequired(true)
         setLoading(false)
         return
       }
+
+      setAuthRequired(false)
 
       const tabData = readTabData(ONLINE_SESSIONS_CACHE, currentUser)
       if (tabData) {
@@ -86,7 +93,9 @@ export default function OnlineSessionsPage() {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
+
+  const displayedSessions = sessions.slice(0, visibleLimit)
 
   function handleEnroll(session) {
     const nextEnrollments = enrollInSession(session.id, firebaseAuth.currentUser)
@@ -102,7 +111,6 @@ export default function OnlineSessionsPage() {
 
   return (
     <section className="student-page-card student-sessions-page">
-      {loading && <DashboardPageLoader label="Loading online sessions..." />}
       <div className="student-sessions-page__header">
         <span className="student-program-card__eyebrow">Live Learning</span>
         <h2>Online Sessions</h2>
@@ -116,18 +124,31 @@ export default function OnlineSessionsPage() {
       )}
 
       {loading ? (
-        <LoadingSpinner label="Loading online sessions..." />
+        <FacultySessionsSkeleton count={3} />
+      ) : authRequired ? (
+        <FacultyErrorState
+          compact
+          title="Sign in required"
+          message="Your session has ended. Sign in again to view online sessions."
+        />
       ) : loadError ? (
-        <div className="student-learnings-empty">
-          <h3>Online sessions unavailable</h3>
-          <p>{loadError}</p>
-        </div>
+        <FacultyErrorState
+          compact
+          title="Online sessions could not be loaded"
+          message={loadError}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       ) : sessions.length ? (
         <div className="student-latest-programs__grid">
-          {sessions.map((session) => (
+          {displayedSessions.map((session) => (
             <article className="student-program-card student-session-card" key={session.id}>
               <div className="student-program-card__media">
-                <img src={session.banner || facultyProgramImage} alt="" />
+                <img
+                  src={session.banner || facultyProgramImage}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
               <div className="student-program-card__body">
                 <h4>{session.title}</h4>
@@ -150,12 +171,25 @@ export default function OnlineSessionsPage() {
               </div>
             </article>
           ))}
+          {sessions.length > visibleLimit ? (
+            <div className="portal-load-more">
+              <button
+                className="student-program-card__button"
+                type="button"
+                onClick={() => setVisibleLimit((limit) => limit + 6)}
+              >
+                Load more sessions
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : (
-        <div className="student-learnings-empty">
-          <h3>No online sessions yet</h3>
-          <p>No online sessions are available yet.</p>
-        </div>
+        <FacultyEmptyState
+          compact
+          icon="sessions"
+          title="No online sessions yet"
+          message="New live learning sessions will appear here when they are scheduled."
+        />
       )}
     </section>
   )

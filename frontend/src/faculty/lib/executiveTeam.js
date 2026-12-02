@@ -373,8 +373,10 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
   }
 
   let enrolledCourseIds
+  let serverLearning = null
   try {
-    const serverIds = normalizeServerEnrolledCourseIds(await fetchServerEnrolledCourseIds(user))
+    serverLearning = await fetchServerLearningState(user)
+    const serverIds = normalizeServerEnrolledCourseIds(serverLearning?.enrolledCourseIds)
     const cachedIds = readCachedEnrolledCourseIds(user)
     enrolledCourseIds = cacheServerEnrolledCourseIds([...new Set([...serverIds, ...cachedIds])], user)
   } catch {
@@ -382,9 +384,24 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
   }
 
   const progressByCourseId = {}
+  const serverProgress =
+    serverLearning?.progressByCourseId && typeof serverLearning.progressByCourseId === 'object'
+      ? serverLearning.progressByCourseId
+      : null
+  const missingProgressIds = []
+
+  enrolledCourseIds.forEach((courseId) => {
+    const progress = serverProgress?.[courseId] ?? serverProgress?.[String(courseId)]
+    if (progress) {
+      progressByCourseId[courseId] = progress
+      cacheServerProgress(courseId, progress, user)
+      return
+    }
+    missingProgressIds.push(courseId)
+  })
 
   await Promise.all(
-    enrolledCourseIds.map(async (courseId) => {
+    missingProgressIds.map(async (courseId) => {
       try {
         const progress = await fetchLearningProgress(courseId, user)
         progressByCourseId[courseId] = progress
@@ -399,8 +416,29 @@ export async function syncLearningState(user = firebaseAuth.currentUser) {
   return { enrolledCourseIds, progressByCourseId }
 }
 
+const COURSE_CACHE_TTL = 5 * 60 * 1000
+let courseCache = null
+let courseCacheAt = 0
+let courseRequest = null
+
 export function fetchCourses() {
-  return request('/courses')
+  const now = Date.now()
+  if (courseCache && now - courseCacheAt < COURSE_CACHE_TTL) {
+    return Promise.resolve(courseCache)
+  }
+  if (courseRequest) return courseRequest
+
+  courseRequest = request('/courses')
+    .then((data) => {
+      courseCache = data
+      courseCacheAt = Date.now()
+      return data
+    })
+    .finally(() => {
+      courseRequest = null
+    })
+
+  return courseRequest
 }
 
 export function fetchCourseAssignments() {
@@ -781,10 +819,12 @@ export function fetchAuthMe(user = firebaseAuth.currentUser) {
   return authenticatedRequest('/v1/auth/me', {}, user)
 }
 
+export function fetchServerLearningState(user = firebaseAuth.currentUser) {
+  return authenticatedRequest('/v1/learning/enrollments/mine', {}, user)
+}
+
 export function fetchServerEnrolledCourseIds(user = firebaseAuth.currentUser) {
-  return authenticatedRequest('/v1/learning/enrollments/mine', {}, user).then(
-    (data) => data.enrolledCourseIds || [],
-  )
+  return fetchServerLearningState(user).then((data) => data.enrolledCourseIds || [])
 }
 
 export function enrollCourseOnServer(courseId, user = firebaseAuth.currentUser) {

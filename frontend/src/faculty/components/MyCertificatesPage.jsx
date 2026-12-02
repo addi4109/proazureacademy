@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
-import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import FacultyEmptyState from './FacultyEmptyState.jsx'
+import FacultyErrorState from './FacultyErrorState.jsx'
+import { FacultyCertificatesSkeleton } from './FacultySkeleton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { readTabData, writeTabData } from '../../lib/tabDataCache.js'
-import { syncLearningState } from '../lib/executiveTeam.js'
-import { syncCertificates } from '../../portal/lib/certificates.js'
+import { syncAllCertificates } from '../../portal/lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
 
 const CERTIFICATES_CACHE = 'faculty-certificates'
@@ -33,6 +33,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
   const cached = readTabData(CERTIFICATES_CACHE)
   const [certificates, setCertificates] = useState(cached?.certificates || [])
   const [loading, setLoading] = useState(!cached)
+  const [loadError, setLoadError] = useState('')
+  const [authRequired, setAuthRequired] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [visibleLimit, setVisibleLimit] = useState(6)
 
   useEffect(() => {
     let active = true
@@ -41,15 +45,16 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
     const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
       requestId += 1
       const currentRequest = requestId
-
-      setCertificates([])
-      setLoading(true)
+      setLoadError('')
 
       if (!currentUser) {
+        setCertificates([])
+        setAuthRequired(true)
         setLoading(false)
         return
       }
 
+      setAuthRequired(false)
       const tabData = readTabData(CERTIFICATES_CACHE, currentUser)
       if (tabData) {
         setCertificates(tabData.certificates || [])
@@ -57,14 +62,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
         return
       }
 
-      syncLearningState(currentUser)
-        .then((learning) => {
-          if (!active || currentRequest !== requestId) return null
-          const enrolledIds = Array.isArray(learning?.enrolledCourseIds)
-            ? learning.enrolledCourseIds.map(String)
-            : []
-          return syncCertificates(enrolledIds, currentUser)
-        })
+      setCertificates([])
+      setLoading(true)
+
+      syncAllCertificates(currentUser)
         .then((data) => {
           if (!active || currentRequest !== requestId) return
           if (!data) return
@@ -76,9 +77,10 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
             currentUser,
           )
         })
-        .catch(() => {
+        .catch((requestError) => {
           if (!active || currentRequest !== requestId) return
           setCertificates([])
+          setLoadError(requestError?.message || 'Could not load your certificates.')
         })
         .finally(() => {
           if (active && currentRequest === requestId) setLoading(false)
@@ -89,11 +91,12 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
 
   const certificateList = [...certificates].sort(
     (first, second) => new Date(second.issuedAt) - new Date(first.issuedAt),
   )
+  const displayedCertificates = certificateList.slice(0, visibleLimit)
 
   useEffect(() => {
     if (loading) return
@@ -102,7 +105,6 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
 
   return (
     <section className="student-page-card my-certificates-page">
-      {loading && <DashboardPageLoader label="Loading certificates..." />}
       <div className="student-card__header">
         <div>
           <span className="student-card__kicker">Certificates</span>
@@ -112,13 +114,26 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
       </div>
 
       {loading ? (
-        <LoadingSpinner label="Loading certificates..." />
+        <FacultyCertificatesSkeleton count={2} />
+      ) : authRequired ? (
+        <FacultyErrorState
+          compact
+          title="Sign in required"
+          message="Your session has ended. Sign in again to view your certificates."
+        />
+      ) : loadError ? (
+        <FacultyErrorState
+          compact
+          title="Certificates could not be loaded"
+          message={loadError}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       ) : certificateList.length ? (
         <div className="my-certificates-page__grid">
-          {certificateList.map((certificate) => (
+          {displayedCertificates.map((certificate) => (
             <article className="my-certificates-page__card" key={certificate.courseId || certificate.certificateNumber}>
               <div className="my-certificates-page__preview">
-                <img src={certificateLogo} alt="" />
+                <img src={certificateLogo} alt="" loading="lazy" decoding="async" />
                 <span>Certificate of Completion</span>
                 <strong>{certificate.learnerName}</strong>
                 <small>{certificate.courseTitle}</small>
@@ -136,18 +151,24 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
               </a>
             </article>
           ))}
+          {certificateList.length > visibleLimit ? (
+            <div className="portal-load-more">
+              <button
+                className="my-certificates-page__link"
+                type="button"
+                onClick={() => setVisibleLimit((limit) => limit + 6)}
+              >
+                Load more certificates
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : (
-        <div className="my-certificates-page__empty" role="status">
-          <span className="my-certificates-page__empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 3h12a1 1 0 0 1 1 1v15l-3.5-2-3.5 2-3.5-2L5 19V4a1 1 0 0 1 1-1z" />
-              <path d="m9 10 2 2 4-4" />
-            </svg>
-          </span>
-          <h3>No certificates yet</h3>
-          <p>Complete all chapters of a course to generate your certificate here.</p>
-        </div>
+        <FacultyEmptyState
+          icon="certificates"
+          title="No certificates yet"
+          message="Complete all chapters of a course to generate your certificate here."
+        />
       )}
     </section>
   )

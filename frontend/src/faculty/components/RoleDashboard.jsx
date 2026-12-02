@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import defaultProfileImage from '../assets/default-profile.svg'
 import proazureLogo from '../assets/Proazure Academy Logo.webp'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 import UserProfilePage from '../../portal/components/UserProfilePage.jsx'
 import MyCertificatesPage from './MyCertificatesPage.jsx'
-import TrainingProgramsEmpty from '../../components/TrainingProgramsEmpty.jsx'
 import HelpPage from '../../components/HelpPage.jsx'
 import OnlineSessionsPage from './OnlineSessionsPage.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import FacultyEmptyState from './FacultyEmptyState.jsx'
+import FacultyErrorState from './FacultyErrorState.jsx'
+import { FacultyCourseGridSkeleton, FacultyDashboardSkeleton } from './FacultySkeleton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { syncCertificates } from '../../portal/lib/certificates.js'
+import { syncAllCertificates, syncCertificates } from '../../portal/lib/certificates.js'
+import { writeTabData } from '../../lib/tabDataCache.js'
 import {
   approveInstituteFaculty,
   approveInstituteStudent,
@@ -223,7 +226,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
         { id: 'dashboard', label: 'Dashboard', Icon: DashboardIcon },
         { id: 'my-learnings', label: learningLabel, Icon: LearningsIcon },
         { id: 'online-session', label: 'Online Session', Icon: EventsActivitiesIcon },
-        { id: 'training-programs', label: 'Training Programs', Icon: TrainingIcon },
+        { id: 'training-programs', label: 'Faculty Development Programs', Icon: TrainingIcon },
         { id: 'my-certificate', label: 'My Certificate', Icon: CertificateIcon },
         { id: 'profile', label: 'Profile', Icon: ProfileIcon },
         { id: 'help', label: 'Help', Icon: HelpIcon },
@@ -236,13 +239,19 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   })
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [latestPrograms, setLatestPrograms] = useState([])
   const [userCourses, setUserCourses] = useState([])
   const [userCoursesLoading, setUserCoursesLoading] = useState(!isInstitutionDashboard)
+  const [userCoursesError, setUserCoursesError] = useState('')
+  const [userCoursesReason, setUserCoursesReason] = useState('')
+  const [learningStateError, setLearningStateError] = useState('')
+  const [learningStateLoading, setLearningStateLoading] = useState(!isInstitutionDashboard)
+  const [coursesReloadKey, setCoursesReloadKey] = useState(0)
+  const [learningVisibleLimit, setLearningVisibleLimit] = useState(9)
   const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
   const [progressByCourseId, setProgressByCourseId] = useState({})
   const [profile, setProfile] = useState(() => loadUserProfile(firebaseAuth.currentUser))
   const [certificateCount, setCertificateCount] = useState(0)
+  const [certificateCountError, setCertificateCountError] = useState('')
   const [instituteStudents, setInstituteStudents] = useState([])
   const [instituteStudentsLoading, setInstituteStudentsLoading] = useState(isInstitutionDashboard)
   const [instituteStudentsError, setInstituteStudentsError] = useState('')
@@ -266,9 +275,30 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       setEnrolledCourseIds([])
       setProgressByCourseId({})
       setCertificateCount(0)
+      setLearningStateLoading(false)
       return
     }
 
+    if (isInstitutionDashboard) {
+      syncLearningState(currentUser)
+        .then((learning) => {
+          const ids = Array.isArray(learning?.enrolledCourseIds)
+            ? learning.enrolledCourseIds.map(String)
+            : []
+          setEnrolledCourseIds(ids)
+          setProgressByCourseId(learning?.progressByCourseId || {})
+          return syncCertificates(ids, currentUser)
+        })
+        .then((certificates) => {
+          setCertificateCount(normalizeCertificates(certificates).length)
+        })
+        .catch(() => {})
+      return
+    }
+
+    setLearningStateError('')
+    setCertificateCountError('')
+    setLearningStateLoading(true)
     syncLearningState(currentUser)
       .then((learning) => {
         const ids = Array.isArray(learning?.enrolledCourseIds)
@@ -276,12 +306,23 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           : []
         setEnrolledCourseIds(ids)
         setProgressByCourseId(learning?.progressByCourseId || {})
-        return syncCertificates(ids, currentUser)
       })
+      .catch((error) => {
+        setLearningStateError(error?.message || 'Could not load your enrolled courses.')
+      })
+      .finally(() => {
+        setLearningStateLoading(false)
+      })
+
+    syncAllCertificates(currentUser)
       .then((certificates) => {
-        setCertificateCount(normalizeCertificates(certificates).length)
+        const certificateList = normalizeCertificates(certificates)
+        setCertificateCount(certificateList.length)
+        writeTabData('faculty-certificates', { certificates: certificateList }, currentUser)
       })
-      .catch(() => {})
+      .catch((error) => {
+        setCertificateCountError(error?.message || 'Could not load your certificates.')
+      })
   }
 
   const current = tabs.find((tab) => tab.id === activeTab) || tabs[0]
@@ -300,10 +341,32 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const enrolledCourses = enrolledCourseIds
     .map((id) => userCourses.find((course) => course.id === id))
     .filter(Boolean)
+  const latestPrograms = useMemo(
+    () =>
+      userCourses.slice(0, 4).map((course) => ({
+        id: course.id,
+        title: course.title,
+        category: course.domain || course.targetRole,
+        image: course.imageUrl || facultyProgramImage,
+        description: course.description || '',
+      })),
+    [userCourses],
+  )
+  const displayedEnrolledCourses = enrolledCourses.slice(0, learningVisibleLimit)
+
+  useEffect(() => {
+    if (!isInstitutionDashboard) setLearningVisibleLimit(9)
+  }, [enrolledCourseIds, isInstitutionDashboard])
+
   const dashboardCards = [
     { id: 'my-learnings', label: learningLabel, count: enrolledCourseIds.length, Icon: LearningsIcon },
-    { id: 'training-programs', label: 'Training Programs', count: 0, Icon: TrainingIcon },
-    { id: 'my-certificate', label: 'My Certificates', count: certificateCount, Icon: CertificateIcon },
+    { id: 'training-programs', label: 'Faculty Development Programs', count: 0, Icon: TrainingIcon },
+    {
+      id: 'my-certificate',
+      label: 'My Certificates',
+      count: certificateCountError ? '—' : certificateCount,
+      Icon: CertificateIcon,
+    },
   ]
   const pendingStudentCount = instituteStudents.filter(
     (student) => student.status === 'pending',
@@ -328,13 +391,19 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
 
     let active = true
     setUserCoursesLoading(true)
+    setUserCoursesError('')
+    setUserCoursesReason('')
 
     async function loadUserCourses() {
       try {
         const data = await fetchAssignedCourses(normalizedRole, user)
-        if (active) setUserCourses(data.courses || [])
-      } catch {
-        if (active) setUserCourses([])
+        if (!active) return
+        setUserCourses(data.courses || [])
+        setUserCoursesReason(data.reason || '')
+      } catch (error) {
+        if (!active) return
+        setUserCourses([])
+        setUserCoursesError(error?.message || 'Could not load assigned courses.')
       } finally {
         if (active) setUserCoursesLoading(false)
       }
@@ -344,19 +413,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     return () => {
       active = false
     }
-  }, [isInstitutionDashboard, role, user])
-
-  useEffect(() => {
-    setLatestPrograms(
-      userCourses.slice(0, 4).map((course) => ({
-        id: course.id,
-        title: course.title,
-        category: course.domain || course.targetRole,
-        image: course.imageUrl || facultyProgramImage,
-        description: course.description || '',
-      })),
-    )
-  }, [userCourses])
+  }, [isInstitutionDashboard, role, user, coursesReloadKey])
 
   useEffect(() => {
     saveUserProfile(profile, user)
@@ -754,7 +811,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           (instituteStudentsLoading || instituteFacultyLoading)) ||
         (['profile', 'dashboard'].includes(activeTab) && instituteProfileLoading) ||
         (activeTab === 'documents' && instituteDocumentsLoading)
-      : userCoursesLoading)
+      : (['dashboard', 'my-learnings'].includes(activeTab) && userCoursesLoading) ||
+        (activeTab === 'my-learnings' && learningStateLoading))
+
+  function handleFacultyRetry() {
+    setCoursesReloadKey((key) => key + 1)
+    if (user) refreshServerState(user)
+  }
 
   return (
     <main className="user-dashboard">
@@ -837,7 +900,14 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
         </header>
 
         <div className={`student-content${isInstitutionDashboard && (activeTab === 'student-management' || activeTab === 'faculty') ? ' student-content--wide' : ''}`}>
-          {dashboardLoading && <DashboardPageLoader />}
+          {dashboardLoading &&
+            (isInstitutionDashboard ? (
+              <DashboardPageLoader />
+            ) : activeTab === 'my-learnings' ? (
+              <FacultyCourseGridSkeleton count={4} label="Loading your courses..." />
+            ) : (
+              <FacultyDashboardSkeleton />
+            ))}
           {isInstitutionDashboard ? (
             activeTab === 'profile' ? (
               <section className="student-page-card institute-profile-view">
@@ -1386,12 +1456,24 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                 <div className="student-section-heading">
                   <h3>Latest Programs</h3>
                 </div>
-                {latestPrograms.length ? (
+                {userCoursesError ? (
+                  <FacultyErrorState
+                    compact
+                    title="Programs could not be loaded"
+                    message={userCoursesError}
+                    onRetry={handleFacultyRetry}
+                  />
+                ) : latestPrograms.length ? (
                   <div className="student-latest-programs__grid">
                     {latestPrograms.map((program, index) => (
                       <article className="student-program-card" key={program.id || `${program.title}-${index}`}>
                         <div className="student-program-card__media">
-                          <img src={program.image} alt="" />
+                          <img
+                            src={program.image}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </div>
                         <div className="student-program-card__body">
                           <span className="student-program-card__eyebrow">Latest Program</span>
@@ -1411,20 +1493,35 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                     ))}
                   </div>
                 ) : (
-                  <p className="student-learnings-empty">No programs are available for this role yet.</p>
+                  <FacultyEmptyState
+                    compact
+                    icon="courses"
+                    title="No programs available yet"
+                    message={
+                      userCoursesReason ||
+                      'Programs assigned to your role will appear here when they are published.'
+                    }
+                  />
                 )}
               </section>
             </>
           ) : activeTab === 'my-learnings' ? (
             <section className="student-page-card student-learnings-page">
               <h2>{learningLabel}</h2>
-              {enrolledCourses.length ? (
+              {learningStateError || userCoursesError ? (
+                <FacultyErrorState
+                  compact
+                  title="Your enrolled courses could not be loaded"
+                  message={learningStateError || userCoursesError}
+                  onRetry={handleFacultyRetry}
+                />
+              ) : enrolledCourses.length ? (
                 <div className="student-latest-programs student-learnings">
                   <div className="student-section-heading">
                     <h3>Enrolled Courses</h3>
                   </div>
                   <div className="student-latest-programs__grid">
-                    {enrolledCourses.map((course) => {
+                    {displayedEnrolledCourses.map((course) => {
                       const completion = getCompletionPercentage(
                         course,
                         progressByCourseId[course.id] ?? progressByCourseId[String(course.id)],
@@ -1433,7 +1530,12 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                       return (
                         <article className="student-program-card" key={course.id}>
                           <div className="student-program-card__media">
-                            <img src={course.imageUrl || facultyProgramImage} alt="" />
+                            <img
+                              src={course.imageUrl || facultyProgramImage}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
                           </div>
                           <div className="student-program-card__body">
                             <span className="student-program-card__eyebrow">
@@ -1470,11 +1572,24 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                       )
                     })}
                   </div>
+                  {enrolledCourses.length > learningVisibleLimit ? (
+                    <div className="portal-load-more">
+                      <button
+                        className="student-program-card__button"
+                        type="button"
+                        onClick={() => setLearningVisibleLimit((limit) => limit + 9)}
+                      >
+                        Load more courses
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ) : (
-                <div className="student-learnings-empty">
-                  <h3>No enrolled courses yet</h3>
-                  <p>Browse the dashboard programs and enroll in a course to see it here.</p>
+                <FacultyEmptyState
+                  icon="courses"
+                  title="No enrolled courses yet"
+                  message="Browse the dashboard programs and enroll in a course to see it here."
+                >
                   <button
                     className="student-program-card__button"
                     type="button"
@@ -1482,7 +1597,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   >
                     Browse Programs
                   </button>
-                </div>
+                </FacultyEmptyState>
               )}
             </section>
           ) : activeTab === 'online-session' ? (
@@ -1490,7 +1605,16 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           ) : activeTab === 'my-certificate' ? (
             <MyCertificatesPage onCertificatesChange={handleCertificatesChange} />
           ) : activeTab === 'training-programs' ? (
-            <TrainingProgramsEmpty />
+            <FacultyEmptyState
+              eyebrow="Faculty Development Programs"
+              icon="materials"
+              title="No faculty development programs are available yet"
+              message="We are currently curating learning opportunities for your account. Once a program is published, it will appear here and you will receive a dashboard notification."
+            >
+              <p className="faculty-empty-state__message">
+                This section is under construction. Please check back soon.
+              </p>
+            </FacultyEmptyState>
           ) : activeTab === 'help' ? (
             <HelpPage user={user} profile={profile} />
           ) : (
