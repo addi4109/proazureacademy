@@ -199,7 +199,7 @@ export default function RegisterPage() {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
       await updateProfile(user, { displayName: name })
-      await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user)
       saveUserRole(email, role, user.uid)
       if (isApprovalRole(role)) {
         const approvalPayload = {
@@ -269,7 +269,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -490,3 +490,4 @@ export default function RegisterPage() {
     </main>
   )
 }
+

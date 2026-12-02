@@ -218,7 +218,7 @@ export default function RegisterPage() {
     try {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
-      await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user)
       // Keep the details on this device only. MongoDB and the Firebase profile
       // are updated after the email is verified so unverified requests never
       // appear as registered accounts.
@@ -278,7 +278,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -499,3 +499,4 @@ export default function RegisterPage() {
     </main>
   )
 }
+
