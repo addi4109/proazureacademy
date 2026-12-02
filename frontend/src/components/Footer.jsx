@@ -19,7 +19,14 @@ const footerColumns = [
   },
   {
     title: 'Services',
-    links: [{ label: 'Services', href: '/services' }],
+    links: [
+      { label: 'Services', href: '/services' },
+      { label: 'Technology Training', href: '/services/technology-training' },
+      { label: 'Faculty Development', href: '/services/faculty-development' },
+      { label: 'Industry Interaction', href: '/services/industry-interaction' },
+      { label: 'Student Career Services', href: '/services/student-career-services' },
+      { label: 'Projects & Innovation', href: '/services/projects-and-innovation' },
+    ],
   },
   {
     title: 'Explore',

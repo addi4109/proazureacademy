@@ -9,7 +9,7 @@ const backButtonStyle = {
   width: '44px',
   height: '44px',
   padding: 0,
-  border: 'none',
+  border: '1.5px solid currentColor',
   borderRadius: '50%',
   background: 'transparent',
   color: '#102B50',

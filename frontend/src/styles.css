@@ -13909,3 +13909,48 @@ html, body { overflow-x: hidden; }
     font-size: 0.68rem;
   }
 }
+
+
+.auth-page .auth-card.auth-card--register,
+.auth-page .auth-card.auth-card--registration,
+.auth-page .auth-card.auth-card--registration-success {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.auth-page .auth-card.auth-card--register .auth-form,
+.auth-page .auth-card.auth-card--registration .auth-form,
+.auth-page .auth-card.auth-card--registration-success .auth-form {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.auth-page .role-select__card {
+  height: auto;
+  min-height: 0;
+}
+
+.auth-page:has(.auth-card--register),
+.auth-page:has(.auth-card--registration) {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.auth-page:has(.auth-card--register) .auth-layout,
+.auth-page:has(.auth-card--registration) .auth-layout {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+.auth-page:has(.auth-card--register) .auth-panel,
+.auth-page:has(.auth-card--registration) .auth-panel {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+

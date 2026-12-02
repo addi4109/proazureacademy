@@ -10,6 +10,7 @@ import institutionsRoleImage from '../assets/role-institution-and-educators.png'
 import facultyRoleImage from '../assets/role-collaborators.png'
 import studentRoleImage from '../assets/role-lerner.png'
 import Turnstile from '../../components/Turnstile.jsx'
+import BackButton from '../../components/BackButton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchInstitutes, verifyRegistrationCaptcha } from '../lib/executiveTeam.js'
 import {
@@ -286,6 +287,7 @@ export default function RegisterPage() {
 
   return (
     <main className="auth-page">
+      <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
           <img src={loginImage} alt="" />
