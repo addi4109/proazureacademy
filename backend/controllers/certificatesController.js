@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { database } from '../mongo.js'
 import { certificatesModel as certificates } from '../models/certificatesModel.js'
+import { profilesModel } from '../models/profileModel.js'
+import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 
 const courses = database.collection('courses')
 const enrollments = database.collection('learningEnrollments')
@@ -20,18 +22,57 @@ function accountIdFor(req) {
   return ''
 }
 
-function learnerNameFor(req) {
-  const { email } = identity(req)
-  if (!email) return 'Learner'
+function nameFromEmail(email) {
+  if (!email) return ''
 
   const localPart = email.split('@')[0] || ''
-  const name = localPart
+  return localPart
     .split(/[._-]+/)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
+}
 
-  return name || 'Learner'
+function identityFromAccountId(accountId) {
+  const value = String(accountId || '').trim()
+  if (value.startsWith('uid:')) return { uid: value.slice(4).trim(), email: '' }
+  if (value.startsWith('email:')) return { uid: '', email: value.slice(6).trim().toLowerCase() }
+  return { uid: '', email: value.toLowerCase() }
+}
+
+function escapeRegExp(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+async function profileNameFor(accountId) {
+  if (!accountId) return ''
+  const profile = await profilesModel.findOne({ accountId })
+  return String(profile?.name || '').trim()
+}
+
+async function approvalNameFor(accountId) {
+  const { uid, email } = identityFromAccountId(accountId)
+  const clauses = []
+  if (uid) clauses.push({ firebaseUid: uid })
+  if (email) clauses.push({ email: { $regex: `^${escapeRegExp(email)}$`, $options: 'i' } })
+  if (!clauses.length) return ''
+
+  const approval = await registrationApprovalModel.findOne(
+    { $or: clauses, lifecycleStatus: { $ne: 'pending_deletion' } },
+    { sort: { createdAt: -1 } },
+  )
+  return String(approval?.name || '').trim()
+}
+
+// Certificates must carry the learner's full profile name, not an email handle.
+async function fullNameFor(accountId) {
+  return (await profileNameFor(accountId)) || (await approvalNameFor(accountId))
+}
+
+async function learnerNameFor(req) {
+  const { uid, email } = identity(req)
+  const accountId = uid ? `uid:${uid}` : email ? `email:${email}` : ''
+  return (await fullNameFor(accountId)) || nameFromEmail(email) || 'Learner'
 }
 
 function normalizeCompletedChapters(values) {
@@ -53,14 +94,14 @@ function certificateNumber() {
   return `PA-${year}-${suffix}`
 }
 
-function publicCertificate(certificate) {
+function publicCertificate(certificate, learnerName = '') {
   if (!certificate) return null
 
   return {
     id: String(certificate._id),
     courseId: String(certificate.courseId),
     courseTitle: certificate.courseTitle,
-    learnerName: certificate.learnerName,
+    learnerName: String(learnerName || certificate.learnerName || ''),
     certificateNumber: certificate.certificateNumber,
     issuedAt: certificate.issuedAt,
   }
@@ -80,7 +121,8 @@ export async function getCertificate(req, res) {
   if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
 
   const certificate = await certificates.findOne({ accountId, courseId })
-  return res.json({ certificate: publicCertificate(certificate) })
+  const learnerName = certificate ? await fullNameFor(accountId) : ''
+  return res.json({ certificate: publicCertificate(certificate, learnerName) })
 }
 
 // POST /api/v1/certificates/:courseId/issue
@@ -91,8 +133,21 @@ export async function issueCertificate(req, res) {
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
   if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
 
-  const existing = await certificates.findOne({ accountId, courseId })
-  if (existing) return res.json({ certificate: publicCertificate(existing) })
+  const [existing, learnerName] = await Promise.all([
+    certificates.findOne({ accountId, courseId }),
+    learnerNameFor(req),
+  ])
+
+  if (existing) {
+    if (learnerName && existing.learnerName !== learnerName) {
+      await certificates.updateOne(
+        { _id: existing._id },
+        { $set: { learnerName, updatedAt: new Date() } },
+      )
+      return res.json({ certificate: publicCertificate({ ...existing, learnerName }) })
+    }
+    return res.json({ certificate: publicCertificate(existing) })
+  }
 
   const [course, enrollment] = await Promise.all([
     findCourse(courseId),
@@ -121,7 +176,7 @@ export async function issueCertificate(req, res) {
           accountId,
           courseId,
           courseTitle: String(course.title || ''),
-          learnerName: learnerNameFor(req),
+          learnerName,
           certificateNumber: certificateNumber(),
           issuedAt,
           createdAt: issuedAt,
@@ -146,5 +201,6 @@ export async function verifyCertificate(req, res) {
   const certificate = await certificates.findOne({ certificateNumber })
   if (!certificate) return res.status(404).json({ error: 'Certificate not found.' })
 
-  return res.json({ valid: true, certificate: publicCertificate(certificate) })
+  const learnerName = await fullNameFor(certificate.accountId)
+  return res.json({ valid: true, certificate: publicCertificate(certificate, learnerName) })
 }
