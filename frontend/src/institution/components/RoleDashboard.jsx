@@ -826,7 +826,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       : userCoursesLoading)
 
   return (
-    <main className="user-dashboard">
+    <main className={`user-dashboard${isInstitutionDashboard ? ' institution-dashboard' : ''}`}>
       {sidebarOpen && (
         <button
           className="student-overlay"
