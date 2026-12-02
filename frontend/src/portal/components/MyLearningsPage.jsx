@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import { firebaseAuth } from '../lib/firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchCourses, syncLearningState } from '../lib/executiveTeam.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from './DashboardPageLoader.jsx'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import EmptyState from './EmptyState.jsx'
-import LoadingSpinner from './LoadingSpinner.jsx'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 
 function getCompletionPercentage(course, progress) {
   const chapterCount =

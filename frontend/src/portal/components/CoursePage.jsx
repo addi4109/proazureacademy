@@ -6,10 +6,10 @@ import {
   saveLearningProgress,
   submitQuizAttempt,
 } from '../lib/executiveTeam.js'
-import { firebaseAuth } from '../lib/firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchServerCertificate, issueServerCertificateForCourse } from '../lib/certificates.js'
-import { normalizeRole } from '../lib/dashboardRoutes.js'
-import { QUIZ_PROGRESS_KEY, getScopedStorageKey, loadJson, saveJson } from '../lib/userData.js'
+import { normalizeRole } from '../../lib/dashboardRoutes.js'
+import { QUIZ_PROGRESS_KEY, getScopedStorageKey, loadJson, saveJson } from '../../lib/userData.js'
 
 function readScopedJson(baseKey, fallback, user = firebaseAuth.currentUser) {
   return loadJson(getScopedStorageKey(baseKey, user), fallback)

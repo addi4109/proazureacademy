@@ -4,15 +4,15 @@ import defaultProfileImage from '../assets/default-profile.svg'
 import proazureLogo from '../assets/Proazure Academy Logo.webp'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 import UserProfilePage from './UserProfilePage.jsx'
-import HelpPage from './HelpPage.jsx'
+import HelpPage from '../../components/HelpPage.jsx'
 import StudentCoursesPage from './StudentCoursesPage.jsx'
 import OnlineSessionsPage from './OnlineSessionsPage.jsx'
 import TrainingProgramsEmpty from './TrainingProgramsEmpty.jsx'
 import MyCertificatesPage from './MyCertificatesPage.jsx'
-import DashboardPageLoader from './DashboardPageLoader.jsx'
-import { firebaseAuth } from '../lib/firebase.js'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { syncCertificates } from '../lib/certificates.js'
-import { getWebsiteHomeUrl } from '../lib/siteUrl.js'
+import { getWebsiteHomeUrl } from '../../lib/siteUrl.js'
 import {
   fetchAssignedCourses,
   fetchRegistrationStatus,
@@ -25,7 +25,7 @@ import {
   getDashboardPathForRole,
   getUserRole,
   normalizeRole,
-} from '../lib/dashboardRoutes.js'
+} from '../../lib/dashboardRoutes.js'
 import {
   getAccountId,
   getTabFromUrl,
@@ -33,7 +33,7 @@ import {
   saveUserActiveTab,
   saveUserProfile,
   setTabInUrl,
-} from '../lib/userData.js'
+} from '../../lib/userData.js'
 
 function normalizeCertificates(value) {
   const source = Array.isArray(value) ? value : value?.certificates || value

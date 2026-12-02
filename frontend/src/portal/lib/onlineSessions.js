@@ -1,5 +1,5 @@
-import { firebaseAuth } from './firebase.js'
-import { getScopedStorageKey, loadJson, saveJson } from './userData.js'
+import { firebaseAuth } from '../../lib/firebase.js'
+import { getScopedStorageKey, loadJson, saveJson } from '../../lib/userData.js'
 
 const ONLINE_SESSIONS_KEY = 'proazure-online-sessions'
 const SESSION_ENROLLMENTS_KEY = 'proazure-session-enrollments'

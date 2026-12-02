@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import defaultProfileImage from '../assets/default-profile.svg'
 import { saveProfileToDb } from '../lib/executiveTeam.js'
-import { getAccountId, saveUserProfile } from '../lib/userData.js'
+import { getAccountId, saveUserProfile } from '../../lib/userData.js'
 
 const courseOptions = ['Diploma', 'Degree']
 

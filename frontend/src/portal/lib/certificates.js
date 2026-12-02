@@ -1,10 +1,10 @@
-import { firebaseAuth } from './firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import {
   fetchServerCertificate,
   issueServerCertificate,
   verifyCertificateNumber,
 } from './executiveTeam.js'
-import { getScopedStorageKey } from './userData.js'
+import { getScopedStorageKey } from '../../lib/userData.js'
 
 export const CERTIFICATE_KEY = 'proazure-certificates'
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import { firebaseAuth } from '../lib/firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchCourse, registerForCourse } from '../lib/executiveTeam.js'
-import { getUserRole, normalizeRole } from '../lib/dashboardRoutes.js'
+import { getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 
 export default function EnrollmentSuccessPage({ courseId }) {
   const [courseTitle, setCourseTitle] = useState('this course')

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from './DashboardPageLoader.jsx'
-import LoadingSpinner from './LoadingSpinner.jsx'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 
 export default function StudentCoursesPage({
   courses,

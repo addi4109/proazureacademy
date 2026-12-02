@@ -1,7 +1,7 @@
 import EmptyState from './EmptyState.jsx'
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import { firebaseAuth } from '../lib/firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { syncLearningState } from '../lib/executiveTeam.js'
 import { syncCertificates } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'

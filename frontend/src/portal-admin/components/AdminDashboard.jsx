@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import ContentBlockEditor, { createSection } from './ContentBlockEditor.jsx'
-import QuizEditor from './QuizEditor.jsx'
-import DashboardPageLoader from './DashboardPageLoader.jsx'
-import LoadingSpinner from './LoadingSpinner.jsx'
+import ContentBlockEditor, { createSection } from '../../components/ContentBlockEditor.jsx'
+import QuizEditor from '../../components/QuizEditor.jsx'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import {
   addAward,
   addCourse,
@@ -64,7 +64,7 @@ import {
   uploadInitiativeFramework,
 } from '../lib/executiveTeam.js'
 import { normalizeRole } from '../lib/dashboardRoutes.js'
-import { getTabFromUrl, setTabInUrl } from '../lib/userData.js'
+import { getTabFromUrl, setTabInUrl } from '../../lib/userData.js'
 import proazureLogo from '../assets/Proazure Academy Logo.webp'
 
 function OverviewIcon() {

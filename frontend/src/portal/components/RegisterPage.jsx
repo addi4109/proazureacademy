@@ -9,9 +9,9 @@ import loginImage from '../assets/login.jpg'
 import institutionsRoleImage from '../assets/role-institution-and-educators.png'
 import facultyRoleImage from '../assets/role-collaborators.png'
 import studentRoleImage from '../assets/role-lerner.png'
-import Turnstile from './Turnstile.jsx'
-import { firebaseAuth } from '../lib/firebase.js'
-import { sendInstitutionRegistrationEmail } from '../lib/emailjs.js'
+import Turnstile from '../../components/Turnstile.jsx'
+import { firebaseAuth } from '../../lib/firebase.js'
+import { sendInstitutionRegistrationEmail } from '../../lib/emailjs.js'
 import {
   createRegistrationApproval,
   fetchInstitutes,
@@ -22,7 +22,7 @@ import {
   getUserRole,
   isApprovalRole,
   saveUserRole,
-} from '../lib/dashboardRoutes.js'
+} from '../../lib/dashboardRoutes.js'
 
 const registrationRoles = [
   {

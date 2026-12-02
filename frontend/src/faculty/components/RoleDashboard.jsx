@@ -3,16 +3,16 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import defaultProfileImage from '../assets/default-profile.svg'
 import proazureLogo from '../assets/Proazure Academy Logo.webp'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import UserProfilePage from './UserProfilePage.jsx'
+import UserProfilePage from '../../portal/components/UserProfilePage.jsx'
 import MyCertificatesPage from './MyCertificatesPage.jsx'
-import TrainingProgramsEmpty from './TrainingProgramsEmpty.jsx'
-import HelpPage from './HelpPage.jsx'
+import TrainingProgramsEmpty from '../../components/TrainingProgramsEmpty.jsx'
+import HelpPage from '../../components/HelpPage.jsx'
 import OnlineSessionsPage from './OnlineSessionsPage.jsx'
-import DashboardPageLoader from './DashboardPageLoader.jsx'
-import LoadingSpinner from './LoadingSpinner.jsx'
-import { firebaseAuth } from '../lib/firebase.js'
-import { syncCertificates } from '../lib/certificates.js'
-import { getWebsiteHomeUrl } from '../lib/siteUrl.js'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import { firebaseAuth } from '../../lib/firebase.js'
+import { syncCertificates } from '../../portal/lib/certificates.js'
+import { getWebsiteHomeUrl } from '../../lib/siteUrl.js'
 import {
   approveInstituteFaculty,
   approveInstituteStudent,
@@ -48,7 +48,7 @@ import {
   loadUserProfile,
   saveUserProfile,
   setTabInUrl,
-} from '../lib/userData.js'
+} from '../../lib/userData.js'
 
 function normalizeCertificates(value) {
   const source = Array.isArray(value) ? value : value?.certificates || value

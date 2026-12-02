@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import loginImage from '../assets/login.jpg'
-import Turnstile from './Turnstile.jsx'
+import Turnstile from '../../components/Turnstile.jsx'
 import { loginAdmin, setAdminToken, verifyAdminMfa } from '../lib/executiveTeam.js'
 
 export default function AdminLoginPage() {

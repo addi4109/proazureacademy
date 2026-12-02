@@ -3,7 +3,7 @@ import {
   getDashboardPathForRole as sharedGetDashboardPathForRole,
   isApprovalRole as sharedIsApprovalRole,
   normalizeRole as sharedNormalizeRole,
-} from '../../portal/vendor/proazure/shared-constants'
+} from '../../vendor/proazure/shared-constants.js'
 
 export const APPROVAL_ROLES = SHARED_APPROVAL_ROLES
 export const normalizeRole = sharedNormalizeRole

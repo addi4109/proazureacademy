@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react'
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
-import Turnstile from './Turnstile.jsx'
-import { firebaseAuth } from '../lib/firebase.js'
+import Turnstile from '../../components/Turnstile.jsx'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchRegistrationStatus, loadProfileFromDb, verifyLoginCaptcha } from '../lib/executiveTeam.js'
-import { getAccountId } from '../lib/userData.js'
+import { getAccountId } from '../../lib/userData.js'
 import {
   getDashboardPathForRole,
   getUserRole,
   isApprovalRole,
   saveUserRole,
-} from '../lib/dashboardRoutes.js'
+} from '../../lib/dashboardRoutes.js'
 
 function getLoginErrorMessage(error) {
   if (error?.code === 'auth/invalid-email' || error?.code === 'auth/invalid-credential') {

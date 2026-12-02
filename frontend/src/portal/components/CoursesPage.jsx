@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import { firebaseAuth } from '../lib/firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import {
   fetchAssignedCourseIds,
   fetchCourses,
   registerForCourse,
   syncLearningState,
 } from '../lib/executiveTeam.js'
-import { getUserRole, normalizeRole } from '../lib/dashboardRoutes.js'
+import { getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 
 export default function CoursesPage() {

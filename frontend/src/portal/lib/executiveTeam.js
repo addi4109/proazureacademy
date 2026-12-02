@@ -1,6 +1,6 @@
-import { createApiClient } from '../vendor/proazure/api-client'
-import { firebaseAuth } from './firebase.js'
-import { getScopedStorageKey } from './userData.js'
+import { createApiClient } from '../../vendor/proazure/api-client.js'
+import { firebaseAuth } from '../../lib/firebase.js'
+import { getScopedStorageKey } from '../../lib/userData.js'
 
 const API_BASE = '/api'
 const TOKEN_KEY = 'proazure-admin-token'

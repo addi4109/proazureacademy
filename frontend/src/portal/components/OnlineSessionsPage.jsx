@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import LoadingSpinner from './LoadingSpinner.jsx'
-import { firebaseAuth } from '../lib/firebase.js'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
-import { getUserRole, normalizeRole } from '../lib/dashboardRoutes.js'
+import { getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 import {
   downloadSessionCalendarEvent,
   enrollInSession,

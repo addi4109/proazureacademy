@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
-import DashboardPageLoader from './DashboardPageLoader.jsx'
-import LoadingSpinner from './LoadingSpinner.jsx'
-import { firebaseAuth } from '../lib/firebase.js'
+import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchMyOnlineSessions } from '../lib/executiveTeam.js'
 import { getUserRole, normalizeRole } from '../lib/dashboardRoutes.js'
 import {
   downloadSessionCalendarEvent,
   enrollInSession,
   loadSessionEnrollments,
-} from '../lib/onlineSessions.js'
+} from '../../portal/lib/onlineSessions.js'
 
 function formatSessionDate(date, time) {
   if (!date) return ''

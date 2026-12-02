@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
-import { firebaseAuth } from '../lib/firebase.js'
+import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchRegistrationStatus } from '../lib/executiveTeam.js'
-import { getDashboardPathForRole, getUserRole } from '../lib/dashboardRoutes.js'
+import { getDashboardPathForRole, getUserRole } from '../../lib/dashboardRoutes.js'
 
 export default function PendingApprovalPage() {
   const [user, setUser] = useState(null)
