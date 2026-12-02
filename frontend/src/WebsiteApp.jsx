@@ -25,7 +25,6 @@ import LoginPage from './components/LoginPage.jsx'
 import RegisterPage from './components/RegisterPage.jsx'
 import ForgotPasswordPage from './components/ForgotPasswordPage.jsx'
 import ResetPasswordPage from './components/ResetPasswordPage.jsx'
-import VerifyEmailPage from './components/VerifyEmailPage.jsx'
 import PendingApprovalPage from './components/PendingApprovalPage.jsx'
 import ExecutiveTeamPage from './components/ExecutiveTeamPage.jsx'
 import AwardsCertificatesPage from './components/AwardsCertificatesPage.jsx'
@@ -554,7 +553,6 @@ export default function App() {
   const isLoginPage = pathname === '/login' || pathname === '/register'
   const isForgotPasswordPage = pathname === '/forgot-password'
   const isResetPasswordPage = pathname === '/reset-password'
-  const isVerifyEmailPage = pathname === '/verify-email'
   const isPrivacyPolicyPage = pathname === '/privacy-policy'
   const isPendingApprovalPage = pathname === '/pending-approval'
   const isExecutiveTeamPage = pathname === '/about/executive-team'
@@ -586,7 +584,6 @@ export default function App() {
     !isLoginPage &&
     !isForgotPasswordPage &&
     !isResetPasswordPage &&
-    !isVerifyEmailPage &&
     !isPrivacyPolicyPage &&
     !isPendingApprovalPage &&
     !programPage &&
@@ -661,12 +658,11 @@ export default function App() {
 
   return (
     <>
-      {!isVerifyEmailPage && <NavBar />}
+      <NavBar />
       {pathname === '/login' && <LoginPage />}
       {pathname === '/register' && <RegisterPage />}
       {isForgotPasswordPage && <ForgotPasswordPage />}
       {isResetPasswordPage && <ResetPasswordPage />}
-      {isVerifyEmailPage && <VerifyEmailPage />}
       {isPendingApprovalPage && <PendingApprovalPage />}
       {isPrivacyPolicyPage && <PrivacyPolicyPage />}
       {isExecutiveTeamPage && <ExecutiveTeamPage />}
@@ -1180,9 +1176,8 @@ export default function App() {
       {!isLoginPage &&
         !isPendingApprovalPage &&
         !isForgotPasswordPage &&
-        !isResetPasswordPage &&
-        !isVerifyEmailPage && <Footer />}
-      {!isAboutPage && !isLoginPage && !isForgotPasswordPage && !isResetPasswordPage && !isVerifyEmailPage && (
+        !isResetPasswordPage && <Footer />}
+      {!isAboutPage && !isLoginPage && !isForgotPasswordPage && !isResetPasswordPage && (
         <ScrollToTop />
       )}
     </>

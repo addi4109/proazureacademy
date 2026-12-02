@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   reload,
+  sendEmailVerification,
 } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
 import institutionsRoleImage from '../assets/role-institution-and-educators.png'
@@ -11,7 +12,6 @@ import studentRoleImage from '../assets/role-lerner.png'
 import Turnstile from '../../components/Turnstile.jsx'
 import BackButton from '../../components/BackButton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { sendVerificationEmail } from '../../lib/sendVerificationEmail.js'
 import { fetchInstitutes, verifyRegistrationCaptcha } from '../lib/executiveTeam.js'
 import {
   getDashboardPathForRole,
@@ -218,7 +218,7 @@ export default function RegisterPage() {
     try {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
-      await sendVerificationEmail(user)
+      await sendEmailVerification(user)
       // Keep the details on this device only. MongoDB and the Firebase profile
       // are updated after the email is verified so unverified requests never
       // appear as registered accounts.
@@ -278,7 +278,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await sendVerificationEmail(user)
+      await sendEmailVerification(user)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -499,4 +499,3 @@ export default function RegisterPage() {
     </main>
   )
 }
-
