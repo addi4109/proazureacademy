@@ -178,7 +178,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page auth-page--login">
       <section className="auth-layout">
         <div className="auth-visual">
           <img src={loginImage} alt="" />
@@ -216,6 +216,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <div className="auth-card__header">
+                  <span className="auth-card__eyebrow">Secure portal access</span>
                   <h1>Welcome Back</h1>
                   <p>Sign in to access your ProAzure Academy account.</p>
                 </div>
@@ -263,6 +264,10 @@ export default function LoginPage() {
                     {submitting ? 'Signing in...' : 'Login'}
                   </button>
                 </form>
+                <p className="auth-card__security">
+                  <span aria-hidden="true" />
+                  Protected access for students, faculty and institutions
+                </p>
                 <p className="auth-card__footer">
                   Don&apos;t have an account? <a href="/register">Register</a>
                 </p>
