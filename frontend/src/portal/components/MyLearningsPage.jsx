@@ -60,7 +60,7 @@ export default function MyLearningsPage() {
             const coursesById = new Map((data.courses || []).map((course) => [String(course.id), course]))
             const progressByCourseId = learning?.progressByCourseId || {}
 
-            return enrolledIds
+            const resolved = enrolledIds
               .map((id) => {
                 const course = coursesById.get(String(id))
                 if (!course) return null
@@ -68,10 +68,12 @@ export default function MyLearningsPage() {
                 return { ...course, progress }
               })
               .filter(Boolean)
+            return resolved.length ? resolved : null
           })
         })
         .then((nextCourses) => {
-          if (active && loadId === latestLoad && nextCourses) setCourses(nextCourses)
+          if (active && loadId !== latestLoad) return
+          if (Array.isArray(nextCourses)) setCourses(nextCourses)
         })
         .catch((requestError) => {
           if (active && loadId === latestLoad) {
