@@ -3,7 +3,7 @@ import { firebaseAuth } from '../../lib/firebase.js'
 import { getScopedStorageKey } from '../../lib/userData.js'
 
 const API_BASE = '/api'
-const TOKEN_KEY = 'proazure-admin-token'
+const TOKEN_KEY = 'proazure-portal-admin-token'
 
 export function getAdminToken() {
   return sessionStorage.getItem(TOKEN_KEY)

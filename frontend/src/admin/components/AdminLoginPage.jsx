@@ -1,9 +1,14 @@
 import { useRef, useState } from 'react'
 import loginImage from '../assets/login.jpg'
 import Turnstile from '../../components/Turnstile.jsx'
-import { loginAdmin, setAdminToken, verifyAdminMfa } from '../lib/executiveTeam.js'
+import * as websiteAdminApi from '../lib/executiveTeam.js'
+import * as portalAdminApi from '../../portal-admin/lib/executiveTeam.js'
 
-export default function AdminLoginPage() {
+// Both admin areas share this form, but each signs in against its own session
+// storage and opens its own panel instead of falling through to the other one.
+export default function AdminLoginPage({ portal = false }) {
+  const adminApi = portal ? portalAdminApi : websiteAdminApi
+  const panelPath = portal ? '/admin/portal' : '/admin/website'
   const captchaRef = useRef(null)
   const [turnstileToken, setTurnstileToken] = useState('')
   const [challengeToken, setChallengeToken] = useState('')
@@ -23,7 +28,7 @@ export default function AdminLoginPage() {
 
     setSubmitting(true)
     try {
-      const result = await loginAdmin(
+      const result = await adminApi.loginAdmin(
         String(data.get('email') || '').trim(),
         String(data.get('password') || ''),
         turnstileToken,
@@ -35,8 +40,8 @@ export default function AdminLoginPage() {
       }
 
       if (!result.token) throw new Error('Login could not be completed. Please try again.')
-      setAdminToken(result.token)
-      window.location.href = '/admin'
+      adminApi.setAdminToken(result.token)
+      window.location.href = panelPath
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
     } finally {
@@ -52,13 +57,13 @@ export default function AdminLoginPage() {
     setSubmitting(true)
 
     try {
-      const result = await verifyAdminMfa(
+      const result = await adminApi.verifyAdminMfa(
         challengeToken,
         String(data.get('code') || '').trim(),
       )
       if (!result.token) throw new Error('Verification could not be completed. Please try again.')
-      setAdminToken(result.token)
-      window.location.href = '/admin'
+      adminApi.setAdminToken(result.token)
+      window.location.href = panelPath
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
     } finally {
@@ -109,7 +114,13 @@ export default function AdminLoginPage() {
         <div className="auth-panel">
           <div className="auth-card auth-card--register">
             <div className="auth-card__header">
-              <h1>{challengeToken ? 'Verify Sign-In' : 'Admin Login'}</h1>
+              <h1>
+                {challengeToken
+                  ? 'Verify Sign-In'
+                  : portal
+                    ? 'Portal Admin Login'
+                    : 'Website Admin Login'}
+              </h1>
               <p>
                 {challengeToken
                   ? 'Enter the code from your authenticator app or a recovery code.'
