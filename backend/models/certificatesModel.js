@@ -2,13 +2,36 @@ import { database } from '../mongo.js'
 
 export const certificatesModel = database.collection('certificates')
 
+function sameKey(first, second) {
+  return JSON.stringify(first) === JSON.stringify(second)
+}
+
+// Reuse an equivalent index when it already exists under another name, which
+// MongoDB reports as an index conflict rather than a no-op.
+async function ensureIndex(keys, options) {
+  try {
+    await certificatesModel.createIndex(keys, options)
+  } catch (error) {
+    if (error?.code !== 85 && error?.code !== 86) throw error
+
+    const existing = (await certificatesModel.indexes()).find((index) =>
+      sameKey(index.key, keys),
+    )
+    if (!existing) throw error
+    if (options.unique && !existing.unique) {
+      await certificatesModel.dropIndex(existing.name)
+      await certificatesModel.createIndex(keys, options)
+    }
+  }
+}
+
 export async function ensureCertificateIndexes() {
   await Promise.all([
-    certificatesModel.createIndex(
+    ensureIndex(
       { accountId: 1, courseId: 1 },
       { name: 'certificate_account_course', unique: true },
     ),
-    certificatesModel.createIndex(
+    ensureIndex(
       { certificateNumber: 1 },
       { name: 'certificate_number', unique: true },
     ),
