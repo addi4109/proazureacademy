@@ -14187,3 +14187,12 @@ textarea:focus {
 .institution-dashboard .profile-page__heading p {
   color: #ffffff;
 }
+
+/* Institute portal: render Help/Profile content directly on the page */
+.institution-dashboard .student-page-card.profile-page,
+.institution-dashboard .student-page-card.help-page {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
