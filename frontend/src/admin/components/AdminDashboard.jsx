@@ -313,7 +313,7 @@ const ADMIN_TAB_KEY = 'proazure-admin-active-tab'
 
 function getInitialTab() {
   const urlTab = getTabFromUrl(navItems.map((item) => item.id))
-  return urlTab || 'executive-team'
+  return urlTab || 'dashboard'
 }
 
 function isSelectedFile(value) {
@@ -940,7 +940,10 @@ export default function AdminDashboard() {
     )
   }
 
-  const current = navItems.find((item) => item.id === activeTab)
+  const current = navItems.find((item) => item.id === activeTab) || {
+    title: 'Dashboard',
+    subtitle: 'Overview of website content and activity.',
+  }
   const normalizedUserSearch = userSearch.trim().toLowerCase()
   const filteredUsers = users.filter((user) => {
     const userState = user.active === false ? 'deactivated' : user.status || 'active'
@@ -2773,7 +2776,7 @@ export default function AdminDashboard() {
                   }
                 }
                 setActiveTab(id)
-                setTabInUrl(id, 'overview')
+                setTabInUrl(id, 'dashboard')
                 window.localStorage.setItem(ADMIN_TAB_KEY, id)
                 setSidebarOpen(false)
                 setError('')
@@ -2820,7 +2823,7 @@ export default function AdminDashboard() {
 
         <main className="admin-content">
           {dashboardLoading && <DashboardPageLoader />}
-          {activeTab === 'overview' && (
+          {activeTab === 'dashboard' && (
             <section className="admin-panel">
               <div className="admin-overview">
                 <div className="admin-overview__hero">
