@@ -176,6 +176,7 @@ export default function CertificatePage({ courseId }) {
                 src={headOfAcademySignature}
                 alt="Head of Academy signature"
               />
+              <span className="app-certificate__signature-name">Ms. Mohini Arkas</span>
               <strong>Head of Academy</strong>
             </div>
 
@@ -185,6 +186,7 @@ export default function CertificatePage({ courseId }) {
                 src={ceoSignature}
                 alt="CEO signature"
               />
+              <span className="app-certificate__signature-name">Mr. Bapu Arkas</span>
               <strong>CEO</strong>
             </div>
           </div>
