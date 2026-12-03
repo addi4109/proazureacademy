@@ -108,6 +108,16 @@ function buildResetEmail({ resetUrl, name }) {
   return { html, text }
 }
 
+export async function sendEmail({ to, subject, text, html }) {
+  await getTransporter().sendMail({
+    from: `"ProAzure Academy" <${config.smtpEmail}>`,
+    to,
+    subject,
+    text,
+    html,
+  })
+}
+
 export async function sendPasswordResetEmail({ to, resetUrl, name }) {
   const { html, text } = buildResetEmail({ resetUrl, name })
 

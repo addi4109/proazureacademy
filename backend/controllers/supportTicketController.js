@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { database } from '../mongo.js'
 import { config } from '../config.js'
+import { isMailConfigured, sendEmail } from '../services/mailService.js'
 
 const tickets = database.collection('supportTickets')
 const counters = database.collection('supportTicketCounters')
@@ -33,28 +34,6 @@ async function nextTicketId() {
   )
   const seq = Number(result?.seq ?? result?.value?.seq ?? 1)
   return `PA-${String(seq).padStart(4, '0')}`
-}
-
-async function sendEmailJs(params) {
-  const serviceId = config.emailJsServiceId
-  const templateId = config.emailJsTemplateId
-  const publicKey = config.emailJsPublicKey
-  if (!serviceId || !templateId || !publicKey) return
-
-  try {
-    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        service_id: serviceId,
-        template_id: templateId,
-        user_id: publicKey,
-        template_params: params,
-      }),
-    })
-  } catch {
-    // Email failures must not affect ticket persistence.
-  }
 }
 
 export const createSupportTicket = asyncHandler(async (req, res) => {
@@ -103,28 +82,33 @@ export const createSupportTicket = asyncHandler(async (req, res) => {
 
   await tickets.insertOne(ticket)
 
-  void sendEmailJs({
-    ticket_id: ticketId,
-    to_email: userEmail,
-    user_name: userName,
-    portal_type: portalType,
-    subject,
-    description,
-    status: 'Open',
-    submitted_at: now.toLocaleString(),
-  })
+  const adminEmail = config.registrationNotificationRecipients?.[0] || config.smtpEmail || 'proazureacademy@gmail.com'
 
-  void sendEmailJs({
-    ticket_id: ticketId,
-    to_email: config.registrationNotificationRecipients?.[0] || 'proazureacademy@gmail.com',
-    user_name: userName,
-    user_email: userEmail,
-    portal_type: portalType,
-    subject,
-    description,
-    status: 'Open',
-    submitted_at: now.toLocaleString(),
-  })
+  if (isMailConfigured()) {
+    void (async () => {
+      try {
+        await sendEmail({
+          to: userEmail,
+          subject: `Support ticket received: ${ticketId}`,
+          text: `Hello ${userName},\n\nYour support ticket has been received.\n\nTicket ID: ${ticketId}\nSubject: ${subject}\nCategory: ${category}\nStatus: Open\nSubmitted: ${now.toLocaleString()}\n\nDescription:\n${description}\n\nWe will get back to you soon.\n\nProAzure Academy`,
+        })
+      } catch {
+        // Email failures must not affect ticket persistence.
+      }
+    })()
+
+    void (async () => {
+      try {
+        await sendEmail({
+          to: adminEmail,
+          subject: `New support ticket: ${ticketId}`,
+          text: `A new support ticket was submitted.\n\nTicket ID: ${ticketId}\nUser: ${userName} (${userEmail})\nPortal: ${portalType}\nCategory: ${category}\nSubject: ${subject}\nStatus: Open\nSubmitted: ${now.toLocaleString()}\n\nDescription:\n${description}`,
+        })
+      } catch {
+        // Email failures must not affect ticket persistence.
+      }
+    })()
+  }
 
   res.status(201).json({ ticket })
 })
