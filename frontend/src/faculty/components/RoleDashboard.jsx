@@ -1599,6 +1599,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                             <button
                               className="student-program-card__button"
                               type="button"
+                              disabled={!enrolled && enrollingCourseId === course.id}
                               onClick={() =>
                                 !enrolled
                                   ? handleOpenCourse(course)
@@ -1607,11 +1608,15 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                                     : handleTabClick('my-learnings')
                               }
                             >
-                              {!enrolled
-                                ? 'Enroll Now'
-                                : completed
-                                  ? 'Completed'
-                                  : 'Go to My Learning'}
+                              {!enrolled && enrollingCourseId === course.id ? (
+                                <span className="auth-submit__spinner" aria-hidden="true" />
+                              ) : !enrolled ? (
+                                'Enroll Now'
+                              ) : completed ? (
+                                'Completed'
+                              ) : (
+                                'Go to My Learning'
+                              )}
                             </button>
                           </div>
                         </article>

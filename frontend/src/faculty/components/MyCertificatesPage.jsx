@@ -37,6 +37,7 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
   const [authRequired, setAuthRequired] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [visibleLimit, setVisibleLimit] = useState(6)
+  const [openingCertificate, setOpeningCertificate] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -146,8 +147,17 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
               <a
                 className="my-certificates-page__link"
                 href={`/certificate/${encodeURIComponent(certificate.courseId)}`}
+                onClick={(event) => {
+                  event.preventDefault()
+                  setOpeningCertificate(certificate.courseId)
+                  window.location.assign(`/certificate/${encodeURIComponent(certificate.courseId)}`)
+                }}
               >
-                View Certificate
+                {openingCertificate === certificate.courseId ? (
+                  <span className="auth-submit__spinner" aria-hidden="true" />
+                ) : (
+                  'View Certificate'
+                )}
               </a>
             </article>
           ))}
