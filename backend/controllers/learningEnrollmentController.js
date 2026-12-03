@@ -167,10 +167,14 @@ export async function getLearningProgress(req, res) {
 
   const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
   if (chapterCount > 0 && completedChapters.length >= chapterCount) {
-    await issueCertificate(
-      { firebaseUser: req.firebaseUser, params: { courseId } },
-      { status() { return this }, json() { return this } },
-    ).catch(() => null)
+    try {
+      await issueCertificate(
+        { firebaseUser: req.firebaseUser, params: { courseId } },
+        { status() { return this }, json() { return this } },
+      )
+    } catch (error) {
+      console.error('Certificate issue failed while loading progress', error?.message || error)
+    }
   }
 
   return res.json(buildProgress(enrollment, chapterCount))
@@ -193,10 +197,22 @@ export async function saveLearningProgress(req, res) {
   await saveEnrollmentFields(accountId, courseId, { completedChapters })
 
   if (chapterCount > 0 && completedChapters.length >= chapterCount) {
-    await issueCertificate(
-      { firebaseUser: req.firebaseUser, params: { courseId } },
-      { status() { return this }, json() { return this } },
-    ).catch(() => null)
+    try {
+      await issueCertificate(
+        { firebaseUser: req.firebaseUser, params: { courseId } },
+        { status() { return this }, json() { return this } },
+      )
+    } catch (error) {
+      console.error('Certificate issue failed after progress save', error?.message || error)
+      try {
+        await issueCertificate(
+          { firebaseUser: req.firebaseUser, params: { courseId } },
+          { status() { return this }, json() { return this } },
+        )
+      } catch (retryError) {
+        console.error('Certificate issue retry failed', retryError?.message || retryError)
+      }
+    }
   }
 
   const enrollment = await findEnrollment(accountId, courseId)

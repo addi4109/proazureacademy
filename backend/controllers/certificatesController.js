@@ -120,9 +120,14 @@ export async function listMyCertificates(req, res) {
   const accountId = accountIdFor(req)
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
 
+  const { uid, email } = identity(req)
+  const possibleAccountIds = [accountId]
+  if (uid) possibleAccountIds.push(`uid:${uid}`)
+  if (email) possibleAccountIds.push(`email:${email}`)
+
   const rows = await certificates
     .find(
-      { accountId },
+      { accountId: { $in: possibleAccountIds } },
       {
         projection: {
           courseId: 1,
@@ -130,14 +135,25 @@ export async function listMyCertificates(req, res) {
           learnerName: 1,
           certificateNumber: 1,
           issuedAt: 1,
+          accountId: 1,
         },
       },
     )
     .sort({ issuedAt: -1 })
     .toArray()
-  const learnerName = rows.length ? await fullNameFor(accountId) : ''
 
-  return res.json({ certificates: rows.map((row) => publicCertificate(row, learnerName)) })
+  // Keep only one certificate per course if duplicates exist across account id variants.
+  const seenCourses = new Set()
+  const uniqueRows = rows.filter((row) => {
+    const key = String(row.courseId)
+    if (seenCourses.has(key)) return false
+    seenCourses.add(key)
+    return true
+  })
+  const rowsToUse = uniqueRows.length ? uniqueRows : rows
+  const learnerName = rowsToUse.length ? await fullNameFor(rowsToUse[0].accountId || accountId) : ''
+
+  return res.json({ certificates: rowsToUse.map((row) => publicCertificate(row, learnerName)) })
 }
 
 // GET /api/v1/certificates/:courseId
