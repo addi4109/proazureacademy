@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   reload,
   sendEmailVerification,
+  updateEmail,
   updateProfile,
 } from 'firebase/auth'
 import loginImage from '../assets/login.jpg'
@@ -66,6 +67,10 @@ export default function RegisterPage() {
   const [registering, setRegistering] = useState(false)
   const [formError, setFormError] = useState('')
   const [verificationEmail, setVerificationEmail] = useState('')
+  const [verificationModalOpen, setVerificationModalOpen] = useState(true)
+  const [correctingEmail, setCorrectingEmail] = useState(false)
+  const [correctedEmail, setCorrectedEmail] = useState('')
+  const [correcting, setCorrecting] = useState(false)
   const approvalRetryRef = useRef(null)
   const [modalMessage, setModalMessage] = useState('')
   const [checking, setChecking] = useState(false)
@@ -226,6 +231,9 @@ export default function RegisterPage() {
         )
       }
       setVerificationEmail(email)
+      setVerificationModalOpen(true)
+      setCorrectingEmail(false)
+      setCorrectedEmail(email)
     } catch (error) {
       setFormError(getAuthErrorMessage(error))
     } finally {
@@ -273,6 +281,36 @@ export default function RegisterPage() {
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
+    }
+  }
+
+  async function handleCorrectEmail() {
+    const user = firebaseAuth.currentUser
+    if (!user) {
+      setModalMessage('No active account found. Please register again.')
+      return
+    }
+
+    const newEmail = correctedEmail.trim()
+    if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      setModalMessage('Please enter a valid email address.')
+      return
+    }
+
+    setCorrecting(true)
+    setModalMessage('')
+    try {
+      await updateEmail(user, newEmail)
+      await user.reload().catch(() => undefined)
+      await sendEmailVerification(user)
+      setVerificationEmail(newEmail)
+      setCorrectedEmail(newEmail)
+      setCorrectingEmail(false)
+      setModalMessage(`A new verification link has been sent to ${newEmail}.`)
+    } catch (error) {
+      setModalMessage(error?.message || 'Could not update the email address.')
+    } finally {
+      setCorrecting(false)
     }
   }
 
@@ -453,9 +491,27 @@ export default function RegisterPage() {
         </div>
       </section>
 
-      {verificationEmail && (
+      {verificationEmail && verificationModalOpen && (
         <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="verify-email-title">
-          <div className="auth-modal__card">
+          <div className="auth-modal__card" style={{ position: 'relative' }}>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setVerificationModalOpen(false)}
+              style={{
+                position: 'absolute',
+                top: '0.75rem',
+                right: '0.75rem',
+                background: 'transparent',
+                border: 'none',
+                fontSize: '1.25rem',
+                lineHeight: 1,
+                cursor: 'pointer',
+                color: '#64748b',
+              }}
+            >
+              ×
+            </button>
             <div className="auth-modal__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -471,6 +527,63 @@ export default function RegisterPage() {
               This popup stays open until you verify your email. Your account will be activated
               automatically once verified.
             </p>
+            {correctingEmail ? (
+              <div style={{ marginTop: '0.75rem' }}>
+                <input
+                  type="email"
+                  value={correctedEmail}
+                  onChange={(event) => setCorrectedEmail(event.target.value)}
+                  placeholder="Correct email address"
+                  style={{
+                    width: '100%',
+                    padding: '0.6rem 0.75rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    marginBottom: '0.5rem',
+                    boxSizing: 'border-box',
+                  }}
+                />
+                <div className="auth-modal__actions">
+                  <button
+                    className="contact-submit auth-submit"
+                    type="button"
+                    onClick={handleCorrectEmail}
+                    disabled={correcting}
+                  >
+                    {correcting ? 'Updating...' : 'Update & resend'}
+                  </button>
+                  <button
+                    className="auth-modal__secondary"
+                    type="button"
+                    onClick={() => setCorrectingEmail(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="auth-modal__hint">
+                Wrong email?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCorrectedEmail(verificationEmail)
+                    setCorrectingEmail(true)
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563eb',
+                    cursor: 'pointer',
+                    padding: 0,
+                    font: 'inherit',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Correct it
+                </button>
+              </p>
+            )}
             {modalMessage && (
               <p className="auth-modal__message" role="status">
                 {modalMessage}
