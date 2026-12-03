@@ -5005,8 +5005,10 @@ body:has(.auth-page) {
 .turnstile-loading {
   position: absolute;
   inset: 0;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  flex-direction: column;
   gap: 0.5rem;
   color: var(--text-secondary);
   font-size: 0.78rem;
@@ -5015,9 +5017,9 @@ body:has(.auth-page) {
 
 .turnstile-loading__spinner {
   display: inline-block;
-  width: 0.85rem;
-  height: 0.85rem;
-  border: 2px solid rgba(var(--blue-rgb), 0.25);
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 3px solid rgba(var(--blue-rgb), 0.25);
   border-top-color: var(--blue);
   border-radius: 50%;
   animation: auth-submit-spin 0.7s linear infinite;
