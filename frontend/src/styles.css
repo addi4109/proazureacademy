@@ -5168,7 +5168,7 @@ body:has(.auth-page) {
 }
 
 .program-table-section {
-  padding: 0 100px 5rem;
+  padding: 2rem 100px 6rem;
   background: var(--white);
 }
 
@@ -5179,7 +5179,7 @@ body:has(.auth-page) {
 
 .program-table {
   max-width: 1180px;
-  margin: 1.5rem auto 0;
+  margin: 2rem auto 2.5rem;
   overflow: hidden;
   background: var(--white);
   border: 1px solid rgba(var(--navy-rgb), 0.08);
