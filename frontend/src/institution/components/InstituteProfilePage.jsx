@@ -57,11 +57,14 @@ export default function InstituteProfilePage({
   }, [logoPreview])
 
   function updateField(field, value) {
+    if (!isEditing) return
     setMessage('')
     setDraft((current) => ({ ...current, [field]: value }))
   }
 
   function handleLogoChange(event) {
+    if (!isEditing) return
+
     const file = event.target.files?.[0]
     if (!file) return
 
@@ -80,13 +83,14 @@ export default function InstituteProfilePage({
 
     setLogo(file)
     setLogoPreview(URL.createObjectURL(file))
+    event.target.value = ''
   }
 
   async function handleSave() {
     const year = draft.establishedYear.trim()
     const currentYear = new Date().getFullYear()
 
-    if (!/^\d{4}$/.test(year) || Number(year) < 1800 || Number(year) > currentYear) {
+    if (!/^\\d{4}$/.test(year) || Number(year) < 1800 || Number(year) > currentYear) {
       setMessage(`Please enter a valid established year between 1800 and ${currentYear}.`)
       return
     }
@@ -116,19 +120,7 @@ export default function InstituteProfilePage({
     setIsEditing(true)
   }
 
-  const readOnlyFields = [
-    { label: 'Institute ID', value: instituteProfile?.instituteId },
-    { label: 'Contact Person', value: instituteProfile?.accountName },
-    { label: 'Email', value: instituteProfile?.accountEmail || user?.email },
-  ]
-
-  const details = [
-    ...readOnlyFields,
-    ...profileFieldDefs.map(({ name, label }) => ({
-      label,
-      value: instituteProfile?.[name],
-    })),
-  ].filter((field) => isEditing || field.value)
+  const displayedLogo = (isEditing ? logoPreview : instituteProfile?.logoUrl) || defaultProfileImage
 
   return (
     <section className="student-page-card profile-page">
@@ -140,86 +132,96 @@ export default function InstituteProfilePage({
         </p>
       ) : (
         <>
-          <div className="institute-profile-view__header">
-            <button
-              className="profile-edit-button"
-              type="button"
-              onClick={handleEditToggle}
-              disabled={saving || loading}
-            >
-              {isEditing ? (saving ? 'Saving...' : 'Save Changes') : 'Edit Profile'}
-            </button>
-            <img
-              className="institute-profile-view__logo"
-              src={(isEditing ? logoPreview : instituteProfile?.logoUrl) || defaultProfileImage}
-              alt="Institute logo"
-            />
-            <div>
-              <h2>{instituteProfile?.instituteName || 'Institute Profile'}</h2>
-              {instituteProfile?.instituteType && (
-                <p className="student-profile-card__role">{instituteProfile.instituteType}</p>
-              )}
-              <p className="student-profile-card__email">
-                {instituteProfile?.accountEmail || user?.email}
-              </p>
+          <div className="profile-page__header">
+            <div className="profile-page__heading">
+              <h2>Institute Profile</h2>
+              <p>Complete your institute profile so your academy record is ready and up to date.</p>
+            </div>
+            <div className="profile-page__header-actions">
+              <button className="profile-edit-button" type="button" onClick={handleEditToggle} disabled={saving || loading}>
+                {isEditing ? (saving ? 'Saving...' : 'Save Changes') : 'Edit Profile'}
+              </button>
+              {message && <p className="profile-save-message">{message}</p>}
             </div>
           </div>
-          {message && (
-            <p className="profile-save-message" role={message.includes('successfully') ? 'status' : 'alert'}>
-              {message}
-            </p>
-          )}
 
-          {isEditing ? (
-            <div className="institute-profile-editor">
-              <div className="profile-editor__photo">
-                <div className="profile-editor__photo-frame">
-                  <img src={logoPreview || defaultProfileImage} alt="Institute logo preview" />
-                </div>
-                <p className="profile-editor__caption">Institute Logo</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleLogoChange}
-                  hidden
+          <div className="profile-editor">
+            <div className="profile-editor__photo">
+              <div className="profile-editor__photo-frame">
+                <img
+                  src={displayedLogo}
+                  alt="Institute logo preview"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null
+                    event.currentTarget.src = defaultProfileImage
+                  }}
                 />
+                {isEditing && !logoPreview && (
+                  <button
+                    className="profile-editor__select"
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!isEditing}
+                  >
+                    <span aria-hidden="true">+</span>
+                    Select
+                  </button>
+                )}
+              </div>
+              <p className="profile-editor__caption">Institute Logo</p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleLogoChange}
+                disabled={!isEditing}
+                hidden
+              />
+              {logoPreview && (
                 <div className="profile-editor__photo-actions">
-                  <button type="button" onClick={() => fileInputRef.current?.click()}>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!isEditing}
+                  >
                     Change Logo
                   </button>
                 </div>
-                <p className="profile-editor__error">PNG, JPG or WEBP up to 8 MB.</p>
-              </div>
-
-              <div className="profile-editor__fields">
-                {profileFieldDefs.map(({ name, label, placeholder }) => (
-                  <label className="profile-field" key={name}>
-                    <span>{label}</span>
-                    <input
-                      type="text"
-                      value={draft[name] || ''}
-                      placeholder={placeholder}
-                      onChange={(event) => updateField(name, event.target.value)}
-                    />
-                  </label>
-                ))}
-              </div>
+              )}
+              <p className="profile-editor__error">PNG, JPG or WEBP up to 8 MB.</p>
             </div>
-          ) : details.length ? (
-            <dl className="institute-profile-view__details">
-              {details.map(({ label, value }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
+
+            <div className="profile-editor__fields">
+              <label className="profile-field">
+                <span>Institute Name</span>
+                <input type="text" value={instituteProfile?.instituteName || '—'} disabled />
+              </label>
+              <label className="profile-field">
+                <span>Institute ID</span>
+                <input type="text" value={instituteProfile?.instituteId || '—'} disabled />
+              </label>
+              <label className="profile-field">
+                <span>Contact Person</span>
+                <input type="text" value={instituteProfile?.accountName || '—'} disabled />
+              </label>
+              <label className="profile-field">
+                <span>Email Address</span>
+                <input type="email" value={instituteProfile?.accountEmail || user?.email || ''} disabled />
+              </label>
+              {profileFieldDefs.map(({ name, label, placeholder }) => (
+                <label className="profile-field" key={name}>
+                  <span>{label}</span>
+                  <input
+                    type="text"
+                    value={draft[name] || ''}
+                    placeholder={placeholder}
+                    onChange={(event) => updateField(name, event.target.value)}
+                    disabled={!isEditing}
+                  />
+                </label>
               ))}
-            </dl>
-          ) : (
-            <p className="institute-students__empty">
-              No profile details yet. Use Edit Profile to add them.
-            </p>
-          )}
+            </div>
+          </div>
         </>
       )}
     </section>
