@@ -17,6 +17,7 @@ import onlineSessionsRoutes from './onlineSessionsRoutes.js'
 import partnersRoutes from './partnersRoutes.js'
 import placementsRoutes from './placementsRoutes.js'
 import profileRoutes from './profileRoutes.js'
+import supportTicketRoutes from './supportTicketRoutes.js'
 import registrationApprovalRoutes from './registrationApprovalRoutes.js'
 import universitiesRoutes from './universitiesRoutes.js'
 import userRoutes from './userRoutes.js'
@@ -41,6 +42,7 @@ router.use('/institute-profile', instituteProfileRoutes)
 router.use('/institutes', instituteRoutes)
 router.use('/news', newsRoutes)
 router.use('/profiles', profileRoutes)
+router.use('/support-tickets', supportTicketRoutes)
 router.use('/approvals', registrationApprovalRoutes)
 router.use('/users', userRoutes)
 router.use('/v1/learning', v1LearningRoutes)

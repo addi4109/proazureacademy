@@ -80,6 +80,18 @@ export function fetchRegistrations() {
   return request('/approvals')
 }
 
+export function fetchSupportTickets() {
+  return request('/support-tickets').then((data) => data.tickets || [])
+}
+
+export function updateSupportTicketStatus(id, status) {
+  return request(`/support-tickets/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  }).then((data) => data.ticket || null)
+}
+
 export function approveRegistration(id) {
   return request(`/approvals/${encodeURIComponent(id)}/approve`, { method: 'POST' })
 }

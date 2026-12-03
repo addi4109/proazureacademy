@@ -720,7 +720,7 @@ export default function UserDashboard() {
           ) : activeTab === 'my-certificate' ? (
             <MyCertificatesPage onCertificatesChange={handleCertificatesChange} />
           ) : activeTab === 'help' ? (
-            <HelpPage user={user} profile={profile} />
+            <HelpPage user={user} profile={profile} portalType="Student" />
           ) : activeTab === 'training-programs' ? (
             <section className="student-page-card my-trainings-page">
               <div className="student-card__header">

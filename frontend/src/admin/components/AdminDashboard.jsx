@@ -47,6 +47,7 @@ import {
   fetchOnlineSessions,
   fetchPartners,
   fetchRegistrations,
+  fetchSupportTickets,
   fetchTeamMembers,
   fetchUniversities,
   isAdminAuthenticated,
@@ -63,6 +64,7 @@ import {
   updatePartner,
   updateTeamMember,
   updateUniversity,
+  updateSupportTicketStatus,
   uploadDocument,
   uploadInitiativeFramework,
 } from '../lib/executiveTeam.js'
@@ -119,6 +121,14 @@ function UniversityIcon() {
       <path d="m2 9 10-6 10 6-10 6z" />
       <path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
       <path d="M22 9v6" />
+    </svg>
+  )
+}
+
+function SupportIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
     </svg>
   )
 }
@@ -276,6 +286,7 @@ const courseRoles = ['Institutions and Educators', 'Faculty', 'Student']
 const approvalRoles = ['Institutions and Educators']
 
 const navItems = [
+  { id: 'support-tickets', label: 'Support Tickets', Icon: SupportIcon, title: 'Support Tickets', subtitle: 'Manage support tickets from all portals.' },
   { id: 'executive-team', label: 'Executive Team', Icon: TeamIcon, title: 'Executive Team', subtitle: 'Manage the team shown on the website.' },
   { id: 'awards-certificates', label: 'Awards & Certificates', Icon: AwardsIcon, title: 'Awards & Certificates', subtitle: 'Manage awards and certificates shown on the website.' },
   { id: 'news', label: 'News & Press Releases', Icon: NewsIcon, title: 'News & Press Releases', subtitle: 'Create and manage news posts shown on the website.' },
@@ -330,6 +341,9 @@ export default function AdminDashboard() {
   const [awards, setAwards] = useState([])
   const [awardsLoading, setAwardsLoading] = useState(true)
   const [awardsLoadError, setAwardsLoadError] = useState('')
+  const [supportTickets, setSupportTickets] = useState([])
+  const [supportTicketsLoading, setSupportTicketsLoading] = useState(false)
+  const [supportTicketsError, setSupportTicketsError] = useState('')
   const [awardPhoto, setAwardPhoto] = useState(null)
   const [awardPreview, setAwardPreview] = useState('')
   const [editingAward, setEditingAward] = useState(null)
@@ -520,6 +534,29 @@ export default function AdminDashboard() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (activeTab !== 'support-tickets' || !isAdminAuthenticated()) return undefined
+
+    let active = true
+    setSupportTicketsLoading(true)
+    setSupportTicketsError('')
+
+    fetchSupportTickets()
+      .then((data) => {
+        if (active) setSupportTickets(Array.isArray(data) ? data : [])
+      })
+      .catch((requestError) => {
+        if (active) setSupportTicketsError(requestError?.message || 'Could not load support tickets.')
+      })
+      .finally(() => {
+        if (active) setSupportTicketsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [activeTab])
 
   useEffect(() => {
     if (activeTab !== 'users' || !isAdminAuthenticated()) return undefined
@@ -2938,6 +2975,75 @@ export default function AdminDashboard() {
                   <p className="admin-empty">No users found.</p>
                 )}
               </div>
+            </section>
+          )}
+
+          {activeTab === 'support-tickets' && (
+            <section className="admin-section">
+              <div className="admin-section__header">
+                <h2>Support Tickets</h2>
+                <p>Manage support tickets submitted from all portals.</p>
+              </div>
+              {supportTicketsLoading ? (
+                <LoadingSpinner label="Loading support tickets..." compact />
+              ) : supportTicketsError ? (
+                <p className="contact-form__error" role="alert">{supportTicketsError}</p>
+              ) : supportTickets.length === 0 ? (
+                <p className="admin-empty">No support tickets yet.</p>
+              ) : (
+                <div className="admin-data-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Ticket ID</th>
+                        <th>User</th>
+                        <th>Portal</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {supportTickets.map((ticket) => (
+                        <tr key={ticket._id || ticket.ticketId}>
+                          <td>{ticket.ticketId}</td>
+                          <td>{ticket.userName} ({ticket.email})</td>
+                          <td>{ticket.portalType}</td>
+                          <td>{ticket.subject}</td>
+                          <td>
+                            <select
+                              value={ticket.status}
+                              onChange={async (event) => {
+                                try {
+                                  const updated = await updateSupportTicketStatus(
+                                    ticket._id || ticket.id,
+                                    event.target.value,
+                                  )
+                                  setSupportTickets((current) =>
+                                    current.map((item) =>
+                                      (item._id || item.id) === (ticket._id || ticket.id)
+                                        ? { ...item, ...updated }
+                                        : item,
+                                    ),
+                                  )
+                                } catch (updateError) {
+                                  window.alert(updateError?.message || 'Could not update ticket status.')
+                                }
+                              }}
+                            >
+                              <option value="Open">Open</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Resolved">Resolved</option>
+                              <option value="Closed">Closed</option>
+                            </select>
+                          </td>
+                          <td>{ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : ''}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 

@@ -1416,7 +1416,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                 )}
               </section>
             ) : activeTab === 'help' ? (
-              <HelpPage user={user} profile={profile} />
+              <HelpPage user={user} profile={profile} portalType="Institute" />
             ) : (
               <section className="student-page-card">
                 <h2>{current.label}</h2>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { firebaseAuth } from '../lib/firebase.js'
 
 const initialForm = {
   name: '',
@@ -8,40 +9,111 @@ const initialForm = {
   description: '',
 }
 
-export default function HelpPage({ user, profile }) {
-  const ticketNumber = useRef(1)
+const API_BASE = '/api'
+
+async function getAuthToken() {
+  const user = firebaseAuth.currentUser
+  if (!user) throw new Error('Please log in again.')
+  try {
+    return await user.getIdToken()
+  } catch (error) {
+    if (error?.code === 'auth/id-token-expired' || error?.code === 'auth/user-token-expired') {
+      return user.getIdToken(true)
+    }
+    throw error
+  }
+}
+
+export default function HelpPage({ user, profile, portalType = 'Student' }) {
   const [form, setForm] = useState(initialForm)
   const [tickets, setTickets] = useState([])
-  const [submitted, setSubmitted] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
   useEffect(() => {
     setForm((current) => ({
       ...current,
-      name: current.name || profile.name || user?.displayName || '',
-      email: current.email || profile.email || user?.email || '',
+      name: current.name || profile?.name || user?.displayName || '',
+      email: current.email || profile?.email || user?.email || '',
     }))
   }, [profile, user])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadTickets() {
+      if (!firebaseAuth.currentUser) {
+        if (active) setLoading(false)
+        return
+      }
+
+      try {
+        const token = await getAuthToken()
+        const response = await fetch(`${API_BASE}/support-tickets/mine`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.error || 'Could not load support tickets.')
+        if (active) setTickets(Array.isArray(data.tickets) ? data.tickets : [])
+      } catch (loadError) {
+        if (active) setError(loadError?.message || 'Could not load support tickets.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadTickets()
+    return () => {
+      active = false
+    }
+  }, [user])
 
   function handleChange(event) {
     const { name, value } = event.target
     setForm((current) => ({ ...current, [name]: value }))
-    setSubmitted(false)
+    setError('')
+    setSuccess('')
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setTickets((current) => [
-      {
-        id: `PA-${String(ticketNumber.current).padStart(4, '0')}`,
-        ...form,
-        status: 'Open',
-        createdAt: new Date().toLocaleString(),
-      },
-      ...current,
-    ])
-    ticketNumber.current += 1
-    setForm((current) => ({ ...initialForm, name: current.name, email: current.email }))
-    setSubmitted(true)
+    setSubmitting(true)
+    setError('')
+    setSuccess('')
+
+    try {
+      const token = await getAuthToken()
+      const response = await fetch(`${API_BASE}/support-tickets`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          portalType,
+          category: form.category,
+          subject: form.subject,
+          description: form.description,
+        }),
+      })
+
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not submit ticket.')
+
+      if (data.ticket) {
+        setTickets((current) => [data.ticket, ...current])
+      }
+      setForm((current) => ({ ...initialForm, name: current.name, email: current.email }))
+      setSuccess(`Ticket ${data.ticket?.ticketId || ''} submitted successfully. A confirmation email will be sent shortly.`)
+    } catch (submitError) {
+      setError(submitError?.message || 'Could not submit ticket.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -65,7 +137,7 @@ export default function HelpPage({ user, profile }) {
                 name="name"
                 type="text"
                 value={form.name}
-                readOnly
+                onChange={handleChange}
                 required
               />
             </div>
@@ -76,7 +148,7 @@ export default function HelpPage({ user, profile }) {
                 name="email"
                 type="email"
                 value={form.email}
-                readOnly
+                onChange={handleChange}
                 required
               />
             </div>
@@ -119,29 +191,36 @@ export default function HelpPage({ user, profile }) {
               />
             </div>
           </div>
-          {submitted && (
-            <p className="help-ticket-success" role="status">
-              Ticket added for this session. Backend submission is not connected yet.
+          {error && (
+            <p className="contact-form__error" role="alert">
+              {error}
             </p>
           )}
-          <button className="student-program-card__button help-ticket-form__submit" type="submit">
-            Submit Ticket
+          {success && (
+            <p className="help-ticket-success" role="status">
+              {success}
+            </p>
+          )}
+          <button className="student-program-card__button help-ticket-form__submit" type="submit" disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Submit Ticket'}
           </button>
         </form>
 
         <aside className="help-ticket-list">
           <h3>User Support Tickets</h3>
-          {tickets.length ? (
+          {loading ? (
+            <p className="help-ticket-list__empty">Loading tickets...</p>
+          ) : tickets.length ? (
             tickets.map((ticket) => (
-              <article className="help-ticket" key={ticket.id}>
+              <article className="help-ticket" key={ticket._id || ticket.ticketId}>
                 <div className="help-ticket__top">
-                  <span className="help-ticket__id">{ticket.id}</span>
+                  <span className="help-ticket__id">{ticket.ticketId}</span>
                   <span className="help-ticket__status">{ticket.status}</span>
                 </div>
                 <h4>{ticket.subject}</h4>
                 <p>{ticket.description}</p>
                 <p className="help-ticket__meta">
-                  {ticket.category} · {ticket.createdAt}
+                  {ticket.category} · {ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : ''}
                 </p>
               </article>
             ))
