@@ -5961,6 +5961,13 @@ body:has(.auth-page) {
   color: var(--white);
 }
 
+.admin-topbar__logout:disabled {
+  background: var(--navy);
+  color: var(--white);
+  cursor: wait;
+  opacity: 1;
+}
+
 .admin-content {
   position: relative;
   padding: 2rem;
