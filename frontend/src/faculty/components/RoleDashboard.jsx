@@ -1549,6 +1549,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   <div className="student-latest-programs__grid">
                     {assignedCourses.map((course) => {
                       const enrolled = enrolledCourseIds.includes(course.id)
+                      const completion = enrolled
+                        ? getCompletionPercentage(
+                            course,
+                            progressByCourseId[course.id] ?? progressByCourseId[String(course.id)],
+                          )
+                        : 0
+                      const completed = enrolled && completion >= 100
 
                       return (
                         <article className="student-program-card" key={course.id}>
@@ -1571,12 +1578,18 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                               className="student-program-card__button"
                               type="button"
                               onClick={() =>
-                                enrolled
-                                  ? handleTabClick('my-learnings')
-                                  : handleOpenCourse(course)
+                                !enrolled
+                                  ? handleOpenCourse(course)
+                                  : completed
+                                    ? window.location.assign(`/courses/${encodeURIComponent(course.id)}?readOnly=1`)
+                                    : handleTabClick('my-learnings')
                               }
                             >
-                              {enrolled ? 'Go to My Learning' : 'Enroll Now'}
+                              {!enrolled
+                                ? 'Enroll Now'
+                                : completed
+                                  ? 'Completed'
+                                  : 'Go to My Learning'}
                             </button>
                           </div>
                         </article>

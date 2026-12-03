@@ -94,7 +94,7 @@ function getTableRows(block) {
   return []
 }
 
-function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onNext, hasNext }) {
+function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onNext, hasNext, readOnly = false }) {
   const questions = getQuizQuestions({ quiz })
 
   const [answers, setAnswers] = useState(() => loadQuizProgress(courseId, chapterIndex, user).answers || {})
@@ -214,7 +214,7 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
             className="course-page__quiz-retake"
             type="button"
             onClick={handleRetake}
-            disabled={submitting}
+            disabled={submitting || readOnly}
           >
             Retake quiz
           </button>
@@ -267,6 +267,7 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
                   name={`quiz-${courseId}-${chapterIndex}-${currentIndex}`}
                   checked={answers[currentIndex] === optionIndex}
                   onChange={() => selectOption(optionIndex)}
+                  disabled={readOnly}
                 />
                 <span>{renderFormattedText(option)}</span>
               </label>
@@ -293,8 +294,8 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
           >
             Next
           </button>
-          <button className="course-page__quiz-submit" type="submit" disabled={submitting}>
-            {submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
+          <button className="course-page__quiz-submit" type="submit" disabled={submitting || readOnly}>
+            {readOnly ? 'Read only' : submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
           </button>
         </div>
       </form>
@@ -414,6 +415,7 @@ export default function CoursePage({ courseId }) {
   const [savingProgress, setSavingProgress] = useState(false)
   const [progressError, setProgressError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const readOnly = new URLSearchParams(window.location.search).get('readOnly') === '1'
   const contentRef = useRef(null)
 
   function getChapters() {
@@ -879,7 +881,7 @@ export default function CoursePage({ courseId }) {
                     <button
                       className="course-page__complete-button"
                       type="button"
-                      disabled={isCurrentComplete || savingProgress}
+                      disabled={isCurrentComplete || savingProgress || readOnly}
                       onClick={markCurrentComplete}
                     >
                       {isCurrentComplete ? 'Completed' : savingProgress ? 'Saving...' : 'Mark as Completed'}
@@ -923,6 +925,7 @@ export default function CoursePage({ courseId }) {
                       onResult={handleQuizResult}
                       onNext={goToNextAfterQuiz}
                       hasNext={hasNextAfterQuiz()}
+                      readOnly={readOnly}
                     />
                   ) : (
                     <EmptyState
