@@ -258,6 +258,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const [instituteDocuments, setInstituteDocuments] = useState([])
   const [instituteDocumentsLoading, setInstituteDocumentsLoading] = useState(false)
   const [instituteDocumentsError, setInstituteDocumentsError] = useState('')
+  const [openingDocumentId, setOpeningDocumentId] = useState(null)
   const handleCertificatesChange = useCallback((count) => setCertificateCount(count), [])
 
   function refreshServerState(currentUser) {
@@ -750,10 +751,14 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
 
   async function handleDocumentAction(event, record, view) {
     event.preventDefault()
+    const recordId = String(record?.id || record?._id || '')
+    setOpeningDocumentId(recordId)
     try {
       await openDocumentFile(record, { view, user })
     } catch (actionError) {
       window.alert(actionError?.message || 'Document could not be opened.')
+    } finally {
+      setOpeningDocumentId(null)
     }
   }
 
@@ -1280,8 +1285,11 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                                   target="_blank"
                                   rel="noreferrer"
                                   onClick={(event) => handleDocumentAction(event, document, true)}
+                                  aria-disabled={openingDocumentId === String(document.id || document._id)}
                                 >
-                                  View
+                                  {openingDocumentId === String(document.id || document._id)
+                                    ? 'Loading...'
+                                    : 'View'}
                                 </a>
                                 <a
                                   className="documents-table__button documents-table__button--download"
