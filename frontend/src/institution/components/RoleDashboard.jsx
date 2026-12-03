@@ -18,6 +18,7 @@ import {
   approveInstituteStudent,
   deleteInstituteFaculty,
   deleteInstituteStudent,
+  downloadInstituteCourseReport,
   fetchAssignedCourses,
   fetchInstituteFaculty,
   fetchInstituteStudents,
@@ -245,6 +246,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const [instituteStudents, setInstituteStudents] = useState([])
   const [instituteStudentsLoading, setInstituteStudentsLoading] = useState(false)
   const [instituteStudentsError, setInstituteStudentsError] = useState('')
+  const [downloadingCourseId, setDownloadingCourseId] = useState('')
   const [studentActionId, setStudentActionId] = useState('')
   const [studentActionMessage, setStudentActionMessage] = useState('')
   const [instituteFaculty, setInstituteFaculty] = useState([])
@@ -497,7 +499,9 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       !isInstitutionDashboard ||
       (activeTab !== 'dashboard' &&
         activeTab !== 'student-management' &&
-        activeTab !== 'faculty')
+        activeTab !== 'faculty' &&
+        activeTab !== 'reports' &&
+        activeTab !== 'programs-and-trainings')
     ) {
       return undefined
     }
@@ -739,6 +743,18 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     }
   }
 
+  async function handleDownloadCourseReport(courseId) {
+    if (!user || !courseId) return
+    setDownloadingCourseId(String(courseId))
+    try {
+      await downloadInstituteCourseReport(courseId, user)
+    } catch (error) {
+      window.alert(error?.message || 'Could not generate the report.')
+    } finally {
+      setDownloadingCourseId('')
+    }
+  }
+
   async function handleSignOut() {
     try {
       await signOut(firebaseAuth)
@@ -794,6 +810,14 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   <h4>{course.title}</h4>
                   {course.description && <p>{course.description}</p>}
                   <p className="student-program-card__category">{course.domain}</p>
+                  <button
+                    className="student-program-card__button"
+                    type="button"
+                    disabled={downloadingCourseId === String(course.id)}
+                    onClick={() => handleDownloadCourseReport(course.id)}
+                  >
+                    {downloadingCourseId === String(course.id) ? 'Generating PDF...' : 'Download PDF Report'}
+                  </button>
                 </div>
               </article>
             ))}
@@ -1322,37 +1346,38 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
             ) : activeTab === 'reports' ? (
               <section className="student-page-card reports-page">
                 <div className="reports-page__header">
-                  <h2>Reports</h2>
+                  <h2>Reports & Attendance</h2>
                   <p className="student-page-card__description">
-                    Review and download reports generated for your institution.
+                    Download course enrollment reports for your institution.
                   </p>
                 </div>
-                <div className="reports-table">
-                  <table>
-                    <colgroup>
-                      <col className="reports-table__col-sr" />
-                      <col className="reports-table__col-title" />
-                      <col className="reports-table__col-type" />
-                      <col className="reports-table__col-date" />
-                      <col className="reports-table__col-action" />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th scope="col">Sr No</th>
-                        <th scope="col">Report Name</th>
-                        <th scope="col">Report Type</th>
-                        <th scope="col">Generated On</th>
-                        <th scope="col">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody />
-                  </table>
-                </div>
-                <div className="reports-empty">
-                  <span className="reports-empty__icon" aria-hidden="true">▤</span>
-                  <h3>No reports yet</h3>
-                  <p>Generated reports will appear here once they are available.</p>
-                </div>
+                {instituteCoursesLoading ? (
+                  <LoadingSpinner label="Loading assigned courses..." compact />
+                ) : instituteCoursesError ? (
+                  <p className="contact-form__error" role="alert">
+                    {instituteCoursesError}
+                  </p>
+                ) : !totalAssignedCourses ? (
+                  <div className="documents-empty">
+                    <span className="documents-empty__icon" aria-hidden="true">▤</span>
+                    <h3>No courses assigned yet</h3>
+                    <p>
+                      Courses assigned to students or faculty for your institute will appear here
+                      once an administrator assigns them.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="institution-assigned-courses">
+                    {renderAssignedCourseSection(
+                      'Courses Assigned to Students',
+                      instituteAssignedCourses.Student,
+                    )}
+                    {renderAssignedCourseSection(
+                      'Courses Assigned to Faculty',
+                      instituteAssignedCourses.Faculty,
+                    )}
+                  </div>
+                )}
               </section>
             ) : activeTab === 'programs-and-trainings' ? (
               <section className="student-page-card">

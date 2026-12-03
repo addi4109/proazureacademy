@@ -199,6 +199,29 @@ export async function fetchMyInstituteProfile(user = firebaseAuth.currentUser) {
   return data.profile || null
 }
 
+export async function downloadInstituteCourseReport(courseId, user = firebaseAuth.currentUser) {
+  const authToken = await getFirebaseAuthToken(user)
+  const response = await fetch(
+    `/api/institute-profile/course-report?courseId=${encodeURIComponent(courseId)}`,
+    { headers: { Authorization: `Bearer ${authToken}` } },
+  )
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data.error || `Request failed (${response.status})`)
+  }
+
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `course_${courseId}_enrollment_report.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
 export async function saveMyInstituteProfile(values = {}, user = firebaseAuth.currentUser) {
   const authToken = await getFirebaseAuthToken(user)
   const body = new FormData()
