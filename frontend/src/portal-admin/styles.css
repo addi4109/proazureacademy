@@ -11555,7 +11555,7 @@ textarea:focus {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 240px;
+  width: 255px;
   height: 160px;
 }
 
@@ -11685,7 +11685,7 @@ textarea:focus {
   }
 
   .ic-marquee__item {
-    width: 210px;
+    width: 225px;
     height: 145px;
   }
 }
