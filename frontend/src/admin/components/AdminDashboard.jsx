@@ -410,6 +410,7 @@ export default function AdminDashboard() {
   const [saving, setSaving] = useState(false)
   const [awardSaving, setAwardSaving] = useState(false)
   const [partnerSaving, setPartnerSaving] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [courseModalOpen, setCourseModalOpen] = useState(false)
   const [courses, setCourses] = useState([])
@@ -2457,6 +2458,8 @@ export default function AdminDashboard() {
   }
 
   async function handleLogout() {
+    if (loggingOut) return
+    setLoggingOut(true)
     try {
       await logoutAdmin()
     } catch {}
@@ -2654,8 +2657,8 @@ export default function AdminDashboard() {
           </div>
           <div className="admin-topbar__actions">
             <span className="admin-topbar__user">Administrator</span>
-            <button className="admin-topbar__logout" type="button" onClick={handleLogout}>
-              Logout
+            <button className="admin-topbar__logout" type="button" onClick={handleLogout} disabled={loggingOut}>
+              {loggingOut ? <span className="auth-submit__spinner" aria-hidden="true" /> : 'Logout'}
             </button>
           </div>
         </header>
