@@ -1,4 +1,4 @@
-import footerLogo from '../assets/Proazure Academy Logo.jpeg'
+import footerLogo from '../assets/Proazure Academy Logo.png'
 
 const adminPortalUrl = (import.meta.env.VITE_ADMIN_PORTAL_URL || '').replace(/\/+$/, '')
 

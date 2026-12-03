@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import proazureLogo from '../assets/Proazure Academy Logo.jpeg'
+import proazureLogo from '../assets/Proazure Academy Logo.png'
 import { servicePages } from '../lib/servicePages.js'
 
 const aboutLinks = [

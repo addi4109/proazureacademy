@@ -66,7 +66,7 @@ import {
 } from '../lib/executiveTeam.js'
 import { normalizeRole } from '../lib/dashboardRoutes.js'
 import { getTabFromUrl, setTabInUrl } from '../../lib/userData.js'
-import proazureLogo from '../assets/Proazure Academy Logo.jpeg'
+import proazureLogo from '../assets/Proazure Academy Logo.png'
 
 function OverviewIcon() {
   return (
