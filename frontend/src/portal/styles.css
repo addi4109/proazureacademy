@@ -12395,7 +12395,8 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  width: min(100%, 1400px, calc((100vh - 7rem) * 1.55));
+  width: min(100%, calc(100vw - 2.5rem), calc((100vh - 7rem) * 1.55));
+  max-width: 1400px;
   margin: 0 auto 0.75rem;
 }
 
@@ -12767,7 +12768,8 @@ textarea:focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(100%, 1400px, calc((100vh - 7rem) * 1.55));
+  width: min(100%, calc(100vw - 2.5rem), calc((100vh - 7rem) * 1.55));
+  max-width: 1400px;
   aspect-ratio: 1.55 / 1;
   margin: 0 auto;
   overflow: hidden;
