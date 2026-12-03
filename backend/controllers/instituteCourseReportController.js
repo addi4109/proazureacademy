@@ -183,7 +183,8 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
   const text = '#1f2937'
   const muted = '#64748b'
 
-  function footer() {
+  let pageNumber = 1
+  function footer(num = pageNumber) {
     const y = pageHeight - 28
     doc.save()
     doc.moveTo(margin, y - 6).lineTo(pageWidth - margin, y - 6).strokeColor(border).lineWidth(0.8).stroke()
@@ -191,7 +192,7 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
       width: contentWidth,
       align: 'center',
     })
-    doc.fontSize(8).text(`Page ${doc.page.number}`, margin, y + 11, { width: contentWidth, align: 'center' })
+    doc.fontSize(8).text(`Page ${num}`, margin, y + 11, { width: contentWidth, align: 'center' })
     doc.restore()
   }
 
@@ -318,12 +319,12 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
     align: 'center',
   })
 
-  footer()
-
   // Student details: only add a new page if content will not fit; avoid empty pages
   const needsNewPage = doc.y + 80 > pageHeight - 60
   if (needsNewPage) {
+    footer(pageNumber)
     doc.addPage()
+    pageNumber += 1
     drawHeaderBlock()
   } else {
     doc.moveDown(1.6)
@@ -359,8 +360,9 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
   const rowHeight = 26
   rows.forEach((row) => {
     if (rowY + rowHeight > pageHeight - 50) {
-      footer()
+      footer(pageNumber)
       doc.addPage()
+      pageNumber += 1
       drawHeaderBlock()
       doc.fillColor(text).font('Helvetica-Bold').fontSize(12).text(`Course: ${course.title || 'Course'} (continued)`, margin, doc.y)
       doc.moveDown(0.6)
@@ -399,6 +401,6 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
   }
 
   doc.y = rowY + 12
-  footer()
+  footer(pageNumber)
   doc.end()
 })
