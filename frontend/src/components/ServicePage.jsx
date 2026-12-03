@@ -204,18 +204,6 @@ export default function ServicePage({ service }) {
           </div>
         </section>
       ) : null}
-      {service.achievements ? (
-        <section className="ic-section achievements-section">
-          <div className="ic-section__inner">
-            <span className="ic-section__eyebrow">Recognition</span>
-            <h2>Student Achievements &amp; Recognitions</h2>
-            <div className="achievements-empty" role="status">
-              <strong>No achievements added yet</strong>
-              <p>Achievements and recognitions will appear here once they are published.</p>
-            </div>
-          </div>
-        </section>
-      ) : null}
     </main>
   )
 }

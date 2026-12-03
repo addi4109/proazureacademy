@@ -365,7 +365,6 @@ export const servicePages = [
         },
       ],
     },
-    achievements: true,
     journey: {
       heading: 'Innovation Process',
       steps: [
