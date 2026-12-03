@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import loginImage from '../assets/login.jpg'
+import loginImage from '../assets/login-scene.png'
 import BackButton from '../../components/BackButton.jsx'
 import Turnstile from '../../components/Turnstile.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
