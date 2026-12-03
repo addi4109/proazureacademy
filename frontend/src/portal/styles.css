@@ -12395,7 +12395,7 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  width: min(100%, 1280px, calc((100vh - 7rem) * 1.55));
+  width: min(100%, 1400px, calc((100vh - 7rem) * 1.55));
   margin: 0 auto 0.75rem;
 }
 
@@ -12767,7 +12767,7 @@ textarea:focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(100%, 1280px, calc((100vh - 7rem) * 1.55));
+  width: min(100%, 1400px, calc((100vh - 7rem) * 1.55));
   aspect-ratio: 1.55 / 1;
   margin: 0 auto;
   overflow: hidden;
@@ -13329,6 +13329,11 @@ textarea:focus {
   margin: 12mm;
 }
 
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
 @media print {
   body {
     background: var(--white);
@@ -13349,9 +13354,11 @@ textarea:focus {
 
   .app-certificate {
     width: 100%;
-    min-height: calc(100vh - 24mm);
+    max-width: 277mm;
+    min-height: auto;
     height: auto;
-    aspect-ratio: auto;
+    aspect-ratio: 1.55 / 1;
+    margin: 0 auto;
     border-width: 1px;
     box-shadow: none;
     print-color-adjust: exact;
