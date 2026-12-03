@@ -109,17 +109,6 @@ body {
   padding-right: 1.5rem;
 }
 
-.navbar__brand::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 1px;
-  height: 28px;
-  transform: translateY(-50%);
-  background: var(--border);
-}
-
 .navbar__brand-text {
   color: var(--navy);
   font-size: 1.6rem;
@@ -2131,10 +2120,6 @@ body {
     position: relative;
     padding: 0.7rem 1.25rem;
   }
-  .navbar__brand::after {
-    display: none;
-  }
-
   .navbar__brand-logo {
     height: 36px;
   }
