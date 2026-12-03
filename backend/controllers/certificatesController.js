@@ -183,10 +183,14 @@ export async function issueCertificate(req, res) {
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
   if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
 
-  const [existing, learnerName] = await Promise.all([
-    certificates.findOne({ accountId, courseId }),
-    learnerNameFor(req),
-  ])
+  const existing = await certificates.findOne({ accountId, courseId })
+  let learnerName = ''
+  try {
+    learnerName = await learnerNameFor(req)
+  } catch (error) {
+    console.error('Could not resolve learner name for certificate', error?.message || error)
+    learnerName = nameFromEmail(identity(req).email) || 'Learner'
+  }
 
   if (existing) {
     if (learnerName && existing.learnerName !== learnerName) {
