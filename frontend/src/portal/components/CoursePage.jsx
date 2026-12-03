@@ -500,6 +500,16 @@ export default function CoursePage({ courseId }) {
     }
 
     if (progress) applyServerProgress(progress)
+
+    const serverCompleted = normalizeCompletedChapters(progress)
+    const chapters = getChapters()
+    if (chapters.length && serverCompleted.length >= chapters.length && !certificateReady) {
+      issueServerCertificateForCourse(courseId, authUser)
+        .then((certificate) => {
+          if (certificate) setCertificateReady(true)
+        })
+        .catch(() => {})
+    }
   }
 
   async function markCurrentComplete() {
