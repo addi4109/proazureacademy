@@ -6,6 +6,7 @@ import { isMailConfigured, sendEmail } from '../services/mailService.js'
 
 const tickets = database.collection('supportTickets')
 const counters = database.collection('supportTicketCounters')
+const userNotifications = database.collection('userNotifications')
 
 const ALLOWED_STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed']
 const ALLOWED_PORTALS = ['Student', 'Faculty', 'Institute']
@@ -76,6 +77,8 @@ export const createSupportTicket = asyncHandler(async (req, res) => {
     subject,
     description,
     status: 'Open',
+    replies: [],
+    hasUnreadReply: false,
     createdAt: now,
     updatedAt: now,
   }
@@ -162,4 +165,114 @@ export const updateSupportTicketStatus = asyncHandler(async (req, res) => {
   }
 
   res.json({ ticket })
+})
+
+export const replyToSupportTicket = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!ObjectId.isValid(id)) {
+    return res.status(400).json({ error: 'Invalid ticket id.' })
+  }
+
+  const message = sanitize(req.body?.message, 4000)
+  if (!message) {
+    return res.status(400).json({ error: 'Reply message is required.' })
+  }
+
+  const ticket = await tickets.findOne({ _id: new ObjectId(id) })
+  if (!ticket) {
+    return res.status(404).json({ error: 'Ticket not found.' })
+  }
+
+  const replies = Array.isArray(ticket.replies) ? ticket.replies : []
+  const lastReply = replies.length ? replies[replies.length - 1] : null
+  if (lastReply && lastReply.message === message && lastReply.sender === 'admin' && (Date.now() - new Date(lastReply.createdAt).getTime()) < 2 * 60 * 1000) {
+    return res.status(409).json({ error: 'Duplicate reply detected.', ticket })
+  }
+
+  const now = new Date()
+  const senderName = sanitize(req.admin?.name || req.admin?.email || 'Support Team', 120)
+  const reply = {
+    _id: new ObjectId(),
+    sender: 'admin',
+    senderName,
+    message,
+    createdAt: now,
+    read: false,
+  }
+
+  const result = await tickets.findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    {
+      $push: { replies: reply },
+      $set: {
+        updatedAt: now,
+        lastReplyAt: now,
+        lastAdminReplyAt: now,
+        lastAdminReplyMessage: message,
+        hasUnreadReply: true,
+      },
+    },
+    { returnDocument: 'after' },
+  )
+
+  const updatedTicket = result?.value ?? result
+
+  const userId = text(ticket.userId) || text(ticket.email).toLowerCase()
+  if (userId) {
+    try {
+      await userNotifications.insertOne({
+        notificationId: new ObjectId(),
+        userId,
+        userName: text(ticket.userName),
+        email: text(ticket.email).toLowerCase(),
+        portalType: text(ticket.portalType),
+        title: `New reply on ticket ${ticket.ticketId}`,
+        message: `Support team replied to your ticket: ${message.slice(0, 160)}`,
+        category: 'Support',
+        actionLink: null,
+        ticketId: text(ticket.ticketId),
+        read: false,
+        createdAt: now,
+      })
+    } catch {
+      // Notification failures must not affect reply persistence.
+    }
+  }
+
+  res.status(201).json({ ticket: updatedTicket, reply })
+})
+
+export const markSupportTicketRead = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!ObjectId.isValid(id)) {
+    return res.status(400).json({ error: 'Invalid ticket id.' })
+  }
+
+  const { uid, email } = identity(req)
+  const clauses = []
+  if (uid) clauses.push({ userId: uid })
+  if (email) clauses.push({ email })
+  if (!clauses.length) return res.status(401).json({ error: 'Login session is required.' })
+
+  const ticket = await tickets.findOne({ _id: new ObjectId(id), $or: clauses })
+  if (!ticket) {
+    return res.status(404).json({ error: 'Ticket not found.' })
+  }
+
+  const now = new Date()
+  await tickets.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { userLastReadAt: now, hasUnreadReply: false, 'replies.$[].read': true } },
+  )
+
+  const userId = text(ticket.userId) || text(ticket.email).toLowerCase()
+  if (userId && ticket.ticketId) {
+    await userNotifications.updateMany(
+      { userId, ticketId: text(ticket.ticketId), read: false },
+      { $set: { read: true, readAt: now } },
+    ).catch(() => {})
+  }
+
+  const updated = await tickets.findOne({ _id: new ObjectId(id) })
+  res.json({ ticket: updated })
 })

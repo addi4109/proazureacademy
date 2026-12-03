@@ -108,6 +108,14 @@ export function updateSupportTicketStatus(id, status) {
   }).then((data) => data.ticket || null)
 }
 
+export function replySupportTicket(id, message) {
+  return request(`/support-tickets/${encodeURIComponent(id)}/reply`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message }),
+  }).then((data) => data)
+}
+
 export function approveRegistration(id) {
   return request(`/approvals/${encodeURIComponent(id)}/approve`, { method: 'POST' })
 }

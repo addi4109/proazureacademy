@@ -13238,3 +13238,51 @@ html, body { overflow-x: hidden; }
 .pending-approval__contact { margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-secondary); }
 .pending-approval__contact a { color: var(--azure); font-weight: 600; text-decoration: none; }
 .pending-approval__contact a:hover { text-decoration: underline; }
+
+/* Admin notification form grid */
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-form-grid__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.admin-form-grid__field label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.admin-form-grid__field input,
+.admin-form-grid__field select,
+.admin-form-grid__field textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.admin-form-grid__field textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.admin-form-grid__field--full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

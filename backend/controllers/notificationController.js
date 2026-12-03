@@ -6,7 +6,7 @@ import { registrationApprovalModel } from '../models/registrationApprovalModel.j
 const notifications = database.collection('notifications')
 const userNotifications = database.collection('userNotifications')
 
-const ALLOWED_CATEGORIES = ['Announcement', 'General', 'Course Update', 'Event', 'Important', 'Alert']
+const ALLOWED_CATEGORIES = ['Announcement', 'General', 'Course Update', 'Event', 'Important', 'Alert', 'Support']
 const ALLOWED_RECIPIENT_TYPES = ['students', 'faculty', 'institutes', 'institute-students', 'institute-faculty', 'everyone']
 
 function text(value) {

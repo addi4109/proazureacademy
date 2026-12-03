@@ -68,6 +68,7 @@ import {
   updateTeamMember,
   updateUniversity,
   updateSupportTicketStatus,
+  replySupportTicket,
   uploadDocument,
   uploadInitiativeFramework,
 } from '../lib/executiveTeam.js'
@@ -357,6 +358,10 @@ export default function AdminDashboard() {
   const [supportTickets, setSupportTickets] = useState([])
   const [supportTicketsLoading, setSupportTicketsLoading] = useState(false)
   const [supportTicketsError, setSupportTicketsError] = useState('')
+  const [selectedSupportTicket, setSelectedSupportTicket] = useState(null)
+  const [supportReplyMessage, setSupportReplyMessage] = useState('')
+  const [supportReplying, setSupportReplying] = useState(false)
+  const [supportStatusUpdating, setSupportStatusUpdating] = useState(false)
   const [adminNotifications, setAdminNotifications] = useState([])
   const [adminNotificationsLoading, setAdminNotificationsLoading] = useState(false)
   const [adminNotificationsError, setAdminNotificationsError] = useState('')
@@ -3252,6 +3257,7 @@ export default function AdminDashboard() {
                         <th>Subject</th>
                         <th>Status</th>
                         <th>Submitted</th>
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3289,10 +3295,133 @@ export default function AdminDashboard() {
                             </select>
                           </td>
                           <td>{ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : ''}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="admin-button" style={{ padding: '0.35rem 0.6rem', minHeight: 'auto', fontSize: '0.8rem' }}
+                              onClick={() => {
+                                setSelectedSupportTicket(ticket)
+                                setSupportReplyMessage('')
+                              }}
+                            >
+                              Manage
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {selectedSupportTicket && (
+                <div className="admin-card" style={{ marginTop: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0 }}>Ticket Details: {selectedSupportTicket.ticketId}</h3>
+                    <button type="button" className="admin-button" style={{ padding: '0.35rem 0.6rem', minHeight: 'auto', fontSize: '0.8rem' }} onClick={() => setSelectedSupportTicket(null)}>Close</button>
+                  </div>
+                  <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.5rem' }}>
+                    <p><strong>User:</strong> {selectedSupportTicket.userName} ({selectedSupportTicket.email})</p>
+                    <p><strong>Portal:</strong> {selectedSupportTicket.portalType}</p>
+                    <p><strong>Category:</strong> {selectedSupportTicket.category}</p>
+                    <p><strong>Subject:</strong> {selectedSupportTicket.subject}</p>
+                    <p><strong>Original request:</strong> {selectedSupportTicket.description}</p>
+                    <p><strong>Submitted:</strong> {selectedSupportTicket.createdAt ? new Date(selectedSupportTicket.createdAt).toLocaleString() : ''}</p>
+                    <p><strong>Status:</strong> {selectedSupportTicket.status}</p>
+                  </div>
+
+                  <div style={{ marginTop: '1rem' }}>
+                    <label className="admin-field__label" style={{ display: 'block', marginBottom: '0.5rem' }}>Update Status</label>
+                    <select
+                      value={selectedSupportTicket.status}
+                      disabled={supportStatusUpdating}
+                      onChange={async (event) => {
+                        setSupportStatusUpdating(true)
+                        try {
+                          const updated = await updateSupportTicketStatus(selectedSupportTicket._id || selectedSupportTicket.id, event.target.value)
+                          setSelectedSupportTicket((current) => ({ ...current, ...updated }))
+                          setSupportTickets((current) =>
+                            current.map((item) =>
+                              (item._id || item.id) === (selectedSupportTicket._id || selectedSupportTicket.id)
+                                ? { ...item, ...updated }
+                                : item,
+                            ),
+                          )
+                          setToast({ type: 'success', message: 'Ticket status updated.' })
+                        } catch (updateError) {
+                          setToast({ type: 'error', message: updateError?.message || 'Could not update ticket status.' })
+                        } finally {
+                          setSupportStatusUpdating(false)
+                        }
+                      }}
+                    >
+                      <option value="Open">Open</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Resolved">Resolved</option>
+                      <option value="Closed">Closed</option>
+                    </select>
+                  </div>
+
+                  <div style={{ marginTop: '1rem' }}>
+                    <h4>Conversation History</h4>
+                    <div style={{ display: 'grid', gap: '0.75rem', marginTop: '0.5rem' }}>
+                      <div style={{ padding: '0.75rem', borderRadius: '0.5rem', background: '#f1f5f9' }}>
+                        <strong style={{ color: '#1d4ed8' }}>User</strong>
+                        <p style={{ margin: '0.25rem 0 0' }}>{selectedSupportTicket.description}</p>
+                        <small>{selectedSupportTicket.createdAt ? new Date(selectedSupportTicket.createdAt).toLocaleString() : ''}</small>
+                      </div>
+                      {(selectedSupportTicket.replies || []).map((reply) => (
+                        <div key={reply._id || reply.createdAt} style={{ padding: '0.75rem', borderRadius: '0.5rem', background: reply.sender === 'admin' ? '#dcfce7' : '#f1f5f9', marginLeft: reply.sender === 'admin' ? '1rem' : 0 }}>
+                          <strong style={{ color: reply.sender === 'admin' ? '#166534' : '#1d4ed8' }}>{reply.sender === 'admin' ? (reply.senderName || 'Support Team') : 'User'}</strong>
+                          <p style={{ margin: '0.25rem 0 0' }}>{reply.message}</p>
+                          <small>{reply.createdAt ? new Date(reply.createdAt).toLocaleString() : ''}</small>
+                        </div>
+                      ))}
+                      {!(selectedSupportTicket.replies || []).length && (
+                        <p style={{ color: '#64748b' }}>No replies yet.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: '1rem' }}>
+                    <label className="admin-field__label" style={{ display: 'block', marginBottom: '0.5rem' }}>Reply to Ticket</label>
+                    <textarea
+                      value={supportReplyMessage}
+                      onChange={(event) => setSupportReplyMessage(event.target.value)}
+                      rows={4}
+                      style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1' }}
+                      placeholder="Write your reply..."
+                    />
+                    <button
+                      type="button"
+                      className="admin-button"
+                      style={{ marginTop: '0.5rem' }}
+                      disabled={supportReplying || !supportReplyMessage.trim()}
+                      onClick={async () => {
+                        setSupportReplying(true)
+                        try {
+                          const data = await replySupportTicket(selectedSupportTicket._id || selectedSupportTicket.id, supportReplyMessage.trim())
+                          const updated = data?.ticket || data
+                          setSelectedSupportTicket(updated)
+                          setSupportTickets((current) =>
+                            current.map((item) =>
+                              (item._id || item.id) === (selectedSupportTicket._id || selectedSupportTicket.id)
+                                ? { ...item, ...updated }
+                                : item,
+                            ),
+                          )
+                          setSupportReplyMessage('')
+                          setToast({ type: 'success', message: 'Reply sent successfully.' })
+                        } catch (replyError) {
+                          setToast({ type: 'error', message: replyError?.message || 'Could not send reply.' })
+                        } finally {
+                          setSupportReplying(false)
+                        }
+                      }}
+                    >
+                      {supportReplying ? 'Sending...' : 'Send Reply'}
+                    </button>
+                  </div>
                 </div>
               )}
             </section>
