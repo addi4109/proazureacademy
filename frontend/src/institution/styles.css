@@ -13764,18 +13764,38 @@ textarea:focus {
 }
 
 /* Premium institution profile */
-.institution-dashboard .profile-page {
+.institution-dashboard .profile-page,
+.institution-dashboard .student-page-card.help-page {
   position: relative;
   isolation: isolate;
-  color: var(--text-secondary);
+  color: #ffffff;
   padding: clamp(1.35rem, 2.2vw, 2.5rem);
   overflow: hidden;
-  border: 1px solid rgba(16, 43, 80, 0.075);
+  border: 1px solid rgba(125, 211, 252, 0.2);
   border-radius: 26px;
   background:
-    radial-gradient(700px 300px at 100% 0%, rgba(56, 165, 232, 0.055), transparent 68%),
-    #ffffff;
-  box-shadow: 0 20px 55px rgba(16, 43, 80, 0.06);
+    radial-gradient(600px 300px at 85% -20%, rgba(125, 211, 252, 0.42), transparent 65%),
+    linear-gradient(120deg, #071d35 0%, #0d3157 45%, #125386 100%);
+  box-shadow: 0 28px 65px rgba(9, 35, 62, 0.22);
+}
+
+.institution-dashboard .profile-page h2,
+.institution-dashboard .student-page-card.help-page h2,
+.institution-dashboard .profile-page p,
+.institution-dashboard .student-page-card.help-page p,
+.institution-dashboard .profile-page .profile-field span,
+.institution-dashboard .student-page-card.help-page label {
+  color: #ffffff;
+}
+
+.institution-dashboard .profile-page input,
+.institution-dashboard .profile-page select,
+.institution-dashboard .profile-page textarea,
+.institution-dashboard .student-page-card.help-page input,
+.institution-dashboard .student-page-card.help-page select,
+.institution-dashboard .student-page-card.help-page textarea {
+  background: #ffffff;
+  color: #0b2340;
 }
 
 .institution-dashboard .profile-page::before {
@@ -14180,3 +14200,10 @@ textarea:focus {
 .pending-approval__contact { margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-secondary); }
 .pending-approval__contact a { color: var(--azure); font-weight: 600; text-decoration: none; }
 .pending-approval__contact a:hover { text-decoration: underline; }
+
+/* Institute portal/dashboard: requested white text */
+.institution-dashboard .help-page__header h2,
+.institution-dashboard .profile-page__heading h2,
+.institution-dashboard .profile-page__heading p {
+  color: #ffffff;
+}
