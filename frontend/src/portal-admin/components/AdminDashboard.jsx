@@ -32,6 +32,7 @@ import {
   assignOnlineSession,
   createOnlineSession,
   deleteCourseAssignment,
+  deleteDocument,
   deleteOnlineSession,
   fetchAdminUsers,
   fetchAwards,
@@ -399,6 +400,8 @@ export default function AdminDashboard() {
   const [adminDocuments, setAdminDocuments] = useState([])
   const [adminDocumentsLoading, setAdminDocumentsLoading] = useState(false)
   const [adminDocumentsLoadError, setAdminDocumentsLoadError] = useState('')
+  const [deletingDocumentId, setDeletingDocumentId] = useState(null)
+  const [openingDocumentId, setOpeningDocumentId] = useState(null)
   const [assignCourseInstitute, setAssignCourseInstitute] = useState('')
   const [assignCourseRole, setAssignCourseRole] = useState('')
   const [courseAssignments, setCourseAssignments] = useState([])
@@ -2468,10 +2471,31 @@ export default function AdminDashboard() {
 
   async function handleDocumentAction(event, record, view) {
     event.preventDefault()
+    const recordId = String(record?.id || record?._id || '')
+    setOpeningDocumentId(recordId)
     try {
       await openDocumentFile(record, { view, admin: true })
     } catch (actionError) {
       window.alert(actionError?.message || 'Document could not be opened.')
+    } finally {
+      setOpeningDocumentId(null)
+    }
+  }
+
+  async function handleDeleteDocument(document) {
+    const documentId = String(document?.id || document?._id || '')
+    if (!documentId) return
+    if (!window.confirm('Delete this document from all storage?')) return
+    setDeletingDocumentId(documentId)
+    try {
+      await deleteDocument(documentId)
+      setAdminDocuments((current) =>
+        current.filter((item) => String(item?.id || item?._id || '') !== documentId),
+      )
+    } catch (deleteError) {
+      window.alert(deleteError?.message || 'Document could not be deleted.')
+    } finally {
+      setDeletingDocumentId(null)
     }
   }
 
@@ -4065,7 +4089,9 @@ export default function AdminDashboard() {
                                   rel="noreferrer"
                                   onClick={(event) => handleDocumentAction(event, document, true)}
                                 >
-                                  View
+                                  {openingDocumentId === String(document.id || document._id)
+                                    ? 'Loading...'
+                                    : 'View'}
                                 </a>
                                 <a
                                   className="documents-table__button documents-table__button--download"
@@ -4073,8 +4099,20 @@ export default function AdminDashboard() {
                                   download={document.fileName || document.title}
                                   onClick={(event) => handleDocumentAction(event, document, false)}
                                 >
-                                  Download
+                                  {openingDocumentId === String(document.id || document._id)
+                                    ? 'Loading...'
+                                    : 'Download'}
                                 </a>
+                                <button
+                                  type="button"
+                                  className="documents-table__button documents-table__button--delete"
+                                  disabled={deletingDocumentId === String(document.id || document._id)}
+                                  onClick={() => handleDeleteDocument(document)}
+                                >
+                                  {deletingDocumentId === String(document.id || document._id)
+                                    ? 'Deleting...'
+                                    : 'Delete'}
+                                </button>
                               </div>
                             </td>
                           </tr>

@@ -981,6 +981,10 @@ export async function fetchDocumentBlob(record, options = {}) {
   return response.blob()
 }
 
+export function deleteDocument(id) {
+  return request(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
 export async function openDocumentFile(record, options = {}) {
   const blob = await fetchDocumentBlob(record, options)
   const objectUrl = URL.createObjectURL(blob)
