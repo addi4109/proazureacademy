@@ -810,11 +810,6 @@ export default function CoursePage({ courseId }) {
                 )
               })}
 
-              <div className="course-page__dashboard-actions">
-                <a className="course-page__dashboard-button" href="/dashboard">
-                  Back to Dashboard
-                </a>
-              </div>
             </aside>
 
             <div className="course-page__main">
@@ -838,6 +833,9 @@ export default function CoursePage({ courseId }) {
                   >
                     Files <span>{courseFiles.length}</span>
                   </button>
+                  <a className="course-page__dashboard-button course-page__dashboard-button--compact" href="/dashboard">
+                    Back to Dashboard
+                  </a>
                 </div>
               )}
 

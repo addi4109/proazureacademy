@@ -9313,6 +9313,13 @@ input.admin-id-card__file {
   background: var(--pale-blue);
 }
 
+.course-page__dashboard-button--compact {
+  margin-left: auto;
+  width: auto;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+}
+
 @media (max-width: 1000px) {
   .courses-page__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -10005,6 +10012,7 @@ input.admin-id-card__file {
 
 .course-page__tabs {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
