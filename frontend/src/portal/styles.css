@@ -15562,6 +15562,7 @@ textarea:focus {
   background: var(--blue) !important;
   border-color: var(--blue) !important;
   color: var(--white) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease !important;
 }
 
 .navbar__button--login:hover,
@@ -15570,4 +15571,6 @@ textarea:focus {
   background: var(--pale-blue) !important;
   border-color: var(--blue) !important;
   color: var(--blue) !important;
+  transform: translateY(-2px) scale(1.03) !important;
+  box-shadow: 0 12px 28px rgba(var(--blue-rgb, 23, 105, 170), 0.35) !important;
 }
