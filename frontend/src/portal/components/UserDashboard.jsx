@@ -408,7 +408,7 @@ export default function UserDashboard() {
   function handleContinueCourse(program, completion = 0) {
     if (!program.id) return
     if (completion >= 100) {
-      window.location.assign(`/certificate/${encodeURIComponent(program.id)}`)
+      window.location.assign(`/courses/${encodeURIComponent(program.id)}`)
       return
     }
     const welcome = completion === 0 ? '?welcome=1' : ''
@@ -654,7 +654,7 @@ export default function UserDashboard() {
                               onClick={() => handleContinueCourse(course, completion)}
                             >
                               {completion >= 100
-                                ? 'View Certificate'
+                                ? 'View Course'
                                 : completion === 0
                                   ? 'Start Course'
                                   : 'Continue Learning'}

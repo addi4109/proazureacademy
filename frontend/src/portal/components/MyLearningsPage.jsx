@@ -165,12 +165,12 @@ export default function MyLearningsPage() {
                       className="my-learnings__button"
                       href={
                         completion >= 100
-                          ? `/certificate/${encodeURIComponent(course.id)}`
+                          ? `/courses/${encodeURIComponent(course.id)}`
                           : `/courses/${encodeURIComponent(course.id)}${completion === 0 ? '?welcome=1' : ''}`
                       }
                     >
                       {completion >= 100
-                        ? 'View Certificate'
+                        ? 'View Course'
                         : completion === 0
                           ? 'Start Course'
                           : 'Continue Learning'}
