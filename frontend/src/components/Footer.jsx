@@ -1,4 +1,4 @@
-import footerLogo from '../assets/Proazure Academy Logo.webp'
+import footerLogo from '../assets/Proazure Academy Logo.jpeg'
 
 const adminPortalUrl = (import.meta.env.VITE_ADMIN_PORTAL_URL || '').replace(/\/+$/, '')
 
@@ -10,9 +10,9 @@ const footerColumns = [
   {
     title: 'About Us',
     links: [
-      { label: 'About ProAzure Academy', href: '/about/ict-academy' },
+      { label: 'About ProAzure Academy', href: '/about-proazureacademy' },
       { label: 'Executive Team', href: '/about/executive-team' },
-      { label: 'Technology Ecosystem', href: '/about/corporate-partners' },
+      { label: 'Technology Ecosystem', href: '/technology-ecosystem' },
       { label: '6 Core Pillars', href: '/about/6-core-pillars' },
       { label: 'University Partner', href: '/about/nodal-universities' },
     ],

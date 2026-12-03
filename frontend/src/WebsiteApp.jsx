@@ -35,7 +35,6 @@ import InstituteCollaborationPage from './components/InstituteCollaborationPage.
 import { findServicePage, serviceHref, servicePages } from './lib/servicePages.js'
 import NewsPressPage from './components/NewsPressPage.jsx'
 import NewsDetailPage from './components/NewsDetailPage.jsx'
-import ICTAcademyReachPage from './components/ICTAcademyReachPage.jsx'
 import CorporatePartnersPage from './components/CorporatePartnersPage.jsx'
 import NodalUniversitiesPage from './components/NodalUniversitiesPage.jsx'
 import InstitutePartnerPage from './components/InstitutePartnerPage.jsx'
@@ -559,17 +558,18 @@ export default function App() {
   const isPillarsPage =
     pathname === '/about/6-core-pillars' || pathname === '/about/5-core-pillars'
   const isAwardsPage = pathname === '/about/awards-and-certificates'
-  const isReachPage = pathname === '/about/ict-academy-reach'
   const isNodalUniversitiesPage = pathname === '/about/nodal-universities'
   const isInstitutePartnerPage = pathname === '/about/institute-partner'
-  const isCorporatePartnersPage =
-    pathname === '/about/corporate-partners' || pathname === '/services/corporate-partners'
+  const isCorporatePartnersPage = pathname === '/technology-ecosystem'
   const isNewsPage = pathname === '/about/news-and-press-releases' || pathname === '/news'
   const newsDetailMatch = pathname.match(
     /^\/(?:about\/)?news-and-press-releases\/([^/]+)$/,
   )
   const isNewsDetailPage = Boolean(newsDetailMatch)
-  const isAboutPage = pathname === '/about' || pathname.startsWith('/about/')
+  const isAboutPage =
+    pathname === '/about' ||
+    pathname.startsWith('/about/') ||
+    pathname === '/about-proazureacademy'
   const programPage = focusAreas.find(
     (area) => `/${area.slug}` === pathname || `/initiatives/${area.slug}` === pathname,
   )
@@ -589,7 +589,8 @@ export default function App() {
     !programPage &&
     !servicePage &&
     !isNewsPage &&
-    !isNewsDetailPage
+    !isNewsDetailPage &&
+    !isCorporatePartnersPage
   useEffect(() => {
     const items = Array.from(document.querySelectorAll('[data-reveal]'))
     if (!items.length) return undefined
@@ -834,7 +835,6 @@ export default function App() {
         <NewsDetailPage slug={decodeURIComponent(newsDetailMatch[1])} />
       )}
       {isNewsPage && <NewsPressPage />}
-      {isReachPage && <ICTAcademyReachPage />}
       {isCorporatePartnersPage && <CorporatePartnersPage />}
       {isNodalUniversitiesPage && <NodalUniversitiesPage />}
       {isInstitutePartnerPage && <InstitutePartnerPage />}
@@ -844,7 +844,6 @@ export default function App() {
         !isAwardsPage &&
         !isNewsPage &&
         !isNewsDetailPage &&
-        !isReachPage &&
         !isCorporatePartnersPage &&
         !isNodalUniversitiesPage &&
         !isInstitutePartnerPage &&

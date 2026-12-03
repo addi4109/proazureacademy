@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
-import proazureLogo from '../assets/Proazure Academy Logo.webp'
+import proazureLogo from '../assets/Proazure Academy Logo.jpeg'
 import { servicePages } from '../lib/servicePages.js'
 
 const aboutLinks = [
-  { label: 'About ProAzure Academy', href: '/about/ict-academy' },
+  { label: 'About ProAzure Academy', href: '/about-proazureacademy' },
   { label: 'Executive Team', href: '/about/executive-team' },
-  { label: 'Technology Ecosystem', href: '/about/corporate-partners' },
+  { label: 'Technology Ecosystem', href: '/technology-ecosystem' },
   { label: 'Institute Partner', href: '/about/institute-partner' },
   { label: '6 Core Pillars', href: '/about/6-core-pillars' },
-  { label: 'ProAzure Academy Reach', href: '/about/ict-academy-reach' },
   { label: 'News & Press Releases', href: '/about/news-and-press-releases' },
   { label: 'Awards & Certificates', href: '/about/awards-and-certificates' },
 ]

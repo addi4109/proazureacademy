@@ -31,7 +31,7 @@ export default function CorporatePartnersPage() {
       <AboutHero title="Technology Ecosystem" label="Technology Ecosystem" />
       <section className="partners-content">
         <div className="partners-content__inner">
-          <div className="partners-content__heading">
+          <div className="partners-content__heading" data-reveal>
             <h1>Technology Ecosystem</h1>
             <p>Technology organizations whose platforms and technologies are relevant to our learning and skill-development domains.</p>
           </div>

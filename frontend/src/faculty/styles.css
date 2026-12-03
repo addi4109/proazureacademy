@@ -1399,12 +1399,50 @@ body {
   gap: 1.5rem;
 }
 
+@keyframes partner-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .partner-card {
   overflow: hidden;
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 10px 26px rgba(var(--navy-rgb), 0.05);
+  animation: partner-card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.partner-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px rgba(var(--navy-rgb), 0.1);
+}
+
+.partner-card:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.partner-card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.partner-card:nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+.partner-card:nth-child(5) {
+  animation-delay: 0.24s;
+}
+
+.partner-card:nth-child(6) {
+  animation-delay: 0.3s;
 }
 
 .partner-card__image {
@@ -2177,7 +2215,6 @@ body {
     position: relative;
     padding: 0.7rem 1.25rem;
   }
-
   .navbar__brand::after {
     display: none;
   }
@@ -2327,6 +2364,7 @@ body {
   [data-reveal],
   [data-reveal]:not(.is-visible),
   .executive-card,
+  .partner-card,
   .executive-modal-backdrop,
   .executive-modal {
     animation: none;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import defaultProfileImage from '../assets/default-profile.svg'
-import proazureLogo from '../assets/Proazure Academy Logo.webp'
+import proazureLogo from '../assets/Proazure Academy Logo.jpeg'
 import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 import UserProfilePage from '../../portal/components/UserProfilePage.jsx'
 import InstituteProfilePage from './InstituteProfilePage.jsx'
