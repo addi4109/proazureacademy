@@ -228,10 +228,13 @@ export async function issueCertificate(req, res) {
       { upsert: true, returnDocument: 'after' },
     )
     certificate = result?.value ?? result
+    if (!certificate || !certificate._id) {
+      certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
+    }
   } catch (error) {
     // A simultaneous issue request may have won the upsert race.
     if (error?.code !== 11000) throw error
-    certificate = await certificates.findOne({ accountId, courseId })
+    certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
   }
 
   return res.status(201).json({ certificate: publicCertificate(certificate) })
