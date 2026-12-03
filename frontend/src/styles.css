@@ -4887,7 +4887,7 @@ body:has(.auth-page) {
   place-items: center;
   width: 64px;
   height: 64px;
-  margin-bottom: 0.25rem;
+  margin: 0 auto 0.25rem;
   border-radius: 50%;
   background: var(--pale-blue);
   color: var(--blue);

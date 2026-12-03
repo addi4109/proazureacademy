@@ -4,6 +4,7 @@ import loginImage from '../assets/login.jpg'
 import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase.js'
 import { fetchRegistrationStatus } from '../lib/executiveTeam.js'
 import { getDashboardPathForRole, getUserRole } from '../lib/dashboardRoutes.js'
+import BackButton from './BackButton.jsx'
 
 export default function PendingApprovalPage() {
   const [user, setUser] = useState(null)
@@ -56,6 +57,7 @@ export default function PendingApprovalPage() {
 
   return (
     <main className="auth-page">
+      <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
           <img src={loginImage} alt="ProAzure Academy students" />
@@ -75,7 +77,7 @@ export default function PendingApprovalPage() {
               </svg>
             </div>
             <h2>Registration successful</h2>
-            <p>Thank you for registering with ProAzure Academy.</p>
+            <p>Your account is currently under review. Once it is approved, you will be able to sign in to your dashboard.</p>
           </article>
         </div>
       </section>
