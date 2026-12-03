@@ -8410,6 +8410,7 @@ input.admin-id-card__file {
   padding: 1.5rem 0.25rem 0.25rem;
   text-align: left;
   overflow-y: auto;
+  max-height: 100%;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
