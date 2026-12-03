@@ -8949,7 +8949,7 @@ input.admin-id-card__file {
   align-self: start;
   z-index: 20;
   height: 100vh;
-  overflow: hidden;
+  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--blue) var(--pale-blue);
   border-width: 0 1px 0 0;

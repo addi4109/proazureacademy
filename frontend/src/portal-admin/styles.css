@@ -9030,7 +9030,7 @@ input.admin-id-card__file {
   z-index: 20;
   width: 330px;
   height: 100vh;
-  overflow: hidden;
+  overflow-y: auto;
   scrollbar-width: thick;
   scrollbar-color: var(--blue) var(--pale-blue);
   border-width: 0 1px 0 0;
