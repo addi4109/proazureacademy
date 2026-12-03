@@ -11869,7 +11869,7 @@ textarea:focus {
 
 .placements-logos img {
   width: 100%;
-  max-height: 80px;
+  max-height: 180px;
   object-fit: contain;
   padding: 1rem;
   background: var(--white);
