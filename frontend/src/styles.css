@@ -8658,7 +8658,7 @@ input.admin-id-card__file {
 
 .executive-modal {
   position: relative;
-  width: min(1600px, 96vw);
+  width: min(1400px, 96vw);
   max-height: calc(100vh - 3rem);
   overflow: hidden;
   padding: 1.5rem;
@@ -8724,7 +8724,7 @@ input.admin-id-card__file {
 }
 
 .executive-modal__content p {
-  max-width: 460px;
+  max-width: 100%;
   margin: 0 auto;
   color: var(--text-secondary);
   font-size: 0.98rem;
@@ -8739,7 +8739,7 @@ input.admin-id-card__file {
 }
 
 .executive-modal__about {
-  max-width: 460px;
+  max-width: 100%;
   margin: 0 auto;
   text-align: left;
   font-size: 0.98rem;
