@@ -8697,7 +8697,7 @@ input.admin-id-card__file {
   width: 100%;
   max-height: 240px;
   object-fit: contain;
-  background: var(--pale-blue);
+  background: #d1d5db;
   border-radius: 12px;
 }
 
