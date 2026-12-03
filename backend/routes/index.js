@@ -13,6 +13,7 @@ import initiativesRoutes from './initiativesRoutes.js'
 import instituteProfileRoutes from './instituteProfileRoutes.js'
 import instituteRoutes from './instituteRoutes.js'
 import newsRoutes from './newsRoutes.js'
+import notificationRoutes from './notificationRoutes.js'
 import onlineSessionsRoutes from './onlineSessionsRoutes.js'
 import partnersRoutes from './partnersRoutes.js'
 import placementsRoutes from './placementsRoutes.js'
@@ -41,6 +42,7 @@ router.use('/initiatives', initiativesRoutes)
 router.use('/institute-profile', instituteProfileRoutes)
 router.use('/institutes', instituteRoutes)
 router.use('/news', newsRoutes)
+router.use('/notifications', notificationRoutes)
 router.use('/profiles', profileRoutes)
 router.use('/support-tickets', supportTicketRoutes)
 router.use('/approvals', registrationApprovalRoutes)

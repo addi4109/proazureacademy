@@ -84,6 +84,22 @@ export function fetchSupportTickets() {
   return request('/support-tickets').then((data) => data.tickets || [])
 }
 
+export function fetchAdminNotifications() {
+  return request('/notifications').then((data) => data.notifications || [])
+}
+
+export function createAdminNotification(payload) {
+  return request('/notifications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteAdminNotification(id) {
+  return request(`/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
 export function updateSupportTicketStatus(id, status) {
   return request(`/support-tickets/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',

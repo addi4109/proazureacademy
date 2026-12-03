@@ -6,6 +6,7 @@ import facultyProgramImage from '../assets/faculty-devlopment.jpg'
 import UserProfilePage from '../../portal/components/UserProfilePage.jsx'
 import MyCertificatesPage from './MyCertificatesPage.jsx'
 import HelpPage from '../../components/HelpPage.jsx'
+import NotificationBell from '../../components/NotificationBell.jsx'
 import OnlineSessionsPage from './OnlineSessionsPage.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
@@ -913,24 +914,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
             </div>
           </div>
           <div className="student-topbar__actions">
-            <button
-              className="student-notification-button"
-              type="button"
-              aria-label="Notifications"
-              aria-expanded={notificationsOpen}
-              onClick={() => setNotificationsOpen((open) => !open)}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                <path d="M10 21h4" />
-              </svg>
-            </button>
-            {notificationsOpen && (
-              <div className="student-notifications-popover" role="status">
-                <strong>Notifications</strong>
-                <p>You're all caught up. New updates will appear here.</p>
-              </div>
-            )}
+            <NotificationBell />
           </div>
         </header>
 

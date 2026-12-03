@@ -18,6 +18,7 @@ import {
   approveRegistration,
   clearAdminToken,
   deleteAdminUser,
+  deleteAdminNotification,
   deleteAward,
   deleteCourse,
   deleteInstitute,
@@ -31,11 +32,13 @@ import {
   deleteUniversity,
   assignCourse,
   assignOnlineSession,
+  createAdminNotification,
   createOnlineSession,
   deleteCourseAssignment,
   deleteDocument,
   deleteOnlineSession,
   fetchAdminUsers,
+  fetchAdminNotifications,
   fetchAwards,
   fetchCourseAssignments,
   fetchCourses,
@@ -121,6 +124,15 @@ function UniversityIcon() {
       <path d="m2 9 10-6 10 6-10 6z" />
       <path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
       <path d="M22 9v6" />
+    </svg>
+  )
+}
+
+function NotificationIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21h4" />
     </svg>
   )
 }
@@ -286,6 +298,7 @@ const courseRoles = ['Institutions and Educators', 'Faculty', 'Student']
 const approvalRoles = ['Institutions and Educators']
 
 const navItems = [
+  { id: 'notifications', label: 'Notifications', Icon: NotificationIcon, title: 'Notifications', subtitle: 'Send and manage dashboard notifications.' },
   { id: 'support-tickets', label: 'Support Tickets', Icon: SupportIcon, title: 'Support Tickets', subtitle: 'Manage support tickets from all portals.' },
   { id: 'executive-team', label: 'Executive Team', Icon: TeamIcon, title: 'Executive Team', subtitle: 'Manage the team shown on the website.' },
   { id: 'awards-certificates', label: 'Awards & Certificates', Icon: AwardsIcon, title: 'Awards & Certificates', subtitle: 'Manage awards and certificates shown on the website.' },
@@ -344,6 +357,20 @@ export default function AdminDashboard() {
   const [supportTickets, setSupportTickets] = useState([])
   const [supportTicketsLoading, setSupportTicketsLoading] = useState(false)
   const [supportTicketsError, setSupportTicketsError] = useState('')
+  const [adminNotifications, setAdminNotifications] = useState([])
+  const [adminNotificationsLoading, setAdminNotificationsLoading] = useState(false)
+  const [adminNotificationsError, setAdminNotificationsError] = useState('')
+  const [notificationForm, setNotificationForm] = useState({
+    title: '',
+    message: '',
+    category: 'General',
+    recipientType: 'students',
+    instituteId: '',
+    instituteTarget: 'students',
+    actionLink: '',
+  })
+  const [notificationSending, setNotificationSending] = useState(false)
+  const [notificationSuccess, setNotificationSuccess] = useState('')
   const [awardPhoto, setAwardPhoto] = useState(null)
   const [awardPreview, setAwardPreview] = useState('')
   const [editingAward, setEditingAward] = useState(null)
@@ -574,6 +601,29 @@ export default function AdminDashboard() {
       })
       .finally(() => {
         if (active) setUsersLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [activeTab])
+
+  useEffect(() => {
+    if (activeTab !== 'notifications' || !isAdminAuthenticated()) return undefined
+
+    let active = true
+    setAdminNotificationsLoading(true)
+    setAdminNotificationsError('')
+
+    fetchAdminNotifications()
+      .then((data) => {
+        if (active) setAdminNotifications(Array.isArray(data) ? data : [])
+      })
+      .catch((requestError) => {
+        if (active) setAdminNotificationsError(requestError?.message || 'Could not load notifications.')
+      })
+      .finally(() => {
+        if (active) setAdminNotificationsLoading(false)
       })
 
     return () => {
@@ -2975,6 +3025,181 @@ export default function AdminDashboard() {
                   <p className="admin-empty">No users found.</p>
                 )}
               </div>
+            </section>
+          )}
+
+          {activeTab === 'notifications' && (
+            <section className="admin-section">
+              <div className="admin-section__header">
+                <h2>Notifications</h2>
+                <p>Send dashboard notifications to students, faculty, institutes or everyone.</p>
+              </div>
+
+              <form
+                className="admin-form-grid"
+                onSubmit={async (event) => {
+                  event.preventDefault()
+                  setNotificationSending(true)
+                  setNotificationSuccess('')
+                  setAdminNotificationsError('')
+                  try {
+                    const recipientType =
+                      notificationForm.recipientType === 'institute-students'
+                        ? 'institute-students'
+                        : notificationForm.recipientType === 'institute-faculty'
+                          ? 'institute-faculty'
+                          : notificationForm.recipientType
+                    const payload = {
+                      title: notificationForm.title,
+                      message: notificationForm.message,
+                      category: notificationForm.category,
+                      recipientType,
+                      instituteId: notificationForm.instituteId || null,
+                      actionLink: notificationForm.actionLink || null,
+                    }
+                    const result = await createAdminNotification(payload)
+                    setAdminNotifications((current) => [result.notification, ...current])
+                    setNotificationForm({
+                      title: '',
+                      message: '',
+                      category: 'General',
+                      recipientType: 'students',
+                      instituteId: '',
+                      instituteTarget: 'students',
+                      actionLink: '',
+                    })
+                    setNotificationSuccess(`Notification sent to ${result.recipientCount} recipient(s).`)
+                  } catch (sendError) {
+                    setAdminNotificationsError(sendError?.message || 'Could not send notification.')
+                  } finally {
+                    setNotificationSending(false)
+                  }
+                }}
+              >
+                <div className="admin-form-grid__field">
+                  <label>Title</label>
+                  <input
+                    value={notificationForm.title}
+                    onChange={(event) => setNotificationForm((current) => ({ ...current, title: event.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="admin-form-grid__field">
+                  <label>Category</label>
+                  <select
+                    value={notificationForm.category}
+                    onChange={(event) => setNotificationForm((current) => ({ ...current, category: event.target.value }))}
+                  >
+                    <option>Announcement</option>
+                    <option>General</option>
+                    <option>Course Update</option>
+                    <option>Event</option>
+                    <option>Important</option>
+                    <option>Alert</option>
+                  </select>
+                </div>
+                <div className="admin-form-grid__field">
+                  <label>Recipients</label>
+                  <select
+                    value={notificationForm.recipientType}
+                    onChange={(event) => setNotificationForm((current) => ({ ...current, recipientType: event.target.value }))}
+                  >
+                    <option value="students">All Students</option>
+                    <option value="faculty">All Faculty</option>
+                    <option value="institutes">All Institutes</option>
+                    <option value="institute-students">Specific Institute Students</option>
+                    <option value="institute-faculty">Specific Institute Faculty</option>
+                    <option value="everyone">Everyone</option>
+                  </select>
+                </div>
+                {(notificationForm.recipientType === 'institute-students' || notificationForm.recipientType === 'institute-faculty') && (
+                  <div className="admin-form-grid__field">
+                    <label>Institute</label>
+                    <select
+                      value={notificationForm.instituteId}
+                      onChange={(event) => setNotificationForm((current) => ({ ...current, instituteId: event.target.value }))}
+                      required
+                    >
+                      <option value="">Select institute</option>
+                      {institutes.map((institute) => (
+                        <option key={institute._id} value={institute._id}>
+                          {institute.name || institute.instituteName || institute.email}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="admin-form-grid__field admin-form-grid__field--full">
+                  <label>Message</label>
+                  <textarea
+                    value={notificationForm.message}
+                    onChange={(event) => setNotificationForm((current) => ({ ...current, message: event.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="admin-form-grid__field admin-form-grid__field--full">
+                  <label>Action Link (optional)</label>
+                  <input
+                    type="url"
+                    value={notificationForm.actionLink}
+                    onChange={(event) => setNotificationForm((current) => ({ ...current, actionLink: event.target.value }))}
+                  />
+                </div>
+                {adminNotificationsError && <p className="contact-form__error" role="alert">{adminNotificationsError}</p>}
+                {notificationSuccess && <p className="help-ticket-success" role="status">{notificationSuccess}</p>}
+                <button className="student-program-card__button" type="submit" disabled={notificationSending}>
+                  {notificationSending ? 'Sending...' : 'Send Notification'}
+                </button>
+              </form>
+
+              <h3>Notification History</h3>
+              {adminNotificationsLoading ? (
+                <p>Loading notifications...</p>
+              ) : adminNotifications.length === 0 ? (
+                <p className="admin-empty">No notifications sent yet.</p>
+              ) : (
+                <div className="admin-data-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Recipients</th>
+                        <th>Recipient Type</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {adminNotifications.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.title}</td>
+                          <td>{item.category}</td>
+                          <td>{item.recipientCount}</td>
+                          <td>{item.recipientType}</td>
+                          <td>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}</td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!window.confirm('Delete this notification for all recipients?')) return
+                                try {
+                                  await deleteAdminNotification(item._id)
+                                  setAdminNotifications((current) => current.filter((entry) => entry._id !== item._id))
+                                } catch (deleteError) {
+                                  window.alert(deleteError?.message || 'Could not delete notification.')
+                                }
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 
