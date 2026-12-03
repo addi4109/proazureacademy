@@ -165,6 +165,15 @@ export async function getLearningProgress(req, res) {
     findCourseChapterCount(courseId),
     findEnrollment(accountId, courseId),
   ])
+
+  const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
+  if (chapterCount > 0 && completedChapters.length >= chapterCount) {
+    await issueCertificate(
+      { firebaseUser: req.firebaseUser, params: { courseId } },
+      { status() { return this }, json() { return this } },
+    ).catch(() => null)
+  }
+
   return res.json(buildProgress(enrollment, chapterCount))
 }
 
