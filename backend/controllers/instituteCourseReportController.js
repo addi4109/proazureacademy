@@ -169,7 +169,7 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
     proazureLogoBuffer = null
   }
 
-  const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true })
+  const doc = new PDFDocument({ size: 'A4', margins: { top: 0, bottom: 0, left: 0, right: 0 }, bufferPages: true })
   doc.pipe(res)
 
   const pageWidth = doc.page.width
