@@ -616,6 +616,28 @@ export function deletePartner(id) {
   return request(`/corporate-partners/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+export function fetchPlacements() {
+  return request('/placements')
+}
+
+export function addPlacement({ photo, name }) {
+  const body = new FormData()
+  body.append('photo', photo)
+  body.append('name', name)
+  return request('/placements', { method: 'POST', body })
+}
+
+export function updatePlacement(id, { photo, name }) {
+  const body = new FormData()
+  if (photo) body.append('photo', photo)
+  body.append('name', name)
+  return request('/placements/' + encodeURIComponent(id), { method: 'PUT', body })
+}
+
+export function deletePlacement(id) {
+  return request('/placements/' + encodeURIComponent(id), { method: 'DELETE' })
+}
+
 export function fetchUniversities() {
   return request('/nodal-universities')
 }

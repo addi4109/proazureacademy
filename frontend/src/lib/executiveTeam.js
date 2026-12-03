@@ -601,6 +601,10 @@ export function deletePartner(id) {
   return request(`/corporate-partners/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+export function fetchPlacements() {
+  return request('/placements')
+}
+
 export function fetchUniversities() {
   return request('/nodal-universities')
 }

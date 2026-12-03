@@ -3,6 +3,7 @@ import ContentBlockEditor, { createSection } from '../../components/ContentBlock
 import QuizEditor from '../../components/QuizEditor.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
+import PlacementsTab from './PlacementsTab.jsx'
 import ExecutiveAbout from '../../components/ExecutiveAbout.jsx'
 import {
   addAward,
@@ -278,6 +279,7 @@ const navItems = [
   { id: 'awards-certificates', label: 'Awards & Certificates', Icon: AwardsIcon, title: 'Awards & Certificates', subtitle: 'Manage awards and certificates shown on the website.' },
   { id: 'news', label: 'News & Press Releases', Icon: NewsIcon, title: 'News & Press Releases', subtitle: 'Create and manage news posts shown on the website.' },
   { id: 'corporate-partners', label: 'Technology Ecosystem', Icon: PartnersIcon, title: 'Technology Ecosystem', subtitle: 'Manage partner logos and names shown on the website.' },
+  { id: 'placements', label: 'Placements', Icon: PartnersIcon, title: 'Placements', subtitle: 'Manage placement company logos shown on the website.' },
   { id: 'nodal-universities', label: 'University Partner', Icon: UniversityIcon, title: 'University Partner', subtitle: 'Manage university partner logos and names shown on the website.' },
 ]
 
@@ -3402,6 +3404,8 @@ export default function AdminDashboard() {
               </div>
             </section>
           )}
+
+          {activeTab === 'placements' && <PlacementsTab />}
 
           {activeTab === 'nodal-universities' && (
             <section className="admin-panel">

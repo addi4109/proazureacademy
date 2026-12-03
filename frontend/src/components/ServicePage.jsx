@@ -1,5 +1,6 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import AboutHero, { aboutImage } from './AboutHero.jsx'
+import { fetchPlacements } from '../lib/executiveTeam.js'
 
 function OfferItems({ items, variant }) {
   if (typeof items[0] === 'object') {
@@ -101,6 +102,21 @@ function ServiceOffer({ offer }) {
 
 export default function ServicePage({ service }) {
   const intro = service.intro?.length ? service.intro : [service.description]
+  const [placements, setPlacements] = useState([])
+
+  useEffect(() => {
+    let active = true
+    fetchPlacements()
+      .then((data) => {
+        if (active) setPlacements(data.placements || [])
+      })
+      .catch(() => {
+        if (active) setPlacements([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <main className="program-page service-page">
@@ -197,10 +213,18 @@ export default function ServicePage({ service }) {
           <div className="ic-section__inner">
             <span className="ic-section__eyebrow">Placements</span>
             <h2>Student Placement &amp; Career Destinations</h2>
-            <div className="achievements-empty" role="status">
-              <strong>No placements added yet</strong>
-              <p>Placement and career destination details will appear here once they are published.</p>
-            </div>
+            {placements.length === 0 ? (
+              <div className="achievements-empty" role="status">
+                <strong>No placements added yet</strong>
+                <p>Placement and career destination details will appear here once they are published.</p>
+              </div>
+            ) : (
+              <div className="placements-logos">
+                {placements.map((placement) => (
+                  <img key={placement.id} src={placement.imageUrl} alt={placement.name} />
+                ))}
+              </div>
+            )
           </div>
         </section>
       ) : null}

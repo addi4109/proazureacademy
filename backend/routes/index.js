@@ -15,6 +15,7 @@ import instituteRoutes from './instituteRoutes.js'
 import newsRoutes from './newsRoutes.js'
 import onlineSessionsRoutes from './onlineSessionsRoutes.js'
 import partnersRoutes from './partnersRoutes.js'
+import placementsRoutes from './placementsRoutes.js'
 import profileRoutes from './profileRoutes.js'
 import registrationApprovalRoutes from './registrationApprovalRoutes.js'
 import universitiesRoutes from './universitiesRoutes.js'
@@ -31,6 +32,7 @@ router.use('/courses', coursesRoutes)
 router.use('/v1/certificates', certificatesRoutes)
 router.use('/course-assignments', courseAssignmentRoutes)
 router.use('/corporate-partners', partnersRoutes)
+router.use('/placements', placementsRoutes)
 router.use('/documents', documentRoutes)
 router.use('/nodal-universities', universitiesRoutes)
 router.use('/online-sessions', onlineSessionsRoutes)
