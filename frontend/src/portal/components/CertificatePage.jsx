@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
+import { getDashboardPathForRole, getUserRole } from '../../lib/dashboardRoutes.js'
 import { issueServerCertificateForCourse, loadServerCertificate } from '../lib/certificates.js'
 import { fetchLearningProgress } from '../lib/executiveTeam.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
@@ -118,13 +119,15 @@ export default function CertificatePage({ courseId }) {
     )
   }
 
+  const dashboardPath = `${getDashboardPathForRole(getUserRole(firebaseAuth.currentUser))}?tab=my-learnings`
+
   if (!certificate) {
     return (
       <main className="certificate-page">
         <section className="certificate-page__empty">
           <h1>Certificate not generated yet</h1>
           <p>Complete all chapters of this course to generate your certificate.</p>
-          <a className="certificate-page__button" href="/dashboard?tab=my-learnings">
+          <a className="certificate-page__button" href={dashboardPath}>
             Back
           </a>
         </section>
@@ -135,12 +138,12 @@ export default function CertificatePage({ courseId }) {
   return (
     <main className="certificate-page">
       <div className="certificate-page__toolbar">
-        <a
-          className="certificate-page__button certificate-page__button--secondary"
-          href="/dashboard?tab=my-learnings"
-        >
-          Back
-        </a>
+                  <a
+            className="certificate-page__button certificate-page__button--secondary"
+            href={dashboardPath}
+          >
+            Back
+          </a>
         <button className="certificate-page__button" type="button" onClick={() => window.print()}>
           Print / Save PDF
         </button>

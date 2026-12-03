@@ -9,7 +9,7 @@ import {
 } from '../lib/executiveTeam.js'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchServerCertificate, issueServerCertificateForCourse } from '../lib/certificates.js'
-import { normalizeRole } from '../../lib/dashboardRoutes.js'
+import { getDashboardPathForRole, getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 import ErrorState from './ErrorState.jsx'
 import EmptyState from './EmptyState.jsx'
 import { CourseDetailSkeleton } from './PortalSkeleton.jsx'
@@ -835,7 +835,10 @@ export default function CoursePage({ courseId }) {
                   >
                     Files <span>{courseFiles.length}</span>
                   </button>
-                  <a className="course-page__dashboard-button course-page__dashboard-button--compact" href="/dashboard">
+                  <a
+                    className="course-page__dashboard-button course-page__dashboard-button--compact"
+                    href={getDashboardPathForRole(getUserRole(firebaseAuth.currentUser))}
+                  >
                     Back to Dashboard
                   </a>
                 </div>
