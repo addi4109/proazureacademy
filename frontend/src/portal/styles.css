@@ -15595,3 +15595,8 @@ textarea:focus {
 .pending-approval__contact { margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-secondary); }
 .pending-approval__contact a { color: var(--azure); font-weight: 600; text-decoration: none; }
 .pending-approval__contact a:hover { text-decoration: underline; }
+
+.user-dashboard .student-program-card__button .auth-submit__spinner {
+  border-color: rgba(var(--navy-rgb), 0.25);
+  border-top-color: var(--navy);
+}
