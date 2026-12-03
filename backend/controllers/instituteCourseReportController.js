@@ -197,6 +197,10 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
   }
 
   function drawHeaderBlock() {
+    doc.save()
+    doc.rect(18, 18, pageWidth - 36, pageHeight - 36).strokeColor(border).lineWidth(1).stroke()
+    doc.restore()
+
     const headerTop = 36
     const logoSize = 54
     const logoY = headerTop
@@ -244,7 +248,7 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
     doc.fillColor(muted).font('Helvetica').fontSize(9)
     doc.text(`Address: ${instituteAddress}`, margin, infoY, { width: contentWidth, align: 'center' })
     infoY = doc.y + 2
-    doc.text(`Email: ${instituteEmail}   |   Contact: ${institutePhone}`, margin, infoY, { width: contentWidth, align: 'center' })
+    doc.text(`Email: ${instituteEmail}`, margin, infoY, { width: contentWidth, align: 'center' })
 
     doc.y = doc.y + 10
     doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).strokeColor(border).lineWidth(0.6).stroke()
@@ -319,22 +323,12 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
     align: 'center',
   })
 
-  // Student details: only add a new page if content will not fit; avoid empty pages
-  const needsNewPage = doc.y + 80 > pageHeight - 60
-  if (needsNewPage) {
-    footer(pageNumber)
-    doc.addPage()
-    pageNumber += 1
-    drawHeaderBlock()
-  } else {
-    doc.moveDown(1.6)
-  }
+  // Student details always start on a new page
+  footer(pageNumber)
+  doc.addPage()
+  pageNumber += 1
+  drawHeaderBlock()
 
-  doc.fillColor(text).font('Helvetica').fontSize(10).text('Student Enrollment Details', margin, doc.y, {
-    width: contentWidth,
-    align: 'center',
-  })
-  doc.moveDown(0.6)
   doc.font('Helvetica-Bold').fontSize(12).text(`Course: ${course.title || 'Course'}`, margin, doc.y)
   doc.moveDown(0.6)
 
