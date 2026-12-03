@@ -109,13 +109,6 @@ const coeDomains = [
       'Explore autonomous AI agents, tool orchestration, evaluation harnesses, guardrails, and production-grade agent workflows.',
     tags: ['Agentic AI', 'Harness'],
   },
-  {
-    icon: 'robotics',
-    title: 'AI Robotics',
-    description:
-      'Combine AI perception, machine learning, embedded systems, sensors, and control systems to build intelligent robotic applications.',
-    tags: ['AI', 'Robotics'],
-  },
 ]
 
 const coeServices = [
