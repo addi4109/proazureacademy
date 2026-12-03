@@ -955,7 +955,7 @@ export async function openDocumentFile(record, options = {}) {
 
   if (options.view) {
     const opened = window.open(objectUrl, '_blank', 'noopener,noreferrer')
-    if (!opened) window.location.assign(objectUrl)
+    if (!opened) window.alert('Please allow popups to open the PDF in a new tab.')
   } else {
     const link = window.document.createElement('a')
     link.href = objectUrl
