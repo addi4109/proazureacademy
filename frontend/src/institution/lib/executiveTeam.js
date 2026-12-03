@@ -990,6 +990,13 @@ export async function openDocumentFile(record, options = {}) {
 
   if (options.view) {
     const opened = window.open('', '_blank')
+    if (opened) {
+      opened.document.open()
+      opened.document.write(
+        '<!doctype html><html><head><meta charset="utf-8"><title>Loading document</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;background:#f8fafc;color:#334155}.loader{display:flex;flex-direction:column;align-items:center;gap:16px}.spinner{width:40px;height:40px;border:4px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body><div class="loader"><div class="spinner"></div><div>Loading document…</div></div></body></html>',
+      )
+      opened.document.close()
+    }
     try {
       const blob = await fetchDocumentBlob(record, options)
       const objectUrl = URL.createObjectURL(blob)
