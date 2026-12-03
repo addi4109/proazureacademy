@@ -1920,6 +1920,7 @@ body {
 .footer-brand__logo {
   display: block;
   width: min(160px, 100%);
+  margin: 0 auto;
   height: auto;
   object-fit: contain;
   filter: grayscale(1) invert(1) contrast(1.15);
@@ -12124,6 +12125,7 @@ textarea:focus {
 .admin-sidebar__brand-logo {
   display: block;
   width: min(160px, 100%);
+  margin: 0 auto;
   height: auto;
   object-fit: contain;
   filter: grayscale(1) invert(1) contrast(1.15);
