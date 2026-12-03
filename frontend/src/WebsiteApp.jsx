@@ -402,7 +402,7 @@ const centersOfExcellence = [
   },
   {
     icon: 'agents',
-    title: 'Agentic AI and Harness Engineering',
+    title: 'CoE Agentic AI and Harness Engineering',
     description:
       'Autonomous agents, tool orchestration, evaluation harnesses, guardrails, and agent workflows.',
     tags: ['Agentic AI', 'Harness'],

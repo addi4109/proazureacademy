@@ -104,7 +104,7 @@ const coeDomains = [
   },
   {
     icon: 'agents',
-    title: 'Agentic AI and Harness Engineering',
+    title: 'CoE Agentic AI and Harness Engineering',
     description:
       'Explore autonomous AI agents, tool orchestration, evaluation harnesses, guardrails, and production-grade agent workflows.',
     tags: ['Agentic AI', 'Harness'],
