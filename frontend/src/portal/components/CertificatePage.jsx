@@ -16,7 +16,7 @@ async function resolveCertificate(courseId, user) {
   try {
     return await issueServerCertificateForCourse(courseId, user)
   } catch (error) {
-    if (error?.status === 409 || error?.status === 404) return null
+    if (error?.status === 404) return null
     throw error
   }
 }
