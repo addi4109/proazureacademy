@@ -27,6 +27,7 @@ import {
   getDashboardPathForRole,
   getUserRole,
   normalizeRole,
+  saveUserRole,
 } from '../../lib/dashboardRoutes.js'
 import {
   getAccountId,
@@ -210,9 +211,32 @@ export default function UserDashboard() {
   }
 
   useEffect(() => {
-    const storedRole = getUserRole(firebaseAuth.currentUser)
-    if (normalizeRole(storedRole) !== 'Student') {
-      window.location.replace(getDashboardPathForRole(storedRole))
+    let active = true
+
+    async function resolveRole() {
+      const currentUser = firebaseAuth.currentUser
+      const storedRole = getUserRole(currentUser)
+      if (normalizeRole(storedRole) !== 'Student') {
+        if (active) window.location.replace(getDashboardPathForRole(storedRole))
+        return
+      }
+
+      // localStorage may be missing or stale; resolve the real role from the backend.
+      try {
+        const result = await fetchRegistrationStatus()
+        const resolvedRole = normalizeRole(result?.approval?.role)
+        if (active && resolvedRole && resolvedRole !== 'Student') {
+          saveUserRole(currentUser?.email || '', resolvedRole, currentUser?.uid || '')
+          window.location.replace(getDashboardPathForRole(resolvedRole))
+        }
+      } catch {
+        // Keep the student view if role resolution fails.
+      }
+    }
+
+    resolveRole()
+    return () => {
+      active = false
     }
   }, [])
 

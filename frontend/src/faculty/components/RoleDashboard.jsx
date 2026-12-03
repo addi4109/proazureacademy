@@ -42,6 +42,7 @@ import {
   getUserRole,
   isApprovalRole,
   normalizeRole,
+  saveUserRole,
 } from '../lib/dashboardRoutes.js'
 import {
   getAccountId,
@@ -473,42 +474,62 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   useEffect(() => {
     if (!user) return undefined
 
-    const storedRole = getUserRole(user)
-    if (storedRole !== role || !isApprovalRole(storedRole)) {
-      window.location.replace(getDashboardPathForRole(storedRole))
-      return undefined
-    }
-
     let active = true
 
-    async function verifyApproval() {
-      try {
-        const approval = await fetchRegistrationStatus({
-          email: user.email || '',
-          role: storedRole,
-          name: user.displayName || '',
-          firebaseUid: user.uid,
-        })
-        if (!approval?.approval) {
-          if (active) window.location.replace('/pending-approval')
-          return
+    async function run() {
+      let storedRole = getUserRole(user)
+
+      if (storedRole === 'Student' || !isApprovalRole(storedRole)) {
+        try {
+          const result = await fetchRegistrationStatus({ role: '' })
+          const resolvedRole = normalizeRole(result?.approval?.role)
+          if (resolvedRole) {
+            storedRole = resolvedRole
+            saveUserRole(user.email || '', resolvedRole, user.uid || '')
+          }
+        } catch {
+          // Fall back to the locally stored role.
         }
-        if (active && approval.approval.instituteId) {
-          setProfile((current) => ({
-            ...current,
-            instituteId: approval.approval.instituteId || current.instituteId || '',
-            instituteName: approval.approval.instituteName || current.instituteName || '',
-          }))
-        }
-        if (active && approval.status !== 'approved') {
-          window.location.replace('/pending-approval')
-        }
-      } catch {
-        if (active) window.location.replace('/pending-approval')
       }
+
+      if (!active) return
+      if (storedRole !== role || !isApprovalRole(storedRole)) {
+        window.location.replace(getDashboardPathForRole(storedRole))
+        return
+      }
+
+      async function verifyApproval() {
+        try {
+          const approval = await fetchRegistrationStatus({
+            email: user.email || '',
+            role: storedRole,
+            name: user.displayName || '',
+            firebaseUid: user.uid,
+          })
+          if (!approval?.approval) {
+            if (active) window.location.replace('/pending-approval')
+            return
+          }
+          if (active && approval.approval.instituteId) {
+            setProfile((current) => ({
+              ...current,
+              instituteId: approval.approval.instituteId || current.instituteId || '',
+              instituteName: approval.approval.instituteName || current.instituteName || '',
+            }))
+          }
+          if (active && approval.status !== 'approved') {
+            window.location.replace('/pending-approval')
+          }
+        } catch {
+          if (active) window.location.replace('/pending-approval')
+        }
+      }
+
+      verifyApproval()
     }
 
-    verifyApproval()
+    run()
+
     return () => {
       active = false
     }
