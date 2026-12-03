@@ -6066,7 +6066,7 @@ body:has(.auth-page) {
 
 .admin-sidebar,
 .student-sidebar {
-  overflow: hidden;
+  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--white-rgb), 0.32) transparent;
 }
