@@ -5,6 +5,9 @@ import {
   registrationApprovalModel,
   publicRegistration,
 } from '../models/registrationApprovalModel.js'
+import { institutesModel } from '../models/instituteModel.js'
+import { instituteProfilesModel } from '../models/instituteProfileModel.js'
+import { database } from '../mongo.js'
 import { createDeleteJob } from '../services/dataLifecycleService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
 
@@ -243,6 +246,85 @@ export const deleteUser = asyncHandler(async (req, res) => {
   const model = target.source === 'approval' ? registrationApprovalModel : profilesModel
   const record = await model.findOne(target.filter)
   if (!record) return res.status(404).json({ error: 'User record not found.' })
+
+  const isInstituteAccount =
+    target.source === 'approval' && normalizeRole(record.role) === 'Institutions and Educators'
+
+  if (isInstituteAccount) {
+    const instituteId = normalizeInstituteId(record.instituteId) || String(record.instituteId || '').trim()
+    const instituteName = String(record.instituteName || '').trim()
+
+    let relatedFilter = {}
+    if (instituteId) relatedFilter = { instituteId }
+    else if (instituteName) relatedFilter = { instituteName }
+    else relatedFilter = { _id: record._id }
+
+    const related = await registrationApprovalModel.find(relatedFilter).toArray()
+    const targets = related.length ? related : [record]
+
+    let totalApprovals = 0
+    let totalProfiles = 0
+    let firebaseResult = { status: 'deleted' }
+
+    for (const accountRecord of targets) {
+      const identity = {
+        uid: String(accountRecord.firebaseUid || '').trim(),
+        email: normalizeEmail(accountRecord.email),
+      }
+      const filters = identityFilters(identity)
+      const jobResult = await createDeleteJob(
+        {
+          source: 'approval',
+          targetFilter: { _id: accountRecord._id },
+          identity,
+          approvalFilter: filters.approval,
+          profileFilter: filters.profile,
+          fallbackSource: 'approval',
+        },
+        req.dataLifecycle || req.app?.locals?.dataLifecycle,
+      )
+
+      if (!jobResult.ok) {
+        const firebaseStatus = String(jobResult.firebase?.status || '')
+        if (jobResult.lifecycle?.status === 'needs_attention' || firebaseStatus === 'not_attempted') {
+          return res.status(500).json({ error: 'Server error.', requestId: req.requestId })
+        }
+        const status = firebaseStatus === 'not_configured' ? 503 : 502
+        return res.status(status).json({ error: 'Could not delete Firebase Auth user.' })
+      }
+
+      totalApprovals += Number(jobResult.deleted?.approvals) || 0
+      totalProfiles += Number(jobResult.deleted?.profiles) || 0
+      firebaseResult = jobResult.firebase || firebaseResult
+    }
+
+    const profileFilter = instituteId
+      ? { $or: [{ accountInstituteId: instituteId }, { instituteId: instituteId }, { instituteName }] }
+      : { instituteName }
+    await instituteProfilesModel.deleteMany(profileFilter)
+
+    const instituteFilter = instituteId
+      ? { $or: [{ instituteId: instituteId }, { instituteName }] }
+      : { instituteName }
+    await institutesModel.deleteMany(instituteFilter)
+
+    const otherFilter = instituteId ? { instituteId } : { instituteName }
+    for (const collectionName of ['courseAssignments', 'onlineSessions', 'documents', 'enrollments']) {
+      try {
+        await database.collection(collectionName).deleteMany(otherFilter)
+      } catch {
+        // ignore collection errors
+      }
+    }
+
+    auditUserEvent(req, 'institute_account_deletion_requested', 'requested', 'approval', String(req.params?.id || ''))
+    return res.json({
+      ok: true,
+      firebase: firebaseResult,
+      deleted: { approvals: totalApprovals, profiles: totalProfiles },
+      lifecycle: { status: 'completed' },
+    })
+  }
 
   const identity = getFirebaseIdentity(record, target.source)
   const filters = identityFilters(identity)
