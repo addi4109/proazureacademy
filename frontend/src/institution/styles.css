@@ -13767,6 +13767,7 @@ textarea:focus {
 .institution-dashboard .profile-page {
   position: relative;
   isolation: isolate;
+  color: var(--text-secondary);
   padding: clamp(1.35rem, 2.2vw, 2.5rem);
   overflow: hidden;
   border: 1px solid rgba(16, 43, 80, 0.075);
