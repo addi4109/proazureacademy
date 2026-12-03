@@ -148,8 +148,14 @@ export async function getCertificate(req, res) {
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
   if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
 
-  const certificate = await certificates.findOne({ accountId, courseId })
-  const learnerName = certificate ? await fullNameFor(accountId) : ''
+  const { uid, email } = identity(req)
+  const possibleAccountIds = [accountId]
+  if (uid) possibleAccountIds.push(`uid:${uid}`)
+  if (email) possibleAccountIds.push(`email:${email}`)
+
+  const certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
+  const certificateAccountId = certificate?.accountId || accountId
+  const learnerName = certificate ? await fullNameFor(certificateAccountId) : ''
   return res.json({ certificate: publicCertificate(certificate, learnerName) })
 }
 
@@ -177,9 +183,14 @@ export async function issueCertificate(req, res) {
     return res.json({ certificate: publicCertificate(existing) })
   }
 
+  const { uid, email } = identity(req)
+  const possibleAccountIds = [accountId]
+  if (uid) possibleAccountIds.push(`uid:${uid}`)
+  if (email) possibleAccountIds.push(`email:${email}`)
+
   const [course, enrollment] = await Promise.all([
     findCourse(courseId),
-    enrollments.findOne({ accountId, courseId }),
+    enrollments.findOne({ accountId: { $in: possibleAccountIds }, courseId }),
   ])
 
   if (!course) return res.status(404).json({ error: 'Course not found.' })
@@ -191,7 +202,11 @@ export async function issueCertificate(req, res) {
 
   const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
   if (completedChapters.length < chapterCount) {
-    return res.status(409).json({ error: 'Complete all chapters to earn this certificate.' })
+    return res.status(409).json({
+      error: `Complete all chapters to earn this certificate. (${completedChapters.length}/${chapterCount})`,
+      completedChapters: completedChapters.length,
+      chapterCount,
+    })
   }
 
   const issuedAt = new Date()
