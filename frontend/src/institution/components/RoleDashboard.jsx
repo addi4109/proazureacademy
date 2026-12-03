@@ -748,6 +748,15 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     window.location.replace('/login')
   }
 
+  async function handleDocumentAction(event, record, view) {
+    event.preventDefault()
+    try {
+      await openDocumentFile(record, { view, user })
+    } catch (actionError) {
+      window.alert(actionError?.message || 'Document could not be opened.')
+    }
+  }
+
   function handleTabClick(id) {
     if (id === 'logout') {
       handleSignOut()
