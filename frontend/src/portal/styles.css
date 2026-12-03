@@ -13403,6 +13403,25 @@ textarea:focus {
 /* Fixed sidebar; only content scrolls */
 .user-dashboard .student-sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; }
 .user-dashboard .student-main { margin-left: 260px; height: 100vh; overflow-y: auto; overflow-x: hidden; }
+
+@media (max-width: 900px) {
+  .user-dashboard .student-main {
+    margin-left: 0;
+    height: auto;
+    overflow: visible;
+  }
+
+  .user-dashboard .student-sidebar {
+    position: fixed;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    z-index: 40;
+  }
+
+  .user-dashboard .student-sidebar.student-sidebar--open {
+    transform: translateX(0);
+  }
+}
 .user-dashboard .student-topbar { position: sticky; top: 0; z-index: 20; }
 
 
