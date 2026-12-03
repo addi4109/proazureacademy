@@ -19,7 +19,6 @@ import AdminChoicePage from './AdminChoicePage.jsx'
 import PortalAdminDashboard from './portal-admin/components/AdminDashboard.jsx'
 import Hero from './components/Hero.jsx'
 import Footer from './components/Footer.jsx'
-import ScrollToTop from './components/ScrollToTop.jsx'
 import AboutHero from './components/AboutHero.jsx'
 import LoginPage from './components/LoginPage.jsx'
 import RegisterPage from './components/RegisterPage.jsx'
@@ -1222,9 +1221,6 @@ export default function App() {
         !isPendingApprovalPage &&
         !isForgotPasswordPage &&
         !isResetPasswordPage && <Footer />}
-      {!isAboutPage && !isLoginPage && !isForgotPasswordPage && !isResetPasswordPage && (
-        <ScrollToTop />
-      )}
     </>
   )
 }
