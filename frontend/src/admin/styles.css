@@ -13154,3 +13154,21 @@ html, body { overflow-x: hidden; }
   color: var(--navy);
   font-size: 0.95rem;
 }
+
+
+/* Navbar login/register buttons: blue background */
+.navbar__button--login,
+.navbar__button--register,
+.navbar__links > li > a.navbar__button--register {
+  background: var(--blue) !important;
+  border-color: var(--blue) !important;
+  color: var(--white) !important;
+}
+
+.navbar__button--login:hover,
+.navbar__button--register:hover,
+.navbar__links > li > a.navbar__button--register:hover {
+  background: var(--pale-blue) !important;
+  border-color: var(--blue) !important;
+  color: var(--blue) !important;
+}
