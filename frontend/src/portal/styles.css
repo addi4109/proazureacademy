@@ -8359,11 +8359,24 @@ input.admin-id-card__file {
   text-align: left;
   overflow-y: auto;
   max-height: 100%;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pale-blue) transparent;
 }
 .executive-modal__content::-webkit-scrollbar {
-  display: none;
+  width: 6px;
+}
+
+.executive-modal__content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.executive-modal__content::-webkit-scrollbar-thumb {
+  background: var(--pale-blue);
+  border-radius: 999px;
+}
+
+.executive-modal__content::-webkit-scrollbar-thumb:hover {
+  background: var(--blue);
 }
 
 .executive-modal__eyebrow {
