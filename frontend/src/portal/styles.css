@@ -12942,6 +12942,13 @@ textarea:focus {
   font-style: italic;
 }
 
+.app-certificate__signature-image {
+  max-height: 88px;
+  max-width: 100%;
+  object-fit: contain;
+  margin-bottom: 0.35rem;
+}
+
 .app-certificate__signature strong {
   margin-top: 0.3rem;
   color: var(--text-secondary);

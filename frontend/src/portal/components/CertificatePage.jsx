@@ -3,6 +3,8 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { issueServerCertificateForCourse, loadServerCertificate } from '../lib/certificates.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
+import headOfAcademySignature from '../assets/Head of Academy.png'
+import ceoSignature from '../assets/CEO.png'
 import ErrorState from './ErrorState.jsx'
 import { CertificateSkeleton } from './PortalSkeleton.jsx'
 
@@ -169,12 +171,20 @@ export default function CertificatePage({ courseId }) {
 
           <div className="app-certificate__signatures">
             <div className="app-certificate__signature">
-              <span className="app-certificate__signature-name">Mohini Arkas</span>
+              <img
+                className="app-certificate__signature-image"
+                src={headOfAcademySignature}
+                alt="Head of Academy signature"
+              />
               <strong>Head of Academy</strong>
             </div>
 
             <div className="app-certificate__signature">
-              <span className="app-certificate__signature-name">Bapu Arkas</span>
+              <img
+                className="app-certificate__signature-image"
+                src={ceoSignature}
+                alt="CEO signature"
+              />
               <strong>CEO</strong>
             </div>
           </div>
