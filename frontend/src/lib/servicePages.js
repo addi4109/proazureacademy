@@ -201,7 +201,8 @@ export const servicePages = [
         'Industry Expert Identification',
         'Session Planning',
         'Interaction',
-        'Feedback and Evaluation',
+        'Feedback',
+        'Evaluation',
       ],
     },
     intro: [
