@@ -8274,7 +8274,7 @@ input.admin-id-card__file {
 
 .executive-modal {
   position: relative;
-  width: min(1400px, 96vw);
+  width: min(1100px, 96vw);
   max-height: calc(100vh - 3rem);
   overflow: hidden;
   padding: 1.5rem;
