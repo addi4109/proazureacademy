@@ -300,6 +300,22 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const profileCompletion = Math.round(
     (profileSteps.filter(Boolean).length / profileSteps.length) * 100,
   )
+  const instituteProfileSteps = isInstitutionDashboard
+    ? [
+        Boolean(instituteProfile?.logoUrl),
+        Boolean(instituteProfile?.instituteName),
+        Boolean(instituteProfile?.instituteType),
+        Boolean(instituteProfile?.instituteCode),
+        Boolean(instituteProfile?.establishedYear),
+        Boolean(instituteProfile?.affiliatedUniversityBoard),
+        Boolean(instituteProfile?.location),
+        Boolean(instituteProfile?.departments),
+        Boolean(instituteProfile?.coursesOffered),
+      ]
+    : profileSteps
+  const profileComplete = isInstitutionDashboard
+    ? instituteProfileSteps.every(Boolean)
+    : profileCompletion >= 100
   const enrolledCourses = enrolledCourseIds
     .map((id) => userCourses.find((course) => course.id === id))
     .filter(Boolean)
@@ -756,6 +772,14 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     }
   }
 
+  useEffect(() => {
+    if (!profileComplete) {
+      setActiveTab('profile')
+      setTabInUrl('profile')
+      window.localStorage.setItem(tabStorageKey, 'profile')
+    }
+  }, [profileComplete])
+
   async function handleSignOut() {
     try {
       await signOut(firebaseAuth)
@@ -782,6 +806,14 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   function handleTabClick(id) {
     if (id === 'logout') {
       handleSignOut()
+      return
+    }
+
+    if (!profileComplete && id !== 'profile') {
+      setActiveTab('profile')
+      setTabInUrl('profile')
+      window.localStorage.setItem(tabStorageKey, 'profile')
+      setSidebarOpen(false)
       return
     }
 

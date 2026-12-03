@@ -399,7 +399,23 @@ export default function UserDashboard() {
     { id: 'profile', label: 'Profile Completion', count: profileCompletion, Icon: ProfileIcon, unit: '%' },
   ]
 
+  useEffect(() => {
+    if (profileCompletion < 100) {
+      setActiveTab('profile')
+      setTabInUrl('profile')
+      saveUserActiveTab('profile', user)
+    }
+  }, [profileCompletion, user])
+
   function handleTabClick(id) {
+    if (profileCompletion < 100 && id !== 'profile') {
+      setActiveTab('profile')
+      setTabInUrl('profile')
+      saveUserActiveTab('profile', user)
+      setSidebarOpen(false)
+      return
+    }
+
     setActiveTab(id)
     setTabInUrl(id)
     saveUserActiveTab(id, user)

@@ -6,6 +6,7 @@ import BackButton from './BackButton.jsx'
 import { firebaseAuth } from '../lib/firebase.js'
 import {
   createPortalHandoff,
+  fetchMyInstituteProfile,
   fetchRegistrationStatus,
   loadProfileFromDb,
   verifyLoginCaptcha,
@@ -146,6 +147,38 @@ export default function LoginPage() {
         }
       }
 
+      const userSteps = [
+        Boolean(profile?.image),
+        Boolean(profile?.name?.trim()),
+        Boolean(profile?.phone?.trim()),
+        Boolean(profile?.location?.trim()),
+        Boolean(profile?.bio?.trim()),
+        Boolean(profile?.options?.length),
+      ]
+      let profileIncomplete = !userSteps.every(Boolean)
+      if (effectiveRole === 'Institutions and Educators') {
+        try {
+          const instituteProfile = await fetchMyInstituteProfile({
+            email: user.email || email,
+            uid: user.uid,
+          })
+          const instituteSteps = [
+            Boolean(instituteProfile?.logoUrl),
+            Boolean(instituteProfile?.instituteName),
+            Boolean(instituteProfile?.instituteType),
+            Boolean(instituteProfile?.instituteCode),
+            Boolean(instituteProfile?.establishedYear),
+            Boolean(instituteProfile?.affiliatedUniversityBoard),
+            Boolean(instituteProfile?.location),
+            Boolean(instituteProfile?.departments),
+            Boolean(instituteProfile?.coursesOffered),
+          ]
+          profileIncomplete = !instituteSteps.every(Boolean)
+        } catch {
+          profileIncomplete = true
+        }
+      }
+
       const portalUrl = getPortalUrlForRole(effectiveRole)
       if (portalUrl) {
         const portalId = getPortalIdForRole(effectiveRole)
@@ -156,6 +189,7 @@ export default function LoginPage() {
             portal: portalId,
           })
           const target = new URL(portalUrl)
+          if (profileIncomplete) target.search = '?tab=profile'
           target.hash = new URLSearchParams({
             handoff: customToken,
             role: effectiveRole,
@@ -169,7 +203,10 @@ export default function LoginPage() {
         }
       }
 
-      window.location.replace(getDashboardPathForRole(effectiveRole))
+      window.location.replace(
+        getDashboardPathForRole(effectiveRole) +
+          (profileIncomplete ? '?tab=profile' : ''),
+      )
     } catch (error) {
       setFormError(getLoginErrorMessage(error))
     } finally {

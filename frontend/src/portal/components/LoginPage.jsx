@@ -4,7 +4,7 @@ import loginImage from '../assets/login-books.jpg'
 import BackButton from '../../components/BackButton.jsx'
 import Turnstile from '../../components/Turnstile.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { fetchRegistrationStatus, loadProfileFromDb, verifyLoginCaptcha } from '../lib/executiveTeam.js'
+import { fetchMyInstituteProfile, fetchRegistrationStatus, loadProfileFromDb, verifyLoginCaptcha } from '../lib/executiveTeam.js'
 import { getAccountId } from '../../lib/userData.js'
 import { loadPendingRegistration } from '../../lib/pendingRegistration.js'
 import { completePendingRegistration } from '../lib/registrationActivation.js'
@@ -147,7 +147,42 @@ export default function LoginPage() {
         }
       }
 
-      window.location.replace(getDashboardPathForRole(effectiveRole))
+      const userSteps = [
+        Boolean(profile?.image),
+        Boolean(profile?.name?.trim()),
+        Boolean(profile?.phone?.trim()),
+        Boolean(profile?.location?.trim()),
+        Boolean(profile?.bio?.trim()),
+        Boolean(profile?.options?.length),
+      ]
+      let profileIncomplete = !userSteps.every(Boolean)
+      if (effectiveRole === 'Institutions and Educators') {
+        try {
+          const instituteProfile = await fetchMyInstituteProfile({
+            email: user.email || email,
+            uid: user.uid,
+          })
+          const instituteSteps = [
+            Boolean(instituteProfile?.logoUrl),
+            Boolean(instituteProfile?.instituteName),
+            Boolean(instituteProfile?.instituteType),
+            Boolean(instituteProfile?.instituteCode),
+            Boolean(instituteProfile?.establishedYear),
+            Boolean(instituteProfile?.affiliatedUniversityBoard),
+            Boolean(instituteProfile?.location),
+            Boolean(instituteProfile?.departments),
+            Boolean(instituteProfile?.coursesOffered),
+          ]
+          profileIncomplete = !instituteSteps.every(Boolean)
+        } catch {
+          profileIncomplete = true
+        }
+      }
+
+      window.location.replace(
+        getDashboardPathForRole(effectiveRole) +
+          (profileIncomplete ? '?tab=profile' : ''),
+      )
     } catch (error) {
       setFormError(getLoginErrorMessage(error))
     } finally {

@@ -529,6 +529,19 @@ export default function AdminDashboard() {
   const instituteLogoInputRef = useRef(null)
 
   useEffect(() => {
+    if (!isAdminAuthenticated()) {
+      window.location.replace('/admin/login')
+      return
+    }
+
+    const handlePageShow = () => {
+      if (!isAdminAuthenticated()) window.location.replace('/admin/login')
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
+  }, [])
+
+  useEffect(() => {
     if (!isAdminAuthenticated()) return
 
     let active = true
@@ -2587,7 +2600,7 @@ export default function AdminDashboard() {
       await logoutAdmin()
     } catch {}
     clearAdminToken()
-    window.location.href = '/admin/login'
+    window.location.replace('/admin/login')
   }
 
   const approvedInstituteAccounts = registrations.filter(

@@ -121,6 +121,20 @@ export default function InstituteProfilePage({
   }
 
   const displayedLogo = (isEditing ? logoPreview : instituteProfile?.logoUrl) || defaultProfileImage
+  const instituteSteps = [
+    Boolean(instituteProfile?.logoUrl || logoPreview),
+    Boolean(instituteProfile?.instituteName),
+    Boolean(instituteProfile?.instituteType),
+    Boolean(instituteProfile?.instituteCode),
+    Boolean(instituteProfile?.establishedYear),
+    Boolean(instituteProfile?.affiliatedUniversityBoard),
+    Boolean(instituteProfile?.location),
+    Boolean(instituteProfile?.departments),
+    Boolean(instituteProfile?.coursesOffered),
+  ]
+  const completion = Math.round(
+    (instituteSteps.filter(Boolean).length / instituteSteps.length) * 100,
+  )
 
   return (
     <section className="student-page-card profile-page">
@@ -144,6 +158,12 @@ export default function InstituteProfilePage({
               {message && <p className="profile-save-message">{message}</p>}
             </div>
           </div>
+
+          {completion < 100 && (
+            <p className="contact-form__error" role="alert">
+              Please complete your institute profile to 100% to access the portal. ({completion}% complete)
+            </p>
+          )}
 
           <div className="profile-editor">
             <div className="profile-editor__photo">

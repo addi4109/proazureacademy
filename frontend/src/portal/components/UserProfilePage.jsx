@@ -25,6 +25,7 @@ export default function UserProfilePage({
   user,
   profile,
   setProfile,
+  completion = 0,
   showEditButton = true,
   facultyMode = false,
 }) {
@@ -182,6 +183,12 @@ export default function UserProfilePage({
           {saveMessage && <p className="profile-save-message">{saveMessage}</p>}
         </div>
       </div>
+
+      {completion < 100 && (
+        <p className="contact-form__error" role="alert">
+          Please complete your profile to 100% to access the portal. ({completion}% complete)
+        </p>
+      )}
 
       <div className="profile-editor">
         <div className="profile-editor__photo">
