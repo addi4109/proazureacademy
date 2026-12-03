@@ -450,7 +450,7 @@ body {
 }
 
 .hero__overlay {
-  background: rgba(var(--navy-rgb), 0.68);
+  background: rgba(var(--navy-rgb), 0.6);
 }
 
 .hero__content {
