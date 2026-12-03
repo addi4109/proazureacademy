@@ -5701,7 +5701,7 @@ body:has(.auth-page) {
 
 .admin-sidebar,
 .student-sidebar {
-  overflow-y: auto;
+  overflow: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--white-rgb), 0.32) transparent;
 }
@@ -7039,7 +7039,7 @@ body:has(.auth-page) {
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 1.25rem;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 1.1rem 1.25rem;
 }
 
@@ -8350,9 +8350,9 @@ input.admin-id-card__file {
 
 .executive-modal {
   position: relative;
-  width: min(560px, 100%);
+  width: min(1600px, 96vw);
   max-height: calc(100vh - 3rem);
-  overflow-y: auto;
+  overflow: hidden;
   padding: 1.5rem;
   background: var(--white);
   border: 1px solid var(--border);
@@ -8970,7 +8970,7 @@ input.admin-id-card__file {
   left: 0;
   z-index: 20;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
   scrollbar-width: thick;
   scrollbar-color: var(--blue) var(--pale-blue);
   border-width: 0 1px 0 0;
@@ -9815,7 +9815,7 @@ input.admin-id-card__file {
   width: min(100%, 460px);
   max-height: 100%;
   padding: 2rem;
-  overflow-y: auto;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--white);
@@ -12040,7 +12040,7 @@ textarea:focus {
   width: min(460px, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   padding: 1.75rem;
-  overflow-y: auto;
+  overflow: hidden;
   transform: translate(-50%, -50%);
   background: var(--white);
   border-radius: 18px;
