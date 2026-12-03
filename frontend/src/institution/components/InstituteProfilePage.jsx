@@ -90,7 +90,7 @@ export default function InstituteProfilePage({
     const year = draft.establishedYear.trim()
     const currentYear = new Date().getFullYear()
 
-    if (!/^\\d{4}$/.test(year) || Number(year) < 1800 || Number(year) > currentYear) {
+    if (!/^\d{4}$/.test(year) || Number(year) < 1800 || Number(year) > currentYear) {
       setMessage(`Please enter a valid established year between 1800 and ${currentYear}.`)
       return
     }
