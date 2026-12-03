@@ -78,6 +78,7 @@ export default function PendingApprovalPage() {
             </div>
             <h2>Registration successful</h2>
             <p>Your account is currently under review. Once it is approved, you will be able to sign in to your dashboard.</p>
+            <p className="pending-approval__contact">If you need any assistance in the meantime, please contact us at <a href="mailto:proazureacademy@gmail.com">proazureacademy@gmail.com</a>.</p>
           </article>
         </div>
       </section>

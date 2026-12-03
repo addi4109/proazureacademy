@@ -9882,6 +9882,7 @@ input.admin-id-card__file {
 }
 
 .pending-approval {
+  text-align: center;
   width: min(100%, 460px);
   max-height: 100%;
   padding: 2rem;
@@ -13543,3 +13544,7 @@ textarea:focus {
   transform: translateY(-2px) scale(1.03) !important;
   box-shadow: 0 12px 28px rgba(var(--blue-rgb, 23, 105, 170), 0.35) !important;
 }
+
+.pending-approval__contact { margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-secondary); }
+.pending-approval__contact a { color: var(--azure); font-weight: 600; text-decoration: none; }
+.pending-approval__contact a:hover { text-decoration: underline; }
