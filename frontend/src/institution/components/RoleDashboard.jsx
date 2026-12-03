@@ -1297,7 +1297,9 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                                   download={document.fileName || document.title}
                                   onClick={(event) => handleDocumentAction(event, document, false)}
                                 >
-                                  Download
+                                  {openingDocumentId === String(document.id || document._id)
+                                    ? 'Loading...'
+                                    : 'Download'}
                                 </a>
                               </div>
                             </td>
