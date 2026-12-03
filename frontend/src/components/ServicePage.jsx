@@ -224,7 +224,7 @@ export default function ServicePage({ service }) {
                   <img key={placement.id} src={placement.imageUrl} alt={placement.name} />
                 ))}
               </div>
-            )
+            )}
           </div>
         </section>
       ) : null}
