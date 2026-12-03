@@ -517,12 +517,58 @@ const roles = [
   },
 ]
 
+function ImpactNumber({ value }) {
+  const ref = useRef(null)
+  const [display, setDisplay] = useState(0)
+  const started = useRef(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) {
+      setDisplay(value)
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting || started.current) return
+          started.current = true
+          const duration = 1500
+          const startTime = performance.now()
+          const animate = (now) => {
+            const progress = Math.min((now - startTime) / duration, 1)
+            const eased = 1 - Math.pow(1 - progress, 3)
+            setDisplay(Math.round(value * eased))
+            if (progress < 1) requestAnimationFrame(animate)
+          }
+          requestAnimationFrame(animate)
+          observer.unobserve(el)
+        })
+      },
+      { threshold: 0.3 },
+    )
+
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [value])
+
+  return (
+    <p className="impact-card__number" ref={ref}>
+      {display.toLocaleString()}
+    </p>
+  )
+}
+
 function ImpactCard({ title, description, value, href, ...props }) {
   const content = (
     <>
       <h3 className="impact-card__title">{title}</h3>
       <div className="impact-card__body">
-        <p className="impact-card__number">{value}</p>
+        <ImpactNumber value={value} />
         <p className="impact-card__description">{description}</p>
       </div>
     </>
