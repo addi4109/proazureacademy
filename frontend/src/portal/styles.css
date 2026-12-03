@@ -9315,8 +9315,9 @@ input.admin-id-card__file {
 
 .course-page__dashboard-button--compact {
   margin-left: auto;
-  width: auto;
-  padding: 0.5rem 1rem;
+  width: fit-content;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
   border-radius: 999px;
 }
 
