@@ -1931,16 +1931,22 @@ body {
 }
 
 .footer__brand p {
-  margin: 1.25rem 0 1.5rem;
+  margin: 1.25rem auto 1.5rem;
   max-width: 270px;
   font-size: 0.9rem;
   line-height: 1.7;
   color: var(--border);
+  text-align: center;
+}
+
+.footer__socials {
+  justify-content: center;
 }
 
 .footer__socials {
   display: flex;
   gap: 0.6rem;
+  justify-content: center;
 }
 
 .footer__socials a {
