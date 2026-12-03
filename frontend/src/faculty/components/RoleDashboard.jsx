@@ -249,6 +249,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const [coursesReloadKey, setCoursesReloadKey] = useState(0)
   const [learningVisibleLimit, setLearningVisibleLimit] = useState(9)
   const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
+  const [enrollingCourseId, setEnrollingCourseId] = useState(null)
   const [progressByCourseId, setProgressByCourseId] = useState({})
   const [profile, setProfile] = useState(() => loadUserProfile(firebaseAuth.currentUser))
   const [certificateCount, setCertificateCount] = useState(0)
@@ -787,7 +788,9 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
 
   async function handleOpenCourse(program) {
     if (!program.id) return
+    if (enrollingCourseId) return
 
+    setEnrollingCourseId(program.id)
     try {
       const result = await registerForCourse(program.id, role, user)
       if (!result.ok) {
@@ -799,6 +802,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       setSidebarOpen(false)
     } catch (error) {
       window.alert(error?.message || 'Could not register for this course.')
+    } finally {
+      setEnrollingCourseId(null)
     }
   }
 
@@ -1492,10 +1497,16 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                           <button
                             className="student-program-card__button"
                             type="button"
-                            disabled={enrolledCourseIds.includes(program.id)}
+                            disabled={enrolledCourseIds.includes(program.id) || enrollingCourseId === program.id}
                             onClick={() => handleOpenCourse(program)}
                           >
-                            {enrolledCourseIds.includes(program.id) ? 'Enrolled' : 'Enroll Now'}
+                            {enrollingCourseId === program.id ? (
+                              <span className="auth-submit__spinner" aria-hidden="true" />
+                            ) : enrolledCourseIds.includes(program.id) ? (
+                              'Enrolled'
+                            ) : (
+                              'Enroll Now'
+                            )}
                           </button>
                         </div>
                       </article>
@@ -1736,8 +1747,15 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                                   ? handleTabClick('my-learnings')
                                   : handleOpenCourse(program)
                               }
+                              disabled={!enrolled && enrollingCourseId === program.id}
                             >
-                              {enrolled ? 'Go to My Learning' : 'Enroll Now'}
+                              {!enrolled && enrollingCourseId === program.id ? (
+                                <span className="auth-submit__spinner" aria-hidden="true" />
+                              ) : enrolled ? (
+                                'Go to My Learning'
+                              ) : (
+                                'Enroll Now'
+                              )}
                             </button>
                           </div>
                         </article>
