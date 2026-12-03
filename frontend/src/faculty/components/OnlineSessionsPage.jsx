@@ -111,11 +111,13 @@ export default function OnlineSessionsPage() {
 
   return (
     <section className="student-page-card student-sessions-page">
-      <div className="student-sessions-page__header">
-        <span className="student-program-card__eyebrow">Live Learning</span>
-        <h2>Online Sessions</h2>
-        <p>Join live online sessions from ProAzure Academy.</p>
-      </div>
+      {(loading || authRequired || loadError || sessions.length > 0) && (
+        <div className="student-sessions-page__header">
+          <span className="student-program-card__eyebrow">Live Learning</span>
+          <h2>Online Sessions</h2>
+          <p>Join live online sessions from ProAzure Academy.</p>
+        </div>
+      )}
 
       {message && (
         <p className="student-session-notice" role="status">
