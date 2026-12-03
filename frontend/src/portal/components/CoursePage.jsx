@@ -973,7 +973,10 @@ export default function CoursePage({ courseId }) {
                 </article>
               )}
 
-              {certificateReady && (
+              {(certificateReady ||
+                (Array.isArray(course?.chapterDetails) &&
+                  course.chapterDetails.length > 0 &&
+                  completedChapters.length >= course.chapterDetails.length)) && (
                 <section className="course-page__certificate">
                   <div>
                     <span className="course-page__certificate-kicker">Course completed</span>
