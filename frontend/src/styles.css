@@ -11863,12 +11863,22 @@ textarea:focus {
   overflow: hidden;
 }
 
+.ic-marquees {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 2.75rem;
+}
+
 .ic-marquee {
   position: relative;
-  margin-top: 2.75rem;
+  margin-top: 0;
   overflow: hidden;
   mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.ic-marquee--reverse .ic-marquee__track {
+  animation-direction: reverse;
 }
 
 .ic-marquee__track {
@@ -11901,6 +11911,13 @@ textarea:focus {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  filter: grayscale(1) opacity(0.6);
+  transition: filter 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+}
+
+.ic-marquee__item:hover .ic-marquee__logo {
+  filter: grayscale(0) opacity(1);
+  transform: scale(1.05);
 }
 
 @keyframes ic-marquee-scroll {
