@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { issueServerCertificateForCourse, loadServerCertificate } from '../lib/certificates.js'
+import { fetchLearningProgress } from '../lib/executiveTeam.js'
 import certificateLogo from '../assets/ProAzure Academy Logo with Spark Accent.webp'
 import headOfAcademySignature from '../assets/Head of Academy.png'
 import ceoSignature from '../assets/CEO.png'
@@ -15,10 +16,20 @@ async function resolveCertificate(courseId, user) {
   const certificate = await loadServerCertificate(courseId, user)
   if (certificate) return certificate
 
+  let completedChapters = null
   try {
-    return await issueServerCertificateForCourse(courseId, user)
+    const progress = await fetchLearningProgress(courseId, user)
+    completedChapters = Array.isArray(progress?.completedChapters)
+      ? progress.completedChapters
+      : null
+  } catch {
+    completedChapters = null
+  }
+
+  try {
+    return await issueServerCertificateForCourse(courseId, user, completedChapters)
   } catch (error) {
-    if (error?.status === 404) return null
+    if (error?.status === 404 || error?.status === 409) return null
     throw error
   }
 }

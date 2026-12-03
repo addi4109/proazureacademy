@@ -116,8 +116,12 @@ export async function loadServerCertificate(courseId, user = firebaseAuth.curren
   return certificate ? storeCertificate(courseId, certificate, user) : null
 }
 
-export async function issueServerCertificateForCourse(courseId, user = firebaseAuth.currentUser) {
-  const certificate = await issueServerCertificate(courseId, user)
+export async function issueServerCertificateForCourse(
+  courseId,
+  user = firebaseAuth.currentUser,
+  completedChapters = null,
+) {
+  const certificate = await issueServerCertificate(courseId, user, completedChapters)
   return certificate ? storeCertificate(courseId, certificate, user) : null
 }
 

@@ -506,7 +506,7 @@ export default function CoursePage({ courseId }) {
     const serverCompleted = normalizeCompletedChapters(progress)
     const chapters = getChapters()
     if (chapters.length && serverCompleted.length >= chapters.length && !certificateReady) {
-      issueServerCertificateForCourse(courseId, authUser)
+      issueServerCertificateForCourse(courseId, authUser, serverCompleted)
         .then((certificate) => {
           if (certificate) setCertificateReady(true)
         })
@@ -530,7 +530,7 @@ export default function CoursePage({ courseId }) {
 
       const chapters = getChapters()
       if (chapters.length && serverCompleted.length >= chapters.length && !certificateReady) {
-        const certificate = await issueServerCertificateForCourse(courseId, authUser)
+        const certificate = await issueServerCertificateForCourse(courseId, authUser, nextCompleted)
         if (certificate) setCertificateReady(true)
       }
 
@@ -639,7 +639,7 @@ export default function CoursePage({ courseId }) {
         setShowWelcome(welcomeRequested && completionPercent === 0 && !welcomeSeen)
 
         if (!certificateData && chapters.length && serverCompleted.length >= chapters.length) {
-          issueServerCertificateForCourse(courseId, authUser)
+          issueServerCertificateForCourse(courseId, authUser, serverCompleted)
             .then((certificate) => {
               if (active && certificate) setCertificateReady(true)
             })

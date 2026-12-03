@@ -183,7 +183,12 @@ export async function issueCertificate(req, res) {
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
   if (!courseId) return res.status(400).json({ error: 'courseId is required.' })
 
-  const existing = await certificates.findOne({ accountId, courseId })
+  const { uid, email } = identity(req)
+  const possibleAccountIds = [accountId]
+  if (uid) possibleAccountIds.push(`uid:${uid}`)
+  if (email) possibleAccountIds.push(`email:${email}`)
+
+  const existing = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
   let learnerName = ''
   try {
     learnerName = await learnerNameFor(req)
@@ -203,13 +208,16 @@ export async function issueCertificate(req, res) {
     return res.json({ certificate: publicCertificate(existing) })
   }
 
-  const { uid, email } = identity(req)
-  const possibleAccountIds = [accountId]
-  if (uid) possibleAccountIds.push(`uid:${uid}`)
-  if (email) possibleAccountIds.push(`email:${email}`)
+  async function findCourseById(id) {
+    if (ObjectId.isValid(id)) {
+      const found = await courses.findOne({ _id: new ObjectId(id) })
+      if (found) return found
+    }
+    return courses.findOne({ _id: id })
+  }
 
   const [course, enrollment] = await Promise.all([
-    findCourse(courseId),
+    findCourseById(courseId),
     enrollments.findOne({ accountId: { $in: possibleAccountIds }, courseId }),
   ])
 
@@ -220,7 +228,9 @@ export async function issueCertificate(req, res) {
     return res.status(409).json({ error: 'This course has no chapters to complete.' })
   }
 
-  const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
+  const bodyCompleted = normalizeCompletedChapters(req.body?.completedChapters)
+  const enrollmentCompleted = normalizeCompletedChapters(enrollment?.completedChapters)
+  const completedChapters = enrollmentCompleted.length >= bodyCompleted.length ? enrollmentCompleted : bodyCompleted
   if (completedChapters.length < chapterCount) {
     return res.status(409).json({
       error: `Complete all chapters to earn this certificate. (${completedChapters.length}/${chapterCount})`,

@@ -935,10 +935,15 @@ export function fetchServerCertificates(user = firebaseAuth.currentUser) {
   )
 }
 
-export function issueServerCertificate(courseId, user = firebaseAuth.currentUser) {
+export function issueServerCertificate(courseId, user = firebaseAuth.currentUser, completedChapters = null) {
+  const options = { method: 'POST' }
+  if (Array.isArray(completedChapters)) {
+    options.headers = { 'Content-Type': 'application/json' }
+    options.body = JSON.stringify({ completedChapters })
+  }
   return authenticatedRequest(
     `/v1/certificates/${encodeURIComponent(courseId)}/issue`,
-    { method: 'POST' },
+    options,
     user,
   ).then((data) => data.certificate || null)
 }
