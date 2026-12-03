@@ -265,11 +265,21 @@ export const deleteUser = asyncHandler(async (req, res) => {
     let totalApprovals = 0
     let totalProfiles = 0
     let firebaseResult = { status: 'deleted' }
+    const relatedAccountIds = []
+    const relatedResetClauses = []
 
     for (const accountRecord of targets) {
       const identity = {
         uid: String(accountRecord.firebaseUid || '').trim(),
         email: normalizeEmail(accountRecord.email),
+      }
+      if (identity.uid) {
+        relatedAccountIds.push(`uid:${identity.uid}`)
+        relatedResetClauses.push({ uid: identity.uid })
+      }
+      if (identity.email) {
+        relatedAccountIds.push(`email:${identity.email}`)
+        relatedResetClauses.push({ email: identity.email })
       }
       const filters = identityFilters(identity)
       const jobResult = await createDeleteJob(
@@ -317,6 +327,23 @@ export const deleteUser = asyncHandler(async (req, res) => {
       }
     }
 
+    // Cascade per-account data (learning progress, reset tokens) without touching certificates.
+    try {
+      const uniqueAccountIds = [...new Set(relatedAccountIds)]
+      if (uniqueAccountIds.length) {
+        await database.collection('learningEnrollments').deleteMany({ accountId: { $in: uniqueAccountIds } })
+      }
+    } catch {
+      // ignore collection errors
+    }
+    try {
+      if (relatedResetClauses.length) {
+        await database.collection('passwordResetTokens').deleteMany({ $or: relatedResetClauses })
+      }
+    } catch {
+      // ignore collection errors
+    }
+
     auditUserEvent(req, 'institute_account_deletion_requested', 'requested', 'approval', String(req.params?.id || ''))
     return res.json({
       ok: true,
@@ -351,6 +378,39 @@ export const deleteUser = asyncHandler(async (req, res) => {
 
   if (!result.deleted.approvals && !result.deleted.profiles) {
     return res.status(404).json({ error: 'User record not found.' })
+  }
+
+  // Cascade per-account data without touching certificates.
+  try {
+    const accountIds = [
+      identity.uid ? `uid:${identity.uid}` : '',
+      identity.email ? `email:${identity.email}` : '',
+    ].filter(Boolean)
+    if (accountIds.length) {
+      await database.collection('learningEnrollments').deleteMany({ accountId: { $in: accountIds } })
+    }
+  } catch {
+    // ignore collection errors
+  }
+  try {
+    const enrollmentClauses = []
+    if (identity.uid) enrollmentClauses.push({ firebaseUid: identity.uid })
+    if (identity.email) enrollmentClauses.push({ email: identity.email })
+    if (enrollmentClauses.length) {
+      await database.collection('enrollments').deleteMany({ $or: enrollmentClauses })
+    }
+  } catch {
+    // ignore collection errors
+  }
+  try {
+    const tokenClauses = []
+    if (identity.uid) tokenClauses.push({ uid: identity.uid })
+    if (identity.email) tokenClauses.push({ email: identity.email })
+    if (tokenClauses.length) {
+      await database.collection('passwordResetTokens').deleteMany({ $or: tokenClauses })
+    }
+  } catch {
+    // ignore collection errors
   }
 
   auditUserEvent(req, 'user_deletion_requested', 'requested', target.source, String(req.params?.id || ''))

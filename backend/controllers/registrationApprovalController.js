@@ -6,6 +6,7 @@ import {
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { ensureInstituteIds, findInstituteByIdentifier } from '../services/instituteIdService.js'
 import { profilesModel } from '../models/profileModel.js'
+import { database } from '../mongo.js'
 import { createDeleteJob } from '../services/dataLifecycleService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
 
@@ -729,6 +730,38 @@ function deleteInstituteMember(role, label, responseKey) {
       }
       const status = firebaseStatus === 'not_configured' ? 503 : 502
       return res.status(status).json({ error: 'Could not delete this account.' })
+    }
+
+    // Cascade per-account data without touching certificates.
+    const uid = normalizeUid(target.record.firebaseUid)
+    const email = normalizeEmail(target.record.email)
+    try {
+      const accountIds = [uid ? `uid:${uid}` : '', email ? `email:${email}` : ''].filter(Boolean)
+      if (accountIds.length) {
+        await database.collection('learningEnrollments').deleteMany({ accountId: { $in: accountIds } })
+      }
+    } catch {
+      // ignore collection errors
+    }
+    try {
+      const enrollmentClauses = []
+      if (uid) enrollmentClauses.push({ firebaseUid: uid })
+      if (email) enrollmentClauses.push({ email })
+      if (enrollmentClauses.length) {
+        await database.collection('enrollments').deleteMany({ $or: enrollmentClauses })
+      }
+    } catch {
+      // ignore collection errors
+    }
+    try {
+      const tokenClauses = []
+      if (uid) tokenClauses.push({ uid })
+      if (email) tokenClauses.push({ email })
+      if (tokenClauses.length) {
+        await database.collection('passwordResetTokens').deleteMany({ $or: tokenClauses })
+      }
+    } catch {
+      // ignore collection errors
     }
 
     auditRegistrationEvent(req, 'user_deletion_requested', 'requested', String(target.record._id))
