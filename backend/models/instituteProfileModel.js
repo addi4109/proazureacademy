@@ -15,7 +15,7 @@ export function publicInstituteProfile(profile) {
     profileCompleted: Boolean(profile.profileCompletedAt),
     instituteName: String(profile.instituteName || ''),
     instituteType: String(profile.instituteType || ''),
-    registrationNumber: String(profile.registrationNumber || ''),
+    instituteCode: String(profile.instituteCode || ''),
     establishedYear: String(profile.establishedYear || ''),
     affiliatedUniversityBoard: String(profile.affiliatedUniversityBoard || ''),
     location: String(profile.location || ''),

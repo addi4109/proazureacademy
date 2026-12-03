@@ -726,7 +726,7 @@ function appendInstituteProfileFields(body, values) {
     'accountEmail',
     'instituteName',
     'instituteType',
-    'registrationNumber',
+    'instituteCode',
     'establishedYear',
     'affiliatedUniversityBoard',
     'location',

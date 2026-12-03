@@ -17,7 +17,7 @@ const profileFields = [
   'accountEmail',
   'instituteName',
   'instituteType',
-  'registrationNumber',
+  'instituteCode',
   'establishedYear',
   'affiliatedUniversityBoard',
   'location',
@@ -102,7 +102,7 @@ export const listMyInstituteProfile = asyncHandler(async (req, res) => {
 })
 
 const areProfileFieldsComplete = (fields) => {
-  const requiredFields = ['instituteName', 'instituteType', 'registrationNumber', 'establishedYear', 'location', 'departments']
+  const requiredFields = ['instituteName', 'instituteType', 'instituteCode', 'establishedYear', 'location', 'departments']
   return requiredFields.every((field) => text(fields[field]))
 }
 
@@ -172,7 +172,7 @@ export const saveMyInstituteProfile = asyncHandler(async (req, res) => {
   const profileFieldsToSave = {
     instituteName: resolvedInstituteName,
     instituteType: pick('instituteType'),
-    registrationNumber: pick('registrationNumber'),
+    instituteCode: pick('instituteCode'),
     establishedYear: String(year),
     affiliatedUniversityBoard: pick('affiliatedUniversityBoard'),
     location: pick('location'),

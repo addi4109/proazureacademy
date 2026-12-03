@@ -952,10 +952,10 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                         <dd>{instituteProfile.instituteId}</dd>
                       </div>
                     )}
-                    {instituteProfile.registrationNumber && (
+                    {instituteProfile.instituteCode && (
                       <div>
-                        <dt>Registration No.</dt>
-                        <dd>{instituteProfile.registrationNumber}</dd>
+                        <dt>Institute Code</dt>
+                        <dd>{instituteProfile.instituteCode}</dd>
                       </div>
                     )}
                     {instituteProfile.establishedYear && (

@@ -8,7 +8,7 @@ const text = (value) => String(value || '').trim()
 const escapeRegExp = (value) => String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const profileDetailFields = [
   'instituteType',
-  'registrationNumber',
+  'instituteCode',
   'establishedYear',
   'affiliatedUniversityBoard',
   'location',

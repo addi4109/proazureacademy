@@ -6,7 +6,7 @@ const MAX_LOGO_BYTES = 8 * 1024 * 1024
 
 const profileFieldDefs = [
   { name: 'instituteType', label: 'Institute Type', placeholder: 'e.g. Engineering College' },
-  { name: 'registrationNumber', label: 'Registration Number', placeholder: 'Enter registration number' },
+  { name: 'instituteCode', label: 'Institute Code', placeholder: 'Enter institute code' },
   { name: 'establishedYear', label: 'Established Year', placeholder: 'e.g. 1998' },
   {
     name: 'affiliatedUniversityBoard',

@@ -1682,7 +1682,7 @@ export default function AdminDashboard() {
       accountEmail: editingInstituteProfile?.accountEmail || '',
       instituteName: String(data.get('instituteName') || '').trim(),
       instituteType: String(data.get('instituteType') || '').trim(),
-      registrationNumber: String(data.get('registrationNumber') || '').trim(),
+      instituteCode: String(data.get('instituteCode') || '').trim(),
       establishedYear: String(data.get('establishedYear') || '').trim(),
       affiliatedUniversityBoard: String(data.get('affiliatedUniversityBoard') || '').trim(),
       location: String(data.get('location') || '').trim(),
@@ -5349,13 +5349,13 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div className="admin-field">
-                      <label htmlFor="institute-registration-number">Institute Registration No.</label>
+                      <label htmlFor="institute-registration-number">Institute Code</label>
                       <input
                         id="institute-registration-number"
-                        name="registrationNumber"
+                        name="instituteCode"
                         type="text"
                         placeholder="e.g. REG/2024/00123"
-                        defaultValue={editingInstituteProfile?.registrationNumber || ''}
+                        defaultValue={editingInstituteProfile?.instituteCode || ''}
                       />
                     </div>
                     <div className="admin-field">

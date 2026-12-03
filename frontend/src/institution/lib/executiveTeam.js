@@ -205,7 +205,7 @@ export async function saveMyInstituteProfile(values = {}, user = firebaseAuth.cu
   ;[
     'instituteName',
     'instituteType',
-    'registrationNumber',
+    'instituteCode',
     'establishedYear',
     'affiliatedUniversityBoard',
     'location',
@@ -745,7 +745,7 @@ function appendInstituteProfileFields(body, values) {
     'accountEmail',
     'instituteName',
     'instituteType',
-    'registrationNumber',
+    'instituteCode',
     'establishedYear',
     'affiliatedUniversityBoard',
     'location',
