@@ -985,22 +985,35 @@ export async function fetchDocumentBlob(record, options = {}) {
 }
 
 export async function openDocumentFile(record, options = {}) {
-  const blob = await fetchDocumentBlob(record, options)
-  const objectUrl = URL.createObjectURL(blob)
   const fileName = String(record?.fileName || record?.title || 'document').replace(/[^a-zA-Z0-9._-]+/g, '_')
   const downloadName = /\.pdf$/i.test(fileName) ? fileName : `${fileName}.pdf`
 
   if (options.view) {
-    const opened = window.open(objectUrl, '_blank', 'noopener,noreferrer')
-    if (!opened) window.alert('Please allow popups to open the PDF in a new tab.')
-  } else {
-    const link = window.document.createElement('a')
-    link.href = objectUrl
-    link.download = downloadName
-    window.document.body.appendChild(link)
-    link.click()
-    link.remove()
+    const opened = window.open('', '_blank')
+    try {
+      const blob = await fetchDocumentBlob(record, options)
+      const objectUrl = URL.createObjectURL(blob)
+      if (opened) {
+        opened.location.replace(objectUrl)
+      } else {
+        window.location.assign(objectUrl)
+      }
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
+    } catch (error) {
+      if (opened) opened.close()
+      throw error
+    }
+    return
   }
+
+  const blob = await fetchDocumentBlob(record, options)
+  const objectUrl = URL.createObjectURL(blob)
+  const link = window.document.createElement('a')
+  link.href = objectUrl
+  link.download = downloadName
+  window.document.body.appendChild(link)
+  link.click()
+  link.remove()
 
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
 }
