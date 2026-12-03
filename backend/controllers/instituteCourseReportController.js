@@ -141,141 +141,212 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
 
   const instituteName = String(profile?.instituteName || 'Institute')
   const logoBuffer = await fetchImageBuffer(profile?.logoUrl)
+  const generatedDate = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  })
 
   const fileName = `${instituteName.replace(/[^a-zA-Z0-9._-]+/g, '_')}_${String(course.title || 'course').replace(/[^a-zA-Z0-9._-]+/g, '_')}_enrollment_report.pdf`
 
   res.setHeader('Content-Type', 'application/pdf')
   res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`)
 
-  const doc = new PDFDocument({ size: 'A4', margin: 40 })
+  const doc = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true })
   doc.pipe(res)
 
   const pageWidth = doc.page.width
-  const contentWidth = pageWidth - 80
+  const pageHeight = doc.page.height
+  const margin = 50
+  const contentWidth = pageWidth - margin * 2
+  const primary = '#1e3a8a'
+  const secondary = '#0f172a'
+  const muted = '#64748b'
 
-  function addFooter() {
-    const y = doc.page.height - 30
+  function drawHeader(title, subtitle) {
     doc.save()
-    doc.fontSize(8).fillColor('#64748b')
-    doc.text('ProAzure Academy | Confidential Institute Report', 40, y, { width: contentWidth, align: 'left' })
-    doc.text(`Page ${doc.page.number}`, 40, y, { width: contentWidth, align: 'right' })
+    doc.rect(0, 0, pageWidth, 78).fill(primary)
+    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(18).text('ProAzure Academy', margin, 18, { width: contentWidth })
+    doc.font('Helvetica').fontSize(10).text('Institute Course Enrollment Report', margin, 42, { width: contentWidth })
+    doc.fontSize(9).text(title, margin, 58, { width: contentWidth })
+    if (subtitle) {
+      doc.fontSize(8).text(subtitle, margin, 58, { width: contentWidth, align: 'right' })
+    }
     doc.restore()
   }
 
-  function drawCard(x, y, width, height, label, value, color) {
+  function drawFooter() {
+    const y = pageHeight - 34
     doc.save()
-    doc.roundedRect(x, y, width, height, 8).fillAndStroke('#f8fafc', '#e2e8f0')
-    doc.fillColor(color).fontSize(20).text(String(value), x, y + 12, { width, align: 'center' })
-    doc.fillColor('#475569').fontSize(9).text(label, x, y + 42, { width, align: 'center' })
+    doc.moveTo(margin, y - 8).lineTo(pageWidth - margin, y - 8).strokeColor('#dbe3f0').lineWidth(1).stroke()
+    doc.fillColor(muted).font('Helvetica').fontSize(8)
+    doc.text('ProAzure Academy  |  Confidential Institute Report', margin, y, { width: contentWidth / 2, align: 'left' })
+    doc.text(`Page ${doc.page.number}`, margin, y, { width: contentWidth, align: 'right' })
+    doc.restore()
+  }
+
+  function drawInfoRow(label, value, x, y, width) {
+    doc.save()
+    doc.fillColor(muted).font('Helvetica-Bold').fontSize(8.5).text(label, x, y, { width })
+    doc.fillColor(secondary).font('Helvetica').fontSize(9.5).text(value || '—', x, y + 11, { width })
     doc.restore()
   }
 
   // Page 1
-  doc.fontSize(18).fillColor('#1e3a8a').text('ProAzure Academy', { align: 'center' })
-  doc.moveDown(0.2)
-  doc.fontSize(12).fillColor('#334155').text('Institute Course Enrollment Report', { align: 'center' })
-  doc.moveDown(1)
+  drawHeader('Institute Summary', generatedDate)
+  let y = 98
 
-  let y = doc.y
+  // Institute identity block
+  doc.save()
+  doc.roundedRect(margin, y, contentWidth, 118).fillAndStroke('#f8fafc', '#e2e8f0')
+  doc.restore()
+
   if (logoBuffer) {
     try {
-      doc.image(logoBuffer, 40, y, { fit: [70, 70], align: 'center', valign: 'center' })
+      doc.save()
+      doc.roundedRect(margin + 12, y + 12, 88, 88).clip()
+      doc.image(logoBuffer, margin + 12, y + 12, { fit: [88, 88], align: 'center', valign: 'center' })
+      doc.restore()
     } catch {
       // ignore invalid image
     }
   }
 
-  const infoX = logoBuffer ? 130 : 40
-  doc.fillColor('#0f172a').fontSize(15).text(instituteName, infoX, y)
-  doc.fillColor('#475569').fontSize(10)
-  const infoLines = [
-    `Institute Type: ${profile?.instituteType || '—'}`,
-    `Institute Code: ${profile?.instituteCode || '—'}`,
-    `Established Year: ${profile?.establishedYear || '—'}`,
-    `Affiliated University/Board: ${profile?.affiliatedUniversityBoard || '—'}`,
-    `Location/Address: ${profile?.location || '—'}`,
-    `Email: ${profile?.accountEmail || '—'}`,
-    `Departments: ${profile?.departments || '—'}`,
-    `Courses Offered: ${profile?.coursesOffered || '—'}`,
+  const nameX = logoBuffer ? margin + 118 : margin + 16
+  doc.fillColor(secondary).font('Helvetica-Bold').fontSize(16).text(instituteName, nameX, y + 16, { width: contentWidth - (nameX - margin) - 16 })
+  doc.fillColor(primary).font('Helvetica').fontSize(10).text(profile?.instituteType || 'Institute', nameX, y + 40, { width: contentWidth - (nameX - margin) - 16 })
+
+  const infoY = y + 62
+  const colWidth = (contentWidth - (logoBuffer ? 118 : 16)) / 2
+  const infoItems = [
+    ['Institute Code', profile?.instituteCode || '—'],
+    ['Established Year', profile?.establishedYear || '—'],
+    ['Affiliated University / Board', profile?.affiliatedUniversityBoard || '—'],
+    ['Location / Address', profile?.location || '—'],
+    ['Email', profile?.accountEmail || '—'],
+    ['Departments', profile?.departments || '—'],
   ]
-  let infoY = y + 22
-  infoLines.forEach((line) => {
-    doc.text(line, infoX, infoY, { width: pageWidth - infoX - 40 })
-    infoY += 14
+
+  let leftY = infoY
+  let rightY = infoY
+  infoItems.forEach((item, index) => {
+    const x = index % 2 === 0 ? nameX : nameX + colWidth
+    const currentY = index % 2 === 0 ? leftY : rightY
+    drawInfoRow(item[0], item[1], x, currentY, colWidth - 12)
+    if (index % 2 === 0) leftY += 34
+    else rightY += 34
   })
 
-  doc.y = Math.max(y + 90, infoY + 10)
-  doc.moveDown(0.5)
-  doc.fillColor('#1e3a8a').fontSize(12).text(`Course: ${course.title || 'Course'}`)
-  doc.fillColor('#475569').fontSize(10).text(`Report Generated On: ${new Date().toLocaleDateString()}`)
-  doc.moveDown(1)
+  y += 136
 
-  const cardWidth = (contentWidth - 20) / 3
-  const cardHeight = 70
-  const cardY = doc.y
-  drawCard(40, cardY, cardWidth, cardHeight, 'Total Students', totalStudents, '#1e3a8a')
-  drawCard(40 + cardWidth + 10, cardY, cardWidth, cardHeight, 'Enrolled Students', enrolledStudents, '#16a34a')
-  drawCard(40 + (cardWidth + 10) * 2, cardY, cardWidth, cardHeight, 'Not Enrolled Students', notEnrolledStudents, '#dc2626')
+  // Course information panel
+  doc.save()
+  doc.roundedRect(margin, y, contentWidth, 72).fillAndStroke('#eef4ff', '#c7d8f8')
+  doc.restore()
+  doc.fillColor(primary).font('Helvetica-Bold').fontSize(12).text('Assigned Course', margin + 16, y + 14, { width: contentWidth - 32 })
+  doc.fillColor(secondary).font('Helvetica-Bold').fontSize(15).text(course.title || 'Course', margin + 16, y + 32, { width: contentWidth - 32 })
+  doc.fillColor(muted).font('Helvetica').fontSize(9).text(`Report generated on ${generatedDate}`, margin + 16, y + 54, { width: contentWidth - 32 })
+  y += 90
 
-  doc.y = cardY + cardHeight + 20
-  doc.fillColor('#64748b').fontSize(9).text('Status definitions: Completed = course fully completed; Not Completed = enrolled but not fully completed; Not Enrolled = not enrolled in this course.', { width: contentWidth })
+  // Summary cards
+  const cardGap = 14
+  const cardWidth = (contentWidth - cardGap * 2) / 3
+  const cardHeight = 84
+  const cards = [
+    { label: 'Total Students', value: totalStudents, color: primary, accent: '#dbeafe' },
+    { label: 'Enrolled Students', value: enrolledStudents, color: '#16a34a', accent: '#dcfce7' },
+    { label: 'Not Enrolled Students', value: notEnrolledStudents, color: '#dc2626', accent: '#fee2e2' },
+  ]
 
-  addFooter()
+  cards.forEach((card, index) => {
+    const x = margin + index * (cardWidth + cardGap)
+    doc.save()
+    doc.roundedRect(x, y, cardWidth, cardHeight, 10).fillAndStroke('#ffffff', '#e2e8f0')
+    doc.roundedRect(x, y, cardWidth, 6, 10).fill(card.color)
+    doc.fillColor(card.color).font('Helvetica-Bold').fontSize(26).text(String(card.value), x, y + 20, { width: cardWidth, align: 'center' })
+    doc.fillColor(muted).font('Helvetica').fontSize(9).text(card.label, x, y + 56, { width: cardWidth, align: 'center' })
+    doc.restore()
+  })
+
+  y += cardHeight + 24
+  doc.save()
+  doc.roundedRect(margin, y, contentWidth, 42).fill('#f8fafc')
+  doc.restore()
+  doc.fillColor(muted).font('Helvetica').fontSize(8.5).text(
+    'Status definitions: Completed = student has successfully completed all chapters of the assigned course. Not Completed = student is enrolled but has not completed all chapters. Not Enrolled = student is not enrolled in the assigned course.',
+    margin + 14,
+    y + 11,
+    { width: contentWidth - 28, lineGap: 2 },
+  )
+
+  drawFooter()
 
   // Page 2+
   doc.addPage()
-  doc.fontSize(15).fillColor('#1e3a8a').text('Student-wise Enrollment Report', { align: 'center' })
-  doc.moveDown(0.5)
-  doc.fontSize(10).fillColor('#475569').text(`Course: ${course.title || 'Course'}   |   Institute: ${instituteName}`, { align: 'center' })
-  doc.moveDown(1)
+  drawHeader('Student-wise Enrollment Report', `${instituteName}  |  ${course.title || 'Course'}`)
+  y = 98
 
-  const tableX = 40
-  const colWidths = [60, 300, 140]
-  const headerHeight = 24
-  let tableY = doc.y
+  doc.fillColor(secondary).font('Helvetica-Bold').fontSize(13).text('Student-wise Enrollment Report', margin, y, { width: contentWidth })
+  doc.fillColor(muted).font('Helvetica').fontSize(9).text(
+    'All institute students are listed below with their enrollment and completion status for the assigned course.',
+    margin,
+    y + 20,
+    { width: contentWidth },
+  )
+  y += 46
+
+  const tableX = margin
+  const colWidths = [70, 285, 140]
+  const headerHeight = 28
+  let tableY = y
 
   function drawTableHeader(yPos) {
     doc.save()
-    doc.rect(tableX, yPos, contentWidth, headerHeight).fill('#1e3a8a')
-    doc.fillColor('#ffffff').fontSize(10).font('Helvetica-Bold')
-    doc.text('Sr. No.', tableX + 5, yPos + 7, { width: colWidths[0] - 10, align: 'center' })
-    doc.text('Student Name', tableX + colWidths[0] + 5, yPos + 7, { width: colWidths[1] - 10, align: 'left' })
-    doc.text('Enrollment Status', tableX + colWidths[0] + colWidths[1] + 5, yPos + 7, { width: colWidths[2] - 10, align: 'center' })
+    doc.roundedRect(tableX, yPos, contentWidth, headerHeight, 6).fill(primary)
+    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10)
+    doc.text('Sr. No.', tableX + 8, yPos + 9, { width: colWidths[0] - 16, align: 'center' })
+    doc.text('Student Name', tableX + colWidths[0] + 8, yPos + 9, { width: colWidths[1] - 16, align: 'left' })
+    doc.text('Enrollment Status', tableX + colWidths[0] + colWidths[1] + 8, yPos + 9, { width: colWidths[2] - 16, align: 'center' })
     doc.restore()
-    doc.font('Helvetica')
   }
 
   drawTableHeader(tableY)
   tableY += headerHeight
 
-  const rowHeight = 22
+  const rowHeight = 26
   rows.forEach((row) => {
-    if (tableY + rowHeight > doc.page.height - 50) {
-      addFooter()
+    if (tableY + rowHeight > pageHeight - 60) {
+      drawFooter()
       doc.addPage()
-      doc.fontSize(15).fillColor('#1e3a8a').text('Student-wise Enrollment Report (continued)', { align: 'center' })
-      doc.moveDown(1)
-      tableY = doc.y
+      drawHeader('Student-wise Enrollment Report (continued)', `${instituteName}  |  ${course.title || 'Course'}`)
+      tableY = 98
       drawTableHeader(tableY)
       tableY += headerHeight
     }
 
     doc.save()
-    doc.rect(tableX, tableY, contentWidth, rowHeight).stroke('#e2e8f0')
-    doc.fillColor('#334155').fontSize(10)
-    doc.text(String(row.serial), tableX + 5, tableY + 6, { width: colWidths[0] - 10, align: 'center' })
-    doc.text(row.name, tableX + colWidths[0] + 5, tableY + 6, { width: colWidths[1] - 10, align: 'left' })
+    doc.rect(tableX, tableY, contentWidth, rowHeight).fillAndStroke('#ffffff', '#edf2f7')
+    doc.fillColor(secondary).font('Helvetica').fontSize(10)
+    doc.text(String(row.serial), tableX + 8, tableY + 8, { width: colWidths[0] - 16, align: 'center' })
+    doc.text(row.name, tableX + colWidths[0] + 8, tableY + 8, { width: colWidths[1] - 16, align: 'left' })
 
     const statusColor = row.status === 'Completed' ? '#16a34a' : row.status === 'Not Completed' ? '#d97706' : '#dc2626'
-    doc.fillColor(statusColor).text(row.status, tableX + colWidths[0] + colWidths[1] + 5, tableY + 6, { width: colWidths[2] - 10, align: 'center' })
+    const statusBg = row.status === 'Completed' ? '#dcfce7' : row.status === 'Not Completed' ? '#fef3c7' : '#fee2e2'
+    const statusX = tableX + colWidths[0] + colWidths[1] + 16
+    const statusWidth = colWidths[2] - 32
+    doc.roundedRect(statusX, tableY + 5, statusWidth, 16, 8).fill(statusBg)
+    doc.fillColor(statusColor).font('Helvetica-Bold').fontSize(8.5).text(row.status, statusX, tableY + 9, { width: statusWidth, align: 'center' })
     doc.restore()
     tableY += rowHeight
   })
 
   if (rows.length === 0) {
-    doc.fillColor('#64748b').fontSize(10).text('No students found for this institute.', tableX, tableY + 10, { width: contentWidth, align: 'center' })
+    doc.save()
+    doc.roundedRect(tableX, tableY + 6, contentWidth, 34).fill('#f8fafc')
+    doc.fillColor(muted).font('Helvetica').fontSize(10).text('No students found for this institute.', tableX, tableY + 16, { width: contentWidth, align: 'center' })
+    doc.restore()
   }
 
-  addFooter()
+  drawFooter()
   doc.end()
 })
