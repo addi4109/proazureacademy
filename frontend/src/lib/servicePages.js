@@ -370,8 +370,7 @@ export const servicePages = [
       heading: 'Innovation Process',
       steps: [
         'Idea Generation',
-        'Problem Identification',
-        'Research',
+        'Problem Identification & Research',
         'Design',
         'Development',
         'Testing',
