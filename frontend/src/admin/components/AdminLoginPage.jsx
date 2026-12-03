@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import loginImage from '../assets/login-scene.png'
+import loginImage from '../assets/login-books.jpg'
 import BackButton from '../../components/BackButton.jsx'
 import Turnstile from '../../components/Turnstile.jsx'
 import * as websiteAdminApi from '../lib/executiveTeam.js'
