@@ -1997,13 +1997,16 @@ body {
 }
 
 .footer-brand__logo-link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-left: 0;
 }
 
 .footer-brand__logo {
   display: block;
-  width: min(160px, 100%);
+  width: min(120px, 100%);
   margin: 0 auto;
   height: auto;
   object-fit: contain;
@@ -11697,7 +11700,7 @@ textarea:focus {
 .student-sidebar__brand-logo,
 .admin-sidebar__brand-logo {
   display: block;
-  width: min(160px, 100%);
+  width: min(120px, 100%);
   margin: 0 auto;
   height: auto;
   object-fit: contain;
