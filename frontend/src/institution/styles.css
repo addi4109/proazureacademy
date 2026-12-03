@@ -212,33 +212,37 @@ body {
 }
 
 .navbar__button--login {
-  color: var(--navy);
-  background: transparent;
-  border: 1px solid var(--border);
+  color: var(--white);
+  background: var(--blue);
+  border: 1px solid var(--blue);
+  box-shadow: 0 6px 16px rgba(var(--blue-rgb, 23, 105, 170), 0.2);
 }
 
 .navbar__button--login:hover {
-  border-color: var(--blue);
+  color: var(--blue);
   background: var(--pale-blue);
+  border-color: var(--blue);
+  transform: translateY(-1px);
 }
 
 .navbar__button--register {
-  color: var(--navy);
-  background: var(--azure);
-  border: 1px solid var(--azure);
-  box-shadow: 0 6px 16px rgba(var(--azure-rgb), 0.2);
+  color: var(--white);
+  background: var(--blue);
+  border: 1px solid var(--blue);
+  box-shadow: 0 6px 16px rgba(var(--blue-rgb, 23, 105, 170), 0.2);
 }
 
 .navbar__button--register:hover {
+  color: var(--blue);
   background: var(--pale-blue);
-  border-color: var(--pale-blue);
+  border-color: var(--blue);
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(var(--azure-rgb), 0.26);
+  box-shadow: 0 10px 22px rgba(var(--blue-rgb, 23, 105, 170), 0.26);
 }
 
 .navbar__links > li > a.navbar__button--register,
 .navbar__links > li > a.navbar__button--register:hover {
-  color: var(--navy);
+  color: var(--white);
 }
 
 .navbar__item--dropdown {
