@@ -823,7 +823,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     setSidebarOpen(false)
   }
 
-  function renderAssignedCourseSection(title, courses) {
+  function renderAssignedCourseSection(title, courses, options = {}) {
+    const { showDownload = false, showView = false } = options
     return (
       <div className="student-latest-programs">
         <div className="student-section-heading">
@@ -843,14 +844,25 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   <h4>{course.title}</h4>
                   {course.description && <p>{course.description}</p>}
                   <p className="student-program-card__category">{course.domain}</p>
-                  <button
-                    className="student-program-card__button"
-                    type="button"
-                    disabled={downloadingCourseId === String(course.id)}
-                    onClick={() => handleDownloadCourseReport(course.id)}
-                  >
-                    {downloadingCourseId === String(course.id) ? 'Generating PDF...' : 'Download PDF Report'}
-                  </button>
+                  {showView && (
+                    <button
+                      className="student-program-card__button"
+                      type="button"
+                      onClick={() => window.location.assign(`/courses/${encodeURIComponent(course.id)}`)}
+                    >
+                      View Course
+                    </button>
+                  )}
+                  {showDownload && (
+                    <button
+                      className="student-program-card__button"
+                      type="button"
+                      disabled={downloadingCourseId === String(course.id)}
+                      onClick={() => handleDownloadCourseReport(course.id)}
+                    >
+                      {downloadingCourseId === String(course.id) ? 'Generating PDF...' : 'Download PDF Report'}
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -1387,10 +1399,12 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                     {renderAssignedCourseSection(
                       'Courses Assigned to Students',
                       instituteAssignedCourses.Student,
+                      { showDownload: true },
                     )}
                     {renderAssignedCourseSection(
                       'Courses Assigned to Faculty',
                       instituteAssignedCourses.Faculty,
+                      { showDownload: true },
                     )}
                   </div>
                 )}
@@ -1423,10 +1437,12 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                     {renderAssignedCourseSection(
                       'Courses Assigned to Students',
                       instituteAssignedCourses.Student,
+                      { showView: true },
                     )}
                     {renderAssignedCourseSection(
                       'Courses Assigned to Faculty',
                       instituteAssignedCourses.Faculty,
+                      { showView: true },
                     )}
                   </div>
                 )}
