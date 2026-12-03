@@ -194,7 +194,7 @@ export async function issueCertificate(req, res) {
   const issuedAt = new Date()
   let certificate
   try {
-    certificate = await certificates.findOneAndUpdate(
+    const result = await certificates.findOneAndUpdate(
       { accountId, courseId },
       {
         $setOnInsert: {
@@ -209,6 +209,7 @@ export async function issueCertificate(req, res) {
       },
       { upsert: true, returnDocument: 'after' },
     )
+    certificate = result?.value ?? result
   } catch (error) {
     // A simultaneous issue request may have won the upsert race.
     if (error?.code !== 11000) throw error
