@@ -13337,7 +13337,7 @@ textarea:focus {
   }
 
   .certificate-page {
-    min-height: auto;
+    min-height: 100vh;
     justify-content: flex-start;
     padding: 0;
     background: var(--white);
@@ -13345,6 +13345,7 @@ textarea:focus {
 
   .app-certificate {
     width: 100%;
+    min-height: calc(100vh - 24mm);
     height: auto;
     aspect-ratio: auto;
     border-width: 1px;
