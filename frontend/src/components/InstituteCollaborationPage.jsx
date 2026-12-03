@@ -98,6 +98,12 @@ export default function InstituteCollaborationPage() {
   }, [])
 
   const partnerLogos = universities.filter((university) => university.imageUrl)
+  const marqueeRows =
+    partnerLogos.length >= 4
+      ? [0, 1, 2, 3].map((rowIndex) =>
+          partnerLogos.filter((_, index) => index % 4 === rowIndex)
+        )
+      : [partnerLogos, partnerLogos, partnerLogos, partnerLogos]
 
   return (
     <main className="ic-page">
@@ -190,28 +196,30 @@ export default function InstituteCollaborationPage() {
             <span className="ic-section__eyebrow">Trusted Network</span>
             <h2>Our Institute Partners</h2>
             <div className="ic-marquees" aria-label="Institute partners">
-              {[0, 1, 2, 3].map((row) => (
-                <div
-                  className={`ic-marquee${row % 2 === 1 ? ' ic-marquee--reverse' : ''}`}
-                  key={row}
-                  aria-hidden={row > 0 ? 'true' : undefined}
-                >
-                  <div className="ic-marquee__track">
-                    {[0, 1].map((copy) => (
-                      <div className="ic-marquee__group" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>
-                        {partnerLogos.map((university) => (
-                          <div className="ic-marquee__item" key={`${row}-${copy}-${university.id}`}>
-                            <img
-                              src={university.imageUrl}
-                              alt={university.name}
-                              className="ic-marquee__logo"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    ))}
+              {marqueeRows.map((rowLogos, row) => (
+                rowLogos.length > 0 && (
+                  <div
+                    className={`ic-marquee${row % 2 === 1 ? ' ic-marquee--reverse' : ''}`}
+                    key={row}
+                    aria-hidden={row > 0 ? 'true' : undefined}
+                  >
+                    <div className="ic-marquee__track">
+                      {[0, 1].map((copy) => (
+                        <div className="ic-marquee__group" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>
+                          {rowLogos.map((university) => (
+                            <div className="ic-marquee__item" key={`${row}-${copy}-${university.id}`}>
+                              <img
+                                src={university.imageUrl}
+                                alt={university.name}
+                                className="ic-marquee__logo"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )
               ))}
             </div>
           </div>
