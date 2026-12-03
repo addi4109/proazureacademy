@@ -6757,8 +6757,8 @@ body:has(.auth-page) {
 
 .admin-overview__stats {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
   margin-top: 1.5rem;
 }
 
@@ -6770,10 +6770,10 @@ body:has(.auth-page) {
   gap: 0.85rem;
   min-height: 122px;
   padding: 1.15rem 1.05rem;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 8px 20px rgba(var(--navy-rgb), 0.05);
+  background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+  border: 1px solid rgba(var(--navy-rgb), 0.08);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(var(--navy-rgb), 0.08);
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
