@@ -591,7 +591,8 @@ export default function RegisterPage() {
             )}
             <div className="auth-modal__actions">
               <button className="contact-submit auth-submit" type="button" onClick={handleCheckVerification} disabled={checking}>
-                {checking ? 'Checking...' : "I've verified"}
+                {checking && <span className="auth-submit__spinner" aria-hidden="true" />}
+                {checking ? 'Verifying...' : "I've verified"}
               </button>
               <button className="auth-modal__secondary" type="button" onClick={handleResendVerification}>
                 Resend verification link
