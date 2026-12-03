@@ -371,6 +371,7 @@ export default function AdminDashboard() {
   })
   const [notificationSending, setNotificationSending] = useState(false)
   const [notificationSuccess, setNotificationSuccess] = useState('')
+  const [toast, setToast] = useState(null)
   const [awardPhoto, setAwardPhoto] = useState(null)
   const [awardPreview, setAwardPreview] = useState('')
   const [editingAward, setEditingAward] = useState(null)
@@ -630,6 +631,12 @@ export default function AdminDashboard() {
       active = false
     }
   }, [activeTab])
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = window.setTimeout(() => setToast(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
 
   useEffect(() => {
     if (!isAdminAuthenticated()) return
@@ -2693,6 +2700,25 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-shell">
+      {toast && (
+        <div
+          className={`admin-toast admin-toast--${toast.type}`}
+          role="status"
+          style={{
+            position: 'fixed',
+            top: '1rem',
+            right: '1rem',
+            zIndex: 9999,
+            padding: '0.75rem 1rem',
+            borderRadius: '0.5rem',
+            background: toast.type === 'success' ? '#16a34a' : '#dc2626',
+            color: '#fff',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+          }}
+        >
+          {toast.message}
+        </div>
+      )}
       {sidebarOpen && (
         <button
           className="admin-overlay"
@@ -3068,9 +3094,9 @@ export default function AdminDashboard() {
                       instituteTarget: 'students',
                       actionLink: '',
                     })
-                    setNotificationSuccess(`Notification sent to ${result.recipientCount} recipient(s).`)
+                    setToast({ type: 'success', message: `Notification sent to ${result.recipientCount} recipient(s).` })
                   } catch (sendError) {
-                    setAdminNotificationsError(sendError?.message || 'Could not send notification.')
+                    setToast({ type: 'error', message: sendError?.message || 'Could not send notification.' })
                   } finally {
                     setNotificationSending(false)
                   }
@@ -3187,7 +3213,7 @@ export default function AdminDashboard() {
                                   await deleteAdminNotification(item._id)
                                   setAdminNotifications((current) => current.filter((entry) => entry._id !== item._id))
                                 } catch (deleteError) {
-                                  window.alert(deleteError?.message || 'Could not delete notification.')
+                                  setToast({ type: 'error', message: deleteError?.message || 'Could not delete notification.' })
                                 }
                               }}
                             >
