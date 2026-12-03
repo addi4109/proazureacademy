@@ -8393,8 +8393,16 @@ input.admin-id-card__file {
 }
 
 .executive-modal__content {
+  flex: 1 1 0;
+  min-width: 0;
   padding: 1.5rem 0.25rem 0.25rem;
-  text-align: center;
+  text-align: left;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.executive-modal__content::-webkit-scrollbar {
+  display: none;
 }
 
 .executive-modal__eyebrow {

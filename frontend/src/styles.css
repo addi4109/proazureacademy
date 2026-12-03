@@ -8667,7 +8667,11 @@ input.admin-id-card__file {
   border-radius: 18px;
   box-shadow: 0 24px 60px rgba(var(--navy-rgb), 0.24);
   animation: executive-modal-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  display: block;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 1.5rem;
+  height: min(680px, 90vh);
 }
 
 .executive-modal__close {
@@ -8694,16 +8698,26 @@ input.admin-id-card__file {
 
 .executive-modal__photo {
   display: block;
-  width: 100%;
-  max-height: 240px;
-  object-fit: contain;
+  flex: 0 0 38%;
+  width: 38%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
   background: #d1d5db;
   border-radius: 12px;
 }
 
 .executive-modal__content {
+  flex: 1 1 0;
+  min-width: 0;
   padding: 1.5rem 0.25rem 0.25rem;
-  text-align: center;
+  text-align: left;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.executive-modal__content::-webkit-scrollbar {
+  display: none;
 }
 
 .executive-modal__eyebrow {
@@ -8745,13 +8759,17 @@ input.admin-id-card__file {
   font-size: 0.98rem;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .executive-modal {
-    width: min(560px, 96vw);
+    flex-direction: column;
+    height: auto;
+    max-height: calc(100vh - 3rem);
   }
 
   .executive-modal__photo {
-    max-height: 200px;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 240px;
   }
 }
 
