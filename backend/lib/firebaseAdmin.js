@@ -4,6 +4,7 @@ import { isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
+import { getStorage } from 'firebase-admin/storage'
 import { logServerError } from './redactedLogger.js'
 
 const FIREBASE_NOT_CONFIGURED_ERROR = 'Firebase Admin is not configured.'
@@ -93,7 +94,13 @@ function getFirebaseAuthClient() {
     const serviceAccount = readServiceAccount()
     if (!serviceAccount) return null
 
-    firebaseAuthClient = getAuth(initializeApp({ credential: cert(serviceAccount) }))
+        const storageBucket = String(process.env.FIREBASE_STORAGE_BUCKET || '').trim()
+    firebaseAuthClient = getAuth(
+      initializeApp({
+        credential: cert(serviceAccount),
+        ...(storageBucket ? { storageBucket } : {}),
+      }),
+    )
     initializationError = ''
     return firebaseAuthClient
   } catch (error) {
@@ -222,5 +229,18 @@ export async function deleteFirebaseAuthUser({ uid, email }) {
     }
 
     return { ok: false, status: 'failed', error: FIREBASE_DELETE_ERROR }
+  }
+}
+
+export function getFirebaseStorageBucket() {
+  const auth = getFirebaseAuthClient()
+  if (!auth) return null
+
+  const bucketName = String(process.env.FIREBASE_STORAGE_BUCKET || '').trim()
+  try {
+    const storage = getStorage()
+    return bucketName ? storage.bucket(bucketName) : storage.bucket()
+  } catch {
+    return null
   }
 }
