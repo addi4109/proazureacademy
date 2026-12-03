@@ -17,6 +17,7 @@ export function publicProfile(profile) {
     location: String(profile.location || ''),
     course: String(profile.course || ''),
     class: String(profile.class || ''),
+    department: String(profile.department || ''),
     bio: String(profile.bio || ''),
     options: Array.isArray(profile.options) ? profile.options : [],
     image: String(profile.image || ''),

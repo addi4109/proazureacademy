@@ -28,6 +28,7 @@ function readProfile(body, verifiedEmail = '') {
     location: String(source.location || '').trim(),
     course: String(source.course || '').trim(),
     class: String(source.class || '').trim(),
+    department: String(source.department || '').trim(),
     bio: String(source.bio || '').trim(),
     options,
     image: typeof source.image === 'string' ? source.image : '',

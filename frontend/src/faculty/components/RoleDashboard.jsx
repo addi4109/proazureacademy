@@ -1435,6 +1435,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
               profile={profile}
               setProfile={setProfile}
               completion={profileCompletion}
+              facultyMode={role !== 'Student' && role !== 'Learner' && role !== 'Learners'}
             />
           ) : activeTab === 'dashboard' ? (
             <>

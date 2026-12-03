@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import defaultProfileImage from '../assets/default-profile.svg'
-import { saveProfileToDb } from '../lib/executiveTeam.js'
+import { fetchInstituteProfiles, saveProfileToDb } from '../lib/executiveTeam.js'
 import { getAccountId, saveUserProfile } from '../../lib/userData.js'
 
 const courseOptions = ['Diploma', 'Degree']
@@ -26,12 +26,44 @@ export default function UserProfilePage({
   profile,
   setProfile,
   showEditButton = true,
+  facultyMode = false,
 }) {
   const fileInputRef = useRef(null)
   const [imageError, setImageError] = useState('')
   const [saveMessage, setSaveMessage] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [departmentOptions, setDepartmentOptions] = useState([])
+
+  useEffect(() => {
+    if (!facultyMode) {
+      setDepartmentOptions([])
+      return undefined
+    }
+
+    let active = true
+    fetchInstituteProfiles()
+      .then((profiles) => {
+        if (!active) return
+        const match = (profiles || []).find((item) => {
+          if (profile?.instituteId && item?.instituteId === profile.instituteId) return true
+          if (profile?.instituteName && item?.instituteName === profile.instituteName) return true
+          return false
+        })
+        const departments = String(match?.departments || '')
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+        setDepartmentOptions(departments)
+      })
+      .catch(() => {
+        if (active) setDepartmentOptions([])
+      })
+
+    return () => {
+      active = false
+    }
+  }, [facultyMode, profile?.instituteId, profile?.instituteName])
 
   function updateField(field, value) {
     if (!isEditing) return
@@ -271,19 +303,35 @@ export default function UserProfilePage({
               ))}
             </select>
           </label>
-          <label className="profile-field">
-            <span>Class</span>
-            <select
-              value={profile.class || ''}
-              onChange={(event) => updateField('class', event.target.value)}
-              disabled={!isEditing || !profile.course}
-            >
-              <option value="">Select class</option>
-              {(classOptionsByCourse[profile.course] || []).map((studentClass) => (
-                <option key={studentClass} value={studentClass}>{studentClass}</option>
-              ))}
-            </select>
-          </label>
+          {facultyMode ? (
+            <label className="profile-field">
+              <span>Department</span>
+              <select
+                value={profile.department || ''}
+                onChange={(event) => updateField('department', event.target.value)}
+                disabled={!isEditing}
+              >
+                <option value="">Select department</option>
+                {departmentOptions.map((department) => (
+                  <option key={department} value={department}>{department}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="profile-field">
+              <span>Class</span>
+              <select
+                value={profile.class || ''}
+                onChange={(event) => updateField('class', event.target.value)}
+                disabled={!isEditing || !profile.course}
+              >
+                <option value="">Select class</option>
+                {(classOptionsByCourse[profile.course] || []).map((studentClass) => (
+                  <option key={studentClass} value={studentClass}>{studentClass}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="profile-field profile-field--full">
             <span>About You</span>
             <textarea
