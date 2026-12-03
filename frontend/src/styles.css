@@ -11904,20 +11904,18 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   width: 240px;
-  height: 160px;
+  height: 145px;
 }
 
 .ic-marquee__logo {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: grayscale(1) opacity(0.6);
-  transition: filter 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
 }
 
 .ic-marquee__item:hover .ic-marquee__logo {
-  filter: grayscale(0) opacity(1);
   transform: scale(1.05);
+  transition: transform 0.3s ease;
 }
 
 @keyframes ic-marquee-scroll {
