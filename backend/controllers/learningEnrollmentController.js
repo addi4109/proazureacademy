@@ -41,7 +41,10 @@ function courseChapters(course) {
 }
 
 function courseChapterCount(course) {
-  return courseChapters(course).length
+  const detailCount = courseChapters(course).length
+  const chapterTotal = Number(course?.chapters)
+  if (detailCount > 0) return detailCount
+  return Number.isFinite(chapterTotal) && chapterTotal > 0 ? chapterTotal : 0
 }
 
 function completionPercentage(completedChapters, chapterCount) {
@@ -96,17 +99,13 @@ async function findCourseChapterCounts(courseIds) {
   if (!ids.length) return new Map()
 
   const rows = await courses
-    .aggregate([
-      { $match: { _id: { $in: ids.map((id) => new ObjectId(id)) } } },
-      {
-        $project: {
-          count: { $size: { $ifNull: ['$chapterDetails', []] } },
-        },
-      },
-    ])
+    .find(
+      { _id: { $in: ids.map((id) => new ObjectId(id)) } },
+      { projection: { chapterDetails: 1, chapters: 1 } },
+    )
     .toArray()
 
-  return new Map(rows.map((row) => [String(row._id), Number(row.count) || 0]))
+  return new Map(rows.map((row) => [String(row._id), courseChapterCount(row)]))
 }
 
 async function findEnrollment(accountId, courseId) {

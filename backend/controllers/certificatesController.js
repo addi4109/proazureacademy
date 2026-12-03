@@ -85,7 +85,10 @@ function normalizeCompletedChapters(values) {
 }
 
 function courseChapterCount(course) {
-  return Array.isArray(course?.chapterDetails) ? course.chapterDetails.length : 0
+  const detailCount = Array.isArray(course?.chapterDetails) ? course.chapterDetails.length : 0
+  const chapterTotal = Number(course?.chapters)
+  if (detailCount > 0) return detailCount
+  return Number.isFinite(chapterTotal) && chapterTotal > 0 ? chapterTotal : 0
 }
 
 function certificateNumber() {
