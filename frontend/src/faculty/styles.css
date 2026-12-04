@@ -12651,7 +12651,7 @@ textarea:focus {
 }
 
 .app-certificate h1 {
-  margin: 0 0 3rem;
+  margin: 0 0 3.5rem;
   color: var(--navy);
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(2.1rem, 4vw, 3.4rem);
@@ -12688,7 +12688,7 @@ textarea:focus {
 .app-certificate h3 {
   width: 100%;
   max-width: 780px;
-  margin: 0.4rem 0 1.5rem;
+  margin: 0.4rem 0 2rem;
   color: var(--blue);
   font-size: clamp(1.1rem, 2vw, 1.6rem);
   outline: none;
@@ -12699,7 +12699,7 @@ textarea:focus {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
   width: min(100%, 760px);
-  margin-bottom: 1.5rem;
+  margin-bottom: 2rem;
 }
 
 .app-certificate__meta div {
@@ -13132,6 +13132,11 @@ textarea:focus {
 }
 
 @media print {
+  @page {
+    size: landscape;
+    margin: 0;
+  }
+
   body {
     background: var(--white);
   }
