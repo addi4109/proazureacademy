@@ -12890,18 +12890,6 @@ textarea:focus {
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(1.8rem, 3vw, 2.7rem);
   outline: none;
-  position: relative;
-}
-
-.app-certificate h2::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 200px;
-  height: 2px;
-  background: var(--azure);
 }
 
 .app-certificate h3 {
