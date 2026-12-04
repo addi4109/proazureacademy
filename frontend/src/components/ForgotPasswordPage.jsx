@@ -43,10 +43,11 @@ export default function ForgotPasswordPage() {
       setCountdown(60)
       setStep('otp')
     } catch (requestError) {
+      console.error('send-otp failed', requestError)
       if (requestError?.status === 429) {
         showToast('Too many requests. Please wait a few minutes and try again.', 'error')
       } else {
-        showToast('Could not send the code right now. Please try again.', 'error')
+        showToast(requestError?.message || 'Could not send the code right now. Please try again.', 'error')
       }
     } finally {
       setSubmitting(false)
@@ -66,12 +67,13 @@ export default function ForgotPasswordPage() {
       showToast('Code verified. You can now set a new password.', 'success')
       setStep('password')
     } catch (requestError) {
+      console.error('verify-otp failed', requestError)
       if (requestError?.status === 429) {
         showToast('Too many attempts. Please wait and try again.', 'error')
       } else if (requestError?.status === 400) {
         showToast(requestError?.message || 'Invalid or expired code.', 'error')
       } else {
-        showToast('Could not verify the code right now. Please try again.', 'error')
+        showToast(requestError?.message || 'Could not verify the code right now. Please try again.', 'error')
       }
     } finally {
       setSubmitting(false)
@@ -87,10 +89,11 @@ export default function ForgotPasswordPage() {
       setCountdown(60)
       setOtp('')
     } catch (requestError) {
+      console.error('resend-otp failed', requestError)
       if (requestError?.status === 429) {
         showToast('Too many requests. Please wait a few minutes and try again.', 'error')
       } else {
-        showToast('Could not resend the code right now. Please try again.', 'error')
+        showToast(requestError?.message || 'Could not resend the code right now. Please try again.', 'error')
       }
     } finally {
       setSubmitting(false)
@@ -113,12 +116,13 @@ export default function ForgotPasswordPage() {
       showToast('Your password has been reset. You can now log in.', 'success')
       setStep('done')
     } catch (requestError) {
+      console.error('reset-password failed', requestError)
       if (requestError?.status === 429) {
         showToast('Too many attempts. Please wait and try again.', 'error')
       } else if (requestError?.status === 400) {
         showToast(requestError?.message || 'This reset link is invalid or has expired.', 'error')
       } else {
-        showToast('Could not reset your password right now. Please try again.', 'error')
+        showToast(requestError?.message || 'Could not reset your password right now. Please try again.', 'error')
       }
     } finally {
       setSubmitting(false)
