@@ -13390,3 +13390,63 @@ html, body { overflow-x: hidden; }
   }
 }
 
+
+/* Admin support tickets page */
+.admin-support-tickets-page {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.admin-support-tickets-container {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(16, 43, 80, 0.08);
+}
+
+.admin-support-tickets-container .admin-data-table {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.admin-support-tickets-container .admin-data-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-support-tickets-container .admin-data-table th,
+.admin-support-tickets-container .admin-data-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+  vertical-align: middle;
+}
+
+.admin-support-tickets-container .admin-data-table th {
+  background: var(--light-bg);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.admin-support-tickets-container .admin-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-support-tickets-container .admin-card {
+  padding: 1rem;
+  background: var(--light-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+@media (max-width: 720px) {
+  .admin-support-tickets-container {
+    padding: 1rem;
+  }
+}
+

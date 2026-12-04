@@ -299,6 +299,7 @@ const courseRoles = ['Institutions and Educators', 'Faculty', 'Student']
 const approvalRoles = ['Institutions and Educators']
 
 const navItems = [
+  { id: 'dashboard', label: 'Dashboard', Icon: OverviewIcon, title: 'Dashboard', subtitle: 'Overview of admin activity and quick links.' },
   { id: 'notifications', label: 'Notifications', Icon: NotificationIcon, title: 'Notifications', subtitle: 'Send and manage dashboard notifications.' },
   { id: 'support-tickets', label: 'Support Tickets', Icon: SupportIcon, title: 'Support Tickets', subtitle: 'Manage support tickets from all portals.' },
   { id: 'executive-team', label: 'Executive Team', Icon: TeamIcon, title: 'Executive Team', subtitle: 'Manage the team shown on the website.' },
@@ -3254,11 +3255,12 @@ export default function AdminDashboard() {
 
 
           {activeTab === 'support-tickets' && (
-            <section className="admin-section">
+            <section className="admin-section admin-support-tickets-page">
               <div className="admin-section__header">
                 <h2>Support Tickets</h2>
                 <p>Manage support tickets submitted from all portals.</p>
               </div>
+              <div className="admin-support-tickets-container">
               {supportTicketsLoading ? (
                 <LoadingSpinner label="Loading support tickets..." compact />
               ) : supportTicketsError ? (
@@ -3443,6 +3445,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               )}
+              </div>
             </section>
           )}
 
