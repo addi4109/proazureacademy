@@ -150,7 +150,6 @@ export default function CertificatePage({ courseId }) {
       </div>
 
       <article className="app-certificate">
-        <img className="app-certificate__watermark" src={certificateLogo} alt="" />
         <span className="app-certificate__corner app-certificate__corner--top" />
         <span className="app-certificate__corner app-certificate__corner--bottom" />
 
