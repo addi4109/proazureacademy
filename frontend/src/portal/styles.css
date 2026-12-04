@@ -12899,7 +12899,7 @@ textarea:focus {
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  width: calc(100% + 20px);
+  width: 100%;
   height: 2px;
   background: var(--azure);
 }
