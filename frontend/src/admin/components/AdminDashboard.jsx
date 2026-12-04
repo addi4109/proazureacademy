@@ -2751,7 +2751,7 @@ export default function AdminDashboard() {
       )}
 
       <aside className={`admin-sidebar${sidebarOpen ? ' admin-sidebar--open' : ''}`}>
-        <a className="admin-sidebar__brand" href="/" aria-label="ProAzure Academy home">
+        <a className="admin-sidebar__brand" href="/admin/website" aria-label="ProAzure Academy dashboard">
           <img className="admin-sidebar__brand-logo" src={proazureLogo} alt="ProAzure Academy" />
         </a>
 

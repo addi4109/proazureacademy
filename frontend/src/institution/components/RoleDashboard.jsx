@@ -928,7 +928,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       )}
 
       <aside className={`student-sidebar${sidebarOpen ? ' student-sidebar--open' : ''}`}>
-        <a className="student-sidebar__brand" href="/" aria-label="ProAzure Academy home">
+        <a className="student-sidebar__brand" href="/dashboard/institutions-educators" aria-label="ProAzure Academy dashboard">
           <img className="student-sidebar__brand-logo" src={proazureLogo} alt="ProAzure Academy" />
         </a>
 
