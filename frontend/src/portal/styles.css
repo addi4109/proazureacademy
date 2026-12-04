@@ -12408,7 +12408,7 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  width: 1000px;
+  width: 1100px;
   max-width: 1400px;
   margin: 0 auto 0.75rem;
 }
@@ -12781,10 +12781,10 @@ textarea:focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 1000px;
-  height: 645px;
-  min-width: 1000px;
-  min-height: 645px;
+  width: 1100px;
+  height: 710px;
+  min-width: 1100px;
+  min-height: 710px;
   aspect-ratio: 1.55 / 1;
   margin: 0 auto;
   overflow: auto;
@@ -12840,7 +12840,7 @@ textarea:focus {
 .app-certificate__eyebrow {
   margin: 0 0 0.35rem;
   color: var(--blue);
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -13172,10 +13172,10 @@ textarea:focus {
   }
 
   .app-certificate {
-    width: 1000px;
-    height: 645px;
-    min-width: 1000px;
-    min-height: 645px;
+    width: 1100px;
+    height: 710px;
+    min-width: 1100px;
+    min-height: 710px;
     aspect-ratio: 1.55 / 1;
     overflow: auto;
   }
@@ -13194,7 +13194,7 @@ textarea:focus {
 
   .app-certificate__eyebrow {
     margin-bottom: 0.2rem;
-    font-size: 0.85rem;
+    font-size: 0.7rem;
   }
 
   .app-certificate h1 {
@@ -13379,7 +13379,7 @@ textarea:focus {
 
   .app-certificate {
     width: 100%;
-    max-width: 1000px;
+    max-width: 1100px;
     min-height: auto;
     height: auto;
     aspect-ratio: 1.55 / 1;
