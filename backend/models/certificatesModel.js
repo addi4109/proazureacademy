@@ -26,6 +26,15 @@ async function ensureIndex(keys, options) {
 }
 
 export async function ensureCertificateIndexes() {
+  // Drop a legacy unique index that keyed certificates by firebaseUid, which
+  // is no longer stored and caused every issue attempt to fail with a
+  // duplicate-key error on { firebaseUid: null, courseId }.
+  try {
+    await certificatesModel.dropIndex('certificates_identity_course')
+  } catch (error) {
+    if (error?.code !== 27 && error?.codeName !== 'IndexNotFound') throw error
+  }
+
   await Promise.all([
     ensureIndex(
       { accountId: 1, courseId: 1 },

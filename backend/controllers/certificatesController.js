@@ -264,6 +264,41 @@ export async function issueCertificate(req, res) {
   } catch (error) {
     // A simultaneous issue request may have won the upsert race.
     if (error?.code !== 11000) throw error
+
+    // A legacy unique index on { firebaseUid, courseId } can also raise 11000
+    // because firebaseUid is not stored. Drop it once and retry the issue.
+    if (error?.keyPattern?.firebaseUid) {
+      try {
+        await certificates.dropIndex('certificates_identity_course')
+      } catch (dropError) {
+        if (dropError?.code !== 27 && dropError?.codeName !== 'IndexNotFound') throw dropError
+      }
+      try {
+        const retryResult = await certificates.findOneAndUpdate(
+          { accountId, courseId },
+          {
+            $setOnInsert: {
+              accountId,
+              courseId,
+              courseTitle: String(course.title || ''),
+              learnerName,
+              certificateNumber: certificateNumber(),
+              issuedAt,
+              createdAt: issuedAt,
+            },
+          },
+          { upsert: true, returnDocument: 'after' },
+        )
+        certificate = retryResult?.value ?? retryResult
+        if (!certificate || !certificate._id) {
+          certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
+        }
+        return res.status(201).json({ certificate: publicCertificate(certificate) })
+      } catch (retryError) {
+        if (retryError?.code !== 11000) throw retryError
+      }
+    }
+
     certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
   }
 
