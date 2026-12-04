@@ -12847,7 +12847,7 @@ textarea:focus {
 }
 
 .app-certificate h1 {
-  margin: 0 0 2rem;
+  margin: 0 0 3rem;
   color: var(--navy);
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(2.1rem, 4vw, 3.4rem);
@@ -13198,7 +13198,7 @@ textarea:focus {
   }
 
   .app-certificate h1 {
-    margin-bottom: 0.45rem;
+    margin-bottom: 1rem;
     font-size: 1.7rem;
   }
 
