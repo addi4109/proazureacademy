@@ -11664,7 +11664,7 @@ textarea:focus {
 
 .help-page__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr);
+  grid-template-columns: 1fr;
   gap: 1.5rem;
   margin-top: 2rem;
 }
@@ -11869,7 +11869,7 @@ textarea:focus {
 
 @media (max-width: 900px) {
   .help-page__grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 }
 
@@ -15278,7 +15278,7 @@ textarea:focus {
 }
 
 .user-dashboard .help-page__grid {
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+  grid-template-columns: 1fr;
   gap: 1.15rem;
   margin-top: 1.15rem;
   align-items: start;
@@ -15516,7 +15516,7 @@ textarea:focus {
 
 @media (max-width: 1000px) {
   .user-dashboard .help-page__grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 }
 
