@@ -51,7 +51,7 @@ async function request(path, options = {}) {
 }
 
 export function verifyLoginCaptcha(turnstileToken) {
-  return request('/auth/uth/|/login|/mfa/|/enrollments/', {
+  return request('/auth/login', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
@@ -252,7 +252,7 @@ export function setAdminUserActive(source, id, active) {
 }
 
 export function loginAdmin(email, password, turnstileToken) {
-  return request('/admin/uth/|/login|/mfa/|/enrollments/', {
+  return request('/admin/login', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
@@ -261,11 +261,14 @@ export function loginAdmin(email, password, turnstileToken) {
       password,
       'cf-turnstile-response': turnstileToken,
     }),
+  }).then((result) => {
+    showToast('Logged in successfully.', 'success')
+    return result
   })
 }
 
 export function verifyAdminMfa(challengeToken, code) {
-  return request('/admin/uth/|/login|/mfa/|/enrollments/verify', {
+  return request('/admin/mfa/verify', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
@@ -278,10 +281,12 @@ export async function logoutAdmin() {
   if (!token) return { ok: true }
 
   try {
-    return await request('/admin/logout', {
+    const result = await request('/admin/logout', {
       method: 'POST',
       authToken: token,
     })
+    showToast('Logged out successfully.', 'success')
+    return result
   } finally {
     clearAdminToken()
   }
@@ -292,10 +297,12 @@ export async function logoutAllAdminSessions() {
   if (!token) return { ok: true }
 
   try {
-    return await request('/admin/logout-all', {
+    const result = await request('/admin/logout-all', {
       method: 'POST',
       authToken: token,
     })
+    showToast('Logged out successfully.', 'success')
+    return result
   } finally {
     clearAdminToken()
   }

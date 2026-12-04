@@ -51,7 +51,7 @@ async function request(path, options = {}) {
 }
 
 export function verifyLoginCaptcha(turnstileToken) {
-  return request('/auth/uth/|/login|/mfa/|/enrollments/', {
+  return request('/auth/login', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
@@ -281,7 +281,7 @@ export function setAdminUserActive(source, id, active) {
 }
 
 export function loginAdmin(email, password, turnstileToken) {
-  return request('/admin/uth/|/login|/mfa/|/enrollments/', {
+  return request('/admin/login', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
