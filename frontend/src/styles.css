@@ -12218,7 +12218,7 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 .help-ticket-form h3,
@@ -12303,6 +12303,9 @@ textarea:focus {
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 12px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .help-ticket__top {
