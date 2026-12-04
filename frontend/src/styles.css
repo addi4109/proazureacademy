@@ -1936,7 +1936,7 @@ body {
   font-size: 0.9rem;
   line-height: 1.7;
   color: var(--border);
-  text-align: center;
+  text-align: left;
 }
 
 .footer__socials {
@@ -14074,5 +14074,5 @@ html, body { overflow-x: hidden; }
 }
 
 .footer__brand p {
-  text-align: center;
+  text-align: left;
 }
