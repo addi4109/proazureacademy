@@ -8,6 +8,7 @@ import certificateLogo from '../../assets/Proazure Academy Logo.png'
 import headOfAcademySignature from '../assets/Head of Academy.png'
 import ceoSignature from '../assets/CEO.png'
 import ErrorState from './ErrorState.jsx'
+import FacultyCertificateArticle from '../../faculty/components/FacultyCertificateArticle.jsx'
 import { CertificateSkeleton } from './PortalSkeleton.jsx'
 
 // Load the certificate, then try one issuance fallback for a course that just
@@ -149,6 +150,9 @@ export default function CertificatePage({ courseId }) {
         </button>
       </div>
 
+      {getUserRole(firebaseAuth.currentUser) === 'Faculty' ? (
+        <FacultyCertificateArticle certificate={certificate} />
+      ) : (
       <article className="app-certificate">
         <span className="app-certificate__corner app-certificate__corner--top" />
         <span className="app-certificate__corner app-certificate__corner--bottom" />
@@ -217,6 +221,7 @@ export default function CertificatePage({ courseId }) {
           <span>Pune, Maharashtra, India</span>
         </footer>
       </article>
+      )}
     </main>
   )
 }

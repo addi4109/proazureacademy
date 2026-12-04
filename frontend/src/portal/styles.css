@@ -13359,6 +13359,26 @@ textarea:focus {
   margin: 8mm;
 }
 
+.app-certificate--faculty .app-certificate__corner--top {
+  background: linear-gradient(90deg, #0f766e 0 55%, #14b8a6 55% 82%, #5eead4 82%);
+}
+
+.app-certificate--faculty .app-certificate__corner--bottom {
+  background: linear-gradient(90deg, #5eead4 0 18%, #14b8a6 18% 45%, #0f766e 45%);
+}
+
+.app-certificate--faculty .app-certificate__eyebrow {
+  color: #0f766e;
+}
+
+.app-certificate--faculty h1 {
+  color: #134e4a;
+}
+
+.app-certificate--faculty h2::after {
+  background: #14b8a6;
+}
+
 @media print {
   @page {
     size: landscape;
