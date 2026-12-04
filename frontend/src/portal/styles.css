@@ -12840,7 +12840,7 @@ textarea:focus {
 .app-certificate__eyebrow {
   margin: 0 0 0.35rem;
   color: var(--blue);
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -13194,7 +13194,7 @@ textarea:focus {
 
   .app-certificate__eyebrow {
     margin-bottom: 0.2rem;
-    font-size: 0.55rem;
+    font-size: 0.85rem;
   }
 
   .app-certificate h1 {
