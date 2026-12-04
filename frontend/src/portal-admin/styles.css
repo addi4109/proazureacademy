@@ -12634,8 +12634,8 @@ textarea:focus {
 
 .app-certificate__header img {
   width: auto;
-  height: 150px;
-  max-width: 500px;
+  height: 120px;
+  max-width: 400px;
   object-fit: contain;
 }
 
@@ -12972,7 +12972,7 @@ textarea:focus {
   }
 
   .app-certificate__header img {
-    height: 100px;
+    height: 80px;
   }
 
   .app-certificate__body {

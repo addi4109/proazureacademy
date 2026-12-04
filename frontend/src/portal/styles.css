@@ -12832,8 +12832,8 @@ textarea:focus {
 
 .app-certificate__header img {
   width: auto;
-  height: 150px;
-  max-width: 500px;
+  height: 120px;
+  max-width: 400px;
   object-fit: contain;
 }
 
@@ -12890,6 +12890,18 @@ textarea:focus {
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(1.8rem, 3vw, 2.7rem);
   outline: none;
+  position: relative;
+}
+
+.app-certificate h2::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: calc(100% + 40px);
+  height: 2px;
+  background: var(--azure);
 }
 
 .app-certificate h3 {
@@ -13184,7 +13196,7 @@ textarea:focus {
   }
 
   .app-certificate__header img {
-    height: 100px;
+    height: 80px;
   }
 
   .app-certificate__body {
