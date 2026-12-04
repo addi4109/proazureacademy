@@ -11675,6 +11675,10 @@ textarea:focus {
   background: var(--light-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
 }
 
 .help-ticket-form h3,
@@ -15860,4 +15864,5 @@ textarea:focus {
   text-align: center;
   padding: 1rem 0.5rem;
 }
-
+.help-ticket-list h3 { grid-column: 1 / -1; }
+.help-ticket-list > p { grid-column: 1 / -1; }

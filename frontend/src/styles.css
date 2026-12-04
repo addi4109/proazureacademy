@@ -12212,6 +12212,10 @@ textarea:focus {
   background: var(--light-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
 }
 
 .help-ticket-form h3,
@@ -14047,3 +14051,5 @@ html, body { overflow-x: hidden; }
 .pending-approval__contact { margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-secondary); }
 .pending-approval__contact a { color: var(--azure); font-weight: 600; text-decoration: none; }
 .pending-approval__contact a:hover { text-decoration: underline; }
+.help-ticket-list h3 { grid-column: 1 / -1; }
+.help-ticket-list > p { grid-column: 1 / -1; }
