@@ -67,12 +67,10 @@ export async function requestPasswordResetOtp(email) {
   const normalizedEmail = normalizeEmail(email)
   if (!isValidEmail(normalizedEmail)) return { requested: false }
 
-  try {
-    await ensurePasswordResetOtpIndexes()
-  } catch (error) {
+  // Ensure indexes in the background; do not block the request on index creation.
+  ensurePasswordResetOtpIndexes().catch((error) => {
     logServerError('password_reset_otp_index_failed', { name: error?.name, message: error?.message })
-    return { requested: false }
-  }
+  })
 
   let user
   try {
@@ -165,13 +163,13 @@ export async function verifyPasswordResetOtp(email, otp) {
     return { status: OTP_VERIFY_STATUS.INVALID }
   }
 
-  try {
-    await ensurePasswordResetOtpIndexes()
-    await ensurePasswordResetIndexes()
-  } catch (error) {
+  // Ensure indexes in the background; do not block the request on index creation.
+  ensurePasswordResetOtpIndexes().catch((error) => {
     logServerError('password_reset_otp_index_failed', { name: error?.name, message: error?.message })
-    return { status: OTP_VERIFY_STATUS.INVALID }
-  }
+  })
+  ensurePasswordResetIndexes().catch((error) => {
+    logServerError('password_reset_index_failed', { name: error?.name, message: error?.message })
+  })
 
   const otpHash = hashOtp(code)
 
