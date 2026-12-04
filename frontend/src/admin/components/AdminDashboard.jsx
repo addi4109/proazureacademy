@@ -3076,12 +3076,13 @@ export default function AdminDashboard() {
           )}
 
           {activeTab === 'notifications' && (
-            <section className="admin-section">
+            <section className="admin-section admin-notifications-page">
               <div className="admin-section__header">
                 <h2>Notifications</h2>
                 <p>Send dashboard notifications to students, faculty, institutes or everyone.</p>
               </div>
 
+              <div className="admin-notifications-container">
               <form
                 className="admin-form-grid"
                 onSubmit={async (event) => {
@@ -3245,10 +3246,12 @@ export default function AdminDashboard() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                                </div>
               )}
+              </div>
             </section>
           )}
+
 
           {activeTab === 'support-tickets' && (
             <section className="admin-section">

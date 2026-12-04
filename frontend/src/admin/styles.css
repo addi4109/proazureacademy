@@ -13288,3 +13288,105 @@ html, body { overflow-x: hidden; }
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Admin notifications page */
+.admin-notifications-page {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.admin-section {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.admin-section__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin-section__header h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.5rem;
+}
+
+.admin-section__header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.admin-notifications-container {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(16, 43, 80, 0.08);
+}
+
+.admin-notifications-container .admin-form-grid {
+  margin-bottom: 0;
+}
+
+.admin-notifications-container h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.1rem;
+}
+
+.admin-notifications-container .admin-data-table {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.admin-notifications-container .admin-data-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-notifications-container .admin-data-table th,
+.admin-notifications-container .admin-data-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.admin-notifications-container .admin-data-table th {
+  background: var(--light-bg);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.admin-notifications-container .admin-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-notifications-container .admin-data-table button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: #dc2626;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.admin-notifications-container .admin-data-table button:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+@media (max-width: 720px) {
+  .admin-notifications-container {
+    padding: 1rem;
+  }
+}
+
