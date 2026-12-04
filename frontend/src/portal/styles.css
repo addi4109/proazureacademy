@@ -13164,10 +13164,16 @@ textarea:focus {
     margin-bottom: 0.5rem;
   }
 
+  .certificate-page {
+    overflow: auto;
+  }
+
   .app-certificate {
     width: 100%;
-    height: calc(100vh - 9rem);
+    height: auto;
+    max-height: calc(100vh - 9rem);
     aspect-ratio: auto;
+    overflow: auto;
   }
 
   .app-certificate__header {
