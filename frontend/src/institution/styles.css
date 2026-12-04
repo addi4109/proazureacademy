@@ -11587,7 +11587,7 @@ textarea:focus {
 .student-sidebar__brand-logo,
 .admin-sidebar__brand-logo {
   display: block;
-  width: min(120px, 100%);
+  width: min(90px, 100%);
   margin: 0 auto;
   height: auto;
   object-fit: contain;
@@ -13103,7 +13103,7 @@ textarea:focus {
 }
 
 .institution-dashboard .student-sidebar__brand-logo {
-  width: min(140px, 100%);
+  width: min(110px, 100%);
   margin: 0 auto;
   filter: grayscale(1) invert(1) contrast(1.08) brightness(1.08);
   mix-blend-mode: screen;
