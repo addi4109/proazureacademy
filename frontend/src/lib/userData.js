@@ -105,3 +105,21 @@ export function loadUserActiveTab(user = firebaseAuth.currentUser, fallback = 'd
 export function saveUserActiveTab(tab, user = firebaseAuth.currentUser) {
   saveUserTab(USER_TAB_KEY, tab, user)
 }
+
+const PROFILE_PROMPT_KEY = 'proazure-profile-prompt-shown'
+
+export function hasShownProfilePrompt(user = firebaseAuth.currentUser) {
+  try {
+    return window.localStorage.getItem(getScopedStorageKey(PROFILE_PROMPT_KEY, user)) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function markProfilePromptShown(user = firebaseAuth.currentUser) {
+  try {
+    window.localStorage.setItem(getScopedStorageKey(PROFILE_PROMPT_KEY, user), '1')
+  } catch {
+    return undefined
+  }
+}

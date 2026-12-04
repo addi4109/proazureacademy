@@ -41,7 +41,9 @@ import {
   getAccountId,
   getScopedStorageKey,
   getTabFromUrl,
+  hasShownProfilePrompt,
   loadUserProfile,
+  markProfilePromptShown,
   saveUserProfile,
   setTabInUrl,
 } from '../../lib/userData.js'
@@ -773,12 +775,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   }
 
   useEffect(() => {
-    if (!profileComplete) {
+    if (!profileComplete && user && !hasShownProfilePrompt(user)) {
+      markProfilePromptShown(user)
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')
     }
-  }, [profileComplete])
+  }, [profileComplete, user])
 
   async function handleSignOut() {
     try {
@@ -809,7 +812,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       return
     }
 
-    if (!profileComplete && id !== 'profile') {
+    if (!profileComplete && user && !hasShownProfilePrompt(user) && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')

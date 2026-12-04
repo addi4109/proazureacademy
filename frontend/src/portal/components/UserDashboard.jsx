@@ -33,7 +33,9 @@ import {
 import {
   getAccountId,
   getTabFromUrl,
+  hasShownProfilePrompt,
   loadUserProfile,
+  markProfilePromptShown,
   saveUserActiveTab,
   saveUserProfile,
   setTabInUrl,
@@ -400,7 +402,8 @@ export default function UserDashboard() {
   ]
 
   useEffect(() => {
-    if (profileCompletion < 100) {
+    if (profileCompletion < 100 && user && !hasShownProfilePrompt(user)) {
+      markProfilePromptShown(user)
       setActiveTab('profile')
       setTabInUrl('profile')
       saveUserActiveTab('profile', user)
@@ -408,7 +411,7 @@ export default function UserDashboard() {
   }, [profileCompletion, user])
 
   function handleTabClick(id) {
-    if (profileCompletion < 100 && id !== 'profile') {
+    if (profileCompletion < 100 && user && !hasShownProfilePrompt(user) && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       saveUserActiveTab('profile', user)
@@ -546,7 +549,7 @@ export default function UserDashboard() {
                 <div className="student-profile-card__details">
                     <h2>{displayName}</h2>
                     <p className="student-profile-card__role">{role}</p>
-                    <p className="student-profile-card__email">{user?.email}</p>
+                    <p className="student-profile-card__email">{profile.instituteName}</p>
                   </div>
 
                 </section>

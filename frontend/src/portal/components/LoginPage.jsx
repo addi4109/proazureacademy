@@ -180,8 +180,7 @@ export default function LoginPage() {
       }
 
       window.location.replace(
-        getDashboardPathForRole(effectiveRole) +
-          (profileIncomplete ? '?tab=profile' : ''),
+        getDashboardPathForRole(effectiveRole),
       )
     } catch (error) {
       setFormError(getLoginErrorMessage(error))

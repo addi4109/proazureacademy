@@ -189,7 +189,6 @@ export default function LoginPage() {
             portal: portalId,
           })
           const target = new URL(portalUrl)
-          if (profileIncomplete) target.search = '?tab=profile'
           target.hash = new URLSearchParams({
             handoff: customToken,
             role: effectiveRole,
@@ -204,8 +203,7 @@ export default function LoginPage() {
       }
 
       window.location.replace(
-        getDashboardPathForRole(effectiveRole) +
-          (profileIncomplete ? '?tab=profile' : ''),
+        getDashboardPathForRole(effectiveRole),
       )
     } catch (error) {
       setFormError(getLoginErrorMessage(error))
