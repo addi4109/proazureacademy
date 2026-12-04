@@ -258,7 +258,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const [facultyActionId, setFacultyActionId] = useState('')
   const [facultyActionMessage, setFacultyActionMessage] = useState('')
   const [instituteProfile, setInstituteProfile] = useState(null)
-  const [instituteProfileLoading, setInstituteProfileLoading] = useState(false)
+  const [instituteProfileLoading, setInstituteProfileLoading] = useState(true)
   const [instituteProfileError, setInstituteProfileError] = useState('')
   const [instituteDocuments, setInstituteDocuments] = useState([])
   const [instituteDocumentsLoading, setInstituteDocumentsLoading] = useState(false)
@@ -775,13 +775,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   }
 
   useEffect(() => {
-    if (!profileComplete && user && !hasShownProfilePrompt(user)) {
+    if (!profileComplete && !instituteProfileLoading && user && !hasShownProfilePrompt(user)) {
       markProfilePromptShown(user)
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')
     }
-  }, [profileComplete, user])
+  }, [profileComplete, instituteProfileLoading, user])
 
   async function handleSignOut() {
     try {
@@ -812,7 +812,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       return
     }
 
-    if (!profileComplete && user && !hasShownProfilePrompt(user) && id !== 'profile') {
+    if (!profileComplete && !instituteProfileLoading && user && !hasShownProfilePrompt(user) && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')

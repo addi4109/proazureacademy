@@ -256,6 +256,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const [enrollingCourseId, setEnrollingCourseId] = useState(null)
   const [progressByCourseId, setProgressByCourseId] = useState({})
   const [profile, setProfile] = useState(() => loadUserProfile(firebaseAuth.currentUser))
+  const [profileLoading, setProfileLoading] = useState(true)
   const [certificateCount, setCertificateCount] = useState(0)
   const [certificateCountError, setCertificateCountError] = useState('')
   const [instituteStudents, setInstituteStudents] = useState([])
@@ -484,6 +485,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           }))
         })
         .catch(() => {})
+        .finally(() => setProfileLoading(false))
     })
   }, [])
 
@@ -789,13 +791,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   }
 
   useEffect(() => {
-    if (!profileComplete && user && !hasShownProfilePrompt(user)) {
+    if (!profileComplete && !profileLoading && user && !hasShownProfilePrompt(user)) {
       markProfilePromptShown(user)
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')
     }
-  }, [profileComplete, user])
+  }, [profileComplete, profileLoading, user])
 
   async function handleSignOut() {
     try {
@@ -813,7 +815,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       return
     }
 
-    if (!profileComplete && user && !hasShownProfilePrompt(user) && id !== 'profile') {
+    if (!profileComplete && !profileLoading && user && !hasShownProfilePrompt(user) && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')

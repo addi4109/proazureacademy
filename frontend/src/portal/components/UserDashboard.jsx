@@ -402,16 +402,16 @@ export default function UserDashboard() {
   ]
 
   useEffect(() => {
-    if (profileCompletion < 100 && user && !hasShownProfilePrompt(user)) {
+    if (profileCompletion < 100 && !profileLoading && user && !hasShownProfilePrompt(user)) {
       markProfilePromptShown(user)
       setActiveTab('profile')
       setTabInUrl('profile')
       saveUserActiveTab('profile', user)
     }
-  }, [profileCompletion, user])
+  }, [profileCompletion, profileLoading, user])
 
   function handleTabClick(id) {
-    if (profileCompletion < 100 && user && !hasShownProfilePrompt(user) && id !== 'profile') {
+    if (profileCompletion < 100 && !profileLoading && user && !hasShownProfilePrompt(user) && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       saveUserActiveTab('profile', user)
