@@ -953,15 +953,16 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
         </header>
 
         <div className={`student-content${isInstitutionDashboard && (activeTab === 'student-management' || activeTab === 'faculty') ? ' student-content--wide' : ''}`}>
-          {dashboardLoading &&
-            (isInstitutionDashboard ? (
+          {dashboardLoading && (
+            isInstitutionDashboard ? (
               <DashboardPageLoader />
             ) : ['courses', 'my-learnings', 'training-programs'].includes(activeTab) ? (
               <FacultyCourseGridSkeleton count={4} label="Loading your courses..." />
             ) : (
               <FacultyDashboardSkeleton />
-            ))}
-          {isInstitutionDashboard ? (
+            )
+          )}
+          {!dashboardLoading && (isInstitutionDashboard ? (
             activeTab === 'profile' ? (
               <section className="student-page-card institute-profile-view">
                 <div className="institute-profile-view__header">
@@ -1837,7 +1838,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
               <h2>{current.label}</h2>
               <p>This section is being prepared for {role}.</p>
             </section>
-          )}
+          ))} 
         </div>
       </section>
     </main>
