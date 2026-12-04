@@ -13,11 +13,11 @@ export function resetPassword({ token, password }) {
 }
 
 export function requestOtp(email) {
-  return client.post('/auth/send-otp', { email }, { timeoutMs: 20000 })
+  return client.post('/auth/send-otp', { email }, { timeoutMs: 60000 })
 }
 
 export function verifyOtp({ email, otp }) {
-  return client.post('/auth/verify-otp', { email, otp }, { timeoutMs: 20000 })
+  return client.post('/auth/verify-otp', { email, otp }, { timeoutMs: 60000 })
 }
 
 
