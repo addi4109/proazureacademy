@@ -12596,17 +12596,6 @@ textarea:focus {
   box-shadow: 0 12px 32px var(--border);
 }
 
-.app-certificate__watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 420px;
-  max-width: 55%;
-  opacity: 0.12;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
 .app-certificate__corner {
   position: absolute;
   left: 0;
@@ -12653,14 +12642,14 @@ textarea:focus {
 .app-certificate__eyebrow {
   margin: 0 0 0.35rem;
   color: var(--blue);
-  font-size: 0.68rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .app-certificate h1 {
-  margin: 0 0 1.25rem;
+  margin: 0 0 3rem;
   color: var(--navy);
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(2.1rem, 4vw, 3.4rem);
@@ -12981,11 +12970,11 @@ textarea:focus {
 
   .app-certificate__eyebrow {
     margin-bottom: 0.2rem;
-    font-size: 0.55rem;
+    font-size: 0.85rem;
   }
 
   .app-certificate h1 {
-    margin-bottom: 0.45rem;
+    margin-bottom: 1rem;
     font-size: 1.7rem;
   }
 
