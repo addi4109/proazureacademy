@@ -159,7 +159,7 @@ export default function CertificatePage({ courseId }) {
         </header>
 
         <section className="app-certificate__body">
-          <p className="app-certificate__eyebrow">ProAzure Academy · Certificate of Excellence</p>
+          <p className="app-certificate__eyebrow">ProAzure Academy · Center of Excellence</p>
           <h1>Certificate of Completion</h1>
           <p className="app-certificate__presentation">This certificate is proudly presented to</p>
           <h2>{certificate.learnerName}</h2>
