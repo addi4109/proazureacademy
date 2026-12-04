@@ -331,7 +331,7 @@ export default function UserDashboard() {
       }
 
       if (!currentUser.emailVerified) {
-        window.location.replace('/register')
+        window.location.replace('/verify-email')
         return
       }
 

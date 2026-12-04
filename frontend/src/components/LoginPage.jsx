@@ -269,12 +269,7 @@ export default function LoginPage() {
                     />
                   </div>
                   <div className="contact-field">
-                    <div className="auth-label-row">
-                      <label htmlFor="login-password">Password</label>
-                      <a className="auth-forgot-link" href="/forgot-password">
-                        Forgot password?
-                      </a>
-                    </div>
+                    <label htmlFor="login-password">Password</label>
                     <input
                       id="login-password"
                       name="password"
@@ -282,6 +277,11 @@ export default function LoginPage() {
                       placeholder="Enter your password"
                       required
                     />
+                  </div>
+                  <div className="auth-forgot-row">
+                    <a className="auth-forgot-link" href="/forgot-password">
+                      Forgot Password?
+                    </a>
                   </div>
                   <div className="contact-field">
                     <label>Security check</label>

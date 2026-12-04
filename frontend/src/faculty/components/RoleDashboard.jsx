@@ -464,7 +464,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       }
 
       if (!currentUser.emailVerified) {
-        window.location.replace('/register')
+        window.location.replace('/verify-email')
         return
       }
 

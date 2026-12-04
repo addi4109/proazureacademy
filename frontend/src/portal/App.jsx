@@ -11,6 +11,7 @@ const EnrollmentSuccessPage = lazy(() => import('./components/EnrollmentSuccessP
 const MyLearningsPage = lazy(() => import('./components/MyLearningsPage.jsx'))
 const LoginPage = lazy(() => import('./components/LoginPage.jsx'))
 const RegisterPage = lazy(() => import('./components/RegisterPage.jsx'))
+const ForgotPasswordPage = lazy(() => import('../components/ForgotPasswordPage.jsx'))
 const PendingApprovalPage = lazy(() => import('./components/PendingApprovalPage.jsx'))
 const RoleDashboard = lazy(() => import('../faculty/components/RoleDashboard.jsx'))
 const InstitutionRoleDashboard = lazy(() => import('../institution/components/RoleDashboard.jsx'))
@@ -18,6 +19,7 @@ const InstitutionRoleDashboard = lazy(() => import('../institution/components/Ro
 function renderRoute(pathname, courseMatch, certificateMatch, enrollmentMatch) {
   if (pathname === '/login') return <LoginPage />
   if (pathname === '/register') return <RegisterPage />
+  if (pathname === '/forgot-password') return <ForgotPasswordPage />
   if (pathname === '/pending-approval') return <PendingApprovalPage />
   if (pathname === '/dashboard/faculty') {
     return (

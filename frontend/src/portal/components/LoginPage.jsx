@@ -254,6 +254,11 @@ export default function LoginPage() {
                       required
                     />
                   </div>
+                  <div className="auth-forgot-row">
+                    <a className="auth-forgot-link" href="/forgot-password">
+                      Forgot Password?
+                    </a>
+                  </div>
                   <div className="contact-field">
                     <label>Security check</label>
                     <Turnstile ref={captchaRef} onTokenChange={setTurnstileToken} action="user_login" />

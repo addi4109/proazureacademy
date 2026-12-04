@@ -59,6 +59,11 @@ function getAuthErrorMessage(error) {
   return error?.message || 'Could not create your account.'
 }
 
+const actionCodeSettings = {
+  url: `${window.location.origin}/verify-email`,
+  handleCodeInApp: false,
+}
+
 export default function RegisterPage() {
   const captchaRef = useRef(null)
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -226,7 +231,7 @@ export default function RegisterPage() {
     try {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
-      await user.reload().catch(() => undefined); await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
       // Keep the details on this device only. MongoDB and the Firebase profile
       // are updated after the email is verified so unverified requests never
       // appear as registered accounts.
@@ -289,7 +294,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await user.reload().catch(() => undefined); await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')

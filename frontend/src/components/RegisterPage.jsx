@@ -60,6 +60,11 @@ function getAuthErrorMessage(error) {
   return error?.message || 'Could not create your account.'
 }
 
+const actionCodeSettings = {
+  url: `${window.location.origin}/verify-email`,
+  handleCodeInApp: false,
+}
+
 export default function RegisterPage() {
   const captchaRef = useRef(null)
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -204,7 +209,7 @@ export default function RegisterPage() {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
       await updateProfile(user, { displayName: name })
-      await user.reload().catch(() => undefined); await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
       saveUserRole(email, role, user.uid)
       if (isApprovalRole(role)) {
         const approvalPayload = {
@@ -277,7 +282,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await user.reload().catch(() => undefined); await sendEmailVerification(user)
+      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -302,7 +307,7 @@ export default function RegisterPage() {
     try {
       await updateEmail(user, newEmail)
       await user.reload().catch(() => undefined)
-      await sendEmailVerification(user)
+      await sendEmailVerification(user, actionCodeSettings)
       setVerificationEmail(newEmail)
       setCorrectedEmail(newEmail)
       setCorrectingEmail(false)

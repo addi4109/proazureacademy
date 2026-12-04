@@ -15,6 +15,7 @@ function isPortalRoute(pathname) {
   if (
     path === '/login' ||
     path === '/register' ||
+    path === '/forgot-password' ||
     path === '/pending-approval' ||
     path === '/dashboard' ||
     path === '/my-learnings' ||
