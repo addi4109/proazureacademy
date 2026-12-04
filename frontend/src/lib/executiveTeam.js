@@ -1,5 +1,6 @@
 import { createApiClient } from '../vendor/proazure/api-client'
 import { firebaseAuth } from './firebase.js'
+import { showToast } from './toast.js'
 import { getScopedStorageKey } from './userData.js'
 
 const API_BASE = '/api'
@@ -28,18 +29,29 @@ const apiClient = createApiClient({
 
 async function request(path, options = {}) {
   const { timeoutMs, authToken, ...fetchOptions } = options
+  const method = String(options.method || fetchOptions.method || 'GET').toUpperCase()
+  const isMutation = method !== 'GET'
+  const skipToast = /\/auth\/|\/login|\/mfa\/|\/enrollments\/|\/learning\/progress\//.test(path)
   try {
-    return await apiClient.request(path, { ...fetchOptions, authToken, timeoutMs })
+    const result = await apiClient.request(path, { ...fetchOptions, authToken, timeoutMs })
+    if (isMutation && !skipToast) {
+      const label = method === 'DELETE' ? 'Deleted successfully.' : method === 'POST' ? 'Added successfully.' : 'Updated successfully.'
+      showToast(label, 'success')
+    }
+    return result
   } catch (error) {
     if (error?.name === 'AbortError') {
-      throw new Error('Verification timed out. Please try again.')
+      const timeoutError = new Error('Verification timed out. Please try again.')
+      if (isMutation && !skipToast) showToast(timeoutError.message, 'error')
+      throw timeoutError
     }
+    if (isMutation && !skipToast) showToast(error?.message || 'Action failed.', 'error')
     throw error
   }
 }
 
 export function verifyLoginCaptcha(turnstileToken) {
-  return request('/auth/login', {
+  return request('/auth/uth/|/login|/mfa/|/enrollments/', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
@@ -226,7 +238,7 @@ export function setAdminUserActive(source, id, active) {
 }
 
 export function loginAdmin(email, password, turnstileToken) {
-  return request('/admin/login', {
+  return request('/admin/uth/|/login|/mfa/|/enrollments/', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
@@ -971,6 +983,7 @@ export async function openDocumentFile(record, options = {}) {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
     } catch (error) {
       if (opened) opened.close()
+      showToast(error?.message || 'Could not open document.', 'error')
       throw error
     }
     return
@@ -984,6 +997,7 @@ export async function openDocumentFile(record, options = {}) {
   window.document.body.appendChild(link)
   link.click()
   link.remove()
+  showToast('Downloaded successfully.', 'success')
 
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
 }
