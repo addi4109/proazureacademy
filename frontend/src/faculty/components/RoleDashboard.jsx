@@ -980,7 +980,17 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   </div>
                 </div>
                 {instituteProfileLoading ? (
-                  <LoadingSpinner label="Loading institute profile..." compact />
+                  <div className="faculty-dashboard-skeleton" role="status" aria-busy="true">
+                    <span className="faculty-skeleton__label">Loading institute profile...</span>
+                    <div className="faculty-dashboard-skeleton__profile">
+                      <span className="faculty-skeleton faculty-skeleton__avatar" aria-hidden="true" />
+                      <div className="faculty-dashboard-skeleton__copy">
+                        <span className="faculty-skeleton faculty-skeleton__line faculty-skeleton__line--title" aria-hidden="true" />
+                        <span className="faculty-skeleton faculty-skeleton__line faculty-skeleton__line--short" aria-hidden="true" />
+                        <span className="faculty-skeleton faculty-skeleton__line faculty-skeleton__line--medium" aria-hidden="true" />
+                      </div>
+                    </div>
+                  </div>
                 ) : instituteProfileError ? (
                   <p className="contact-form__error" role="alert">
                     {instituteProfileError}
