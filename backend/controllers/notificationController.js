@@ -164,10 +164,10 @@ export const deleteAdminNotification = asyncHandler(async (req, res) => {
 
 export const listMyNotifications = asyncHandler(async (req, res) => {
   const { uid, email } = identity(req)
-  const userId = uid || email
-  if (!userId) return res.status(401).json({ error: 'Login session is required.' })
+  const userIds = [uid, email].filter(Boolean)
+  if (!userIds.length) return res.status(401).json({ error: 'Login session is required.' })
 
-  const items = await userNotifications.find({ userId }).sort({ createdAt: -1 }).toArray()
+  const items = await userNotifications.find({ userId: { $in: userIds } }).sort({ createdAt: -1 }).toArray()
   res.json({ notifications: items })
 })
 
@@ -178,9 +178,10 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
   }
 
   const { uid, email } = identity(req)
-  const userId = uid || email
+  const userIds = [uid, email].filter(Boolean)
+  if (!userIds.length) return res.status(401).json({ error: 'Login session is required.' })
   const result = await userNotifications.updateOne(
-    { _id: new ObjectId(id), userId },
+    { _id: new ObjectId(id), userId: { $in: userIds } },
     { $set: { read: true, readAt: new Date() } },
   )
 
@@ -193,10 +194,10 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
 
 export const markAllNotificationsRead = asyncHandler(async (req, res) => {
   const { uid, email } = identity(req)
-  const userId = uid || email
-  if (!userId) return res.status(401).json({ error: 'Login session is required.' })
+  const userIds = [uid, email].filter(Boolean)
+  if (!userIds.length) return res.status(401).json({ error: 'Login session is required.' })
 
-  await userNotifications.updateMany({ userId, read: false }, { $set: { read: true, readAt: new Date() } })
+  await userNotifications.updateMany({ userId: { $in: userIds }, read: false }, { $set: { read: true, readAt: new Date() } })
   res.json({ ok: true })
 })
 
@@ -207,8 +208,9 @@ export const deleteMyNotification = asyncHandler(async (req, res) => {
   }
 
   const { uid, email } = identity(req)
-  const userId = uid || email
-  const result = await userNotifications.deleteOne({ _id: new ObjectId(id), userId })
+  const userIds = [uid, email].filter(Boolean)
+  if (!userIds.length) return res.status(401).json({ error: 'Login session is required.' })
+  const result = await userNotifications.deleteOne({ _id: new ObjectId(id), userId: { $in: userIds } })
   if (!result.deletedCount) {
     return res.status(404).json({ error: 'Notification not found.' })
   }

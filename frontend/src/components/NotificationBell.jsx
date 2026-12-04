@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { firebaseAuth } from '../lib/firebase.js'
+import { onAuthStateChanged } from 'firebase/auth'
 
 const API_BASE = '/api'
 
@@ -51,9 +52,25 @@ export default function NotificationBell() {
   }, [])
 
   useEffect(() => {
-    loadNotifications()
-    const interval = window.setInterval(loadNotifications, 30000)
-    return () => window.clearInterval(interval)
+    let active = true
+
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
+      if (active && user) {
+        loadNotifications()
+      }
+    })
+
+    const interval = window.setInterval(() => {
+      if (active && firebaseAuth.currentUser) {
+        loadNotifications()
+      }
+    }, 30000)
+
+    return () => {
+      active = false
+      unsubscribe()
+      window.clearInterval(interval)
+    }
   }, [loadNotifications])
 
   useEffect(() => {
