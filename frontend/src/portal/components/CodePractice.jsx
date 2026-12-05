@@ -138,7 +138,7 @@ export default function CodePractice({ courseId, question, user }) {
           id="code-practice-stdin"
           value={customInput}
           onChange={(event) => setCustomInput(event.target.value)}
-          placeholder="Enter input for your program (optional)"
+          placeholder="Enter program input here..."
           rows={4}
           spellCheck={false}
         />
