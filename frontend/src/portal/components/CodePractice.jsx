@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import {
   runCodePractice,
@@ -30,6 +30,7 @@ export default function CodePractice({ courseId, question, user }) {
   const [language, setLanguage] = useState(configuredLanguage)
   const [code, setCode] = useState(getLanguageDefault(configuredLanguage))
   const [customInput, setCustomInput] = useState('')
+  const stdinRef = useRef(null)
   const [running, setRunning] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [runResult, setRunResult] = useState(null)
@@ -49,12 +50,15 @@ export default function CodePractice({ courseId, question, user }) {
   }, [courseId, question?.id, user])
 
   async function handleRun() {
+    const stdinValue = stdinRef.current ? stdinRef.current.value : customInput
+    if (stdinValue !== customInput) setCustomInput(stdinValue)
+    console.log('[CodePractice] handleRun stdinValue:', JSON.stringify(stdinValue))
     setRunning(true)
     setError('')
     setRunResult(null)
     try {
       const data = await runCodePractice(
-        { courseId, questionId: question.id, language, code, stdin: customInput },
+        { courseId, questionId: question.id, language, code, stdin: stdinValue },
         user,
       )
       setRunResult(data?.execution || null)
@@ -136,6 +140,7 @@ export default function CodePractice({ courseId, question, user }) {
         <label htmlFor="code-practice-stdin">Custom Input (STDIN)</label>
         <textarea
           id="code-practice-stdin"
+          ref={stdinRef}
           value={customInput}
           onChange={(event) => setCustomInput(event.target.value)}
           placeholder="Enter program input here..."
