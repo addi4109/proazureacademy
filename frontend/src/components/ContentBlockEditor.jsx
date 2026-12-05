@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import ReactQuill from 'react-quill-new'
+import 'react-quill-new/dist/quill.snow.css'
 
 const COMPONENT_TYPES = [
   { value: 'heading', label: 'Heading' },
@@ -33,11 +35,6 @@ function createBlock(type) {
     title: type === 'code-practice' ? '' : undefined,
     language: type === 'code-practice' ? 'Python' : undefined,
     description: type === 'code-practice' ? '' : undefined,
-    inputFormat: type === 'code-practice' ? '' : undefined,
-    outputFormat: type === 'code-practice' ? '' : undefined,
-    constraints: type === 'code-practice' ? '' : undefined,
-    sampleInput: type === 'code-practice' ? '' : undefined,
-    sampleOutput: type === 'code-practice' ? '' : undefined,
     testCases: type === 'code-practice' ? [{ input: '', expectedOutput: '', hidden: true }] : undefined,
     difficulty: type === 'code-practice' ? 'Easy' : undefined,
     maxMarks: type === 'code-practice' ? 10 : undefined,
@@ -367,51 +364,11 @@ export default function ContentBlockEditor({
                     </select>
                   </div>
                   <div className="contact-field">
-                    <label>Problem Description</label>
-                    <textarea
-                      rows="3"
+                    <label>Problem Description (Main Question)</label>
+                    <ReactQuill
+                      theme="snow"
                       value={block.description || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, description: event.target.value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Input Format</label>
-                    <textarea
-                      rows="2"
-                      value={block.inputFormat || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, inputFormat: event.target.value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Output Format</label>
-                    <textarea
-                      rows="2"
-                      value={block.outputFormat || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, outputFormat: event.target.value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Constraints</label>
-                    <textarea
-                      rows="2"
-                      value={block.constraints || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, constraints: event.target.value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Sample Input</label>
-                    <textarea
-                      rows="2"
-                      value={block.sampleInput || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, sampleInput: event.target.value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Sample Output</label>
-                    <textarea
-                      rows="2"
-                      value={block.sampleOutput || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, sampleOutput: event.target.value }))}
+                      onChange={(value) => updateBlock(block.id, (current) => ({ ...current, description: value }))}
                     />
                   </div>
                   <div className="contact-field">

@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react'
+import Editor from '@monaco-editor/react'
 import {
   runCodePractice,
   submitCodePractice,
   fetchCodePracticeSubmissions,
 } from '../lib/executiveTeam.js'
+
+const MONACO_LANGUAGE = {
+  Python: 'python',
+  JavaScript: 'javascript',
+  Java: 'java',
+  C: 'c',
+  'C++': 'cpp',
+}
 
 function getLanguageDefault(language) {
   const map = {
@@ -17,8 +26,9 @@ function getLanguageDefault(language) {
 }
 
 export default function CodePractice({ courseId, question, user }) {
-  const [language, setLanguage] = useState(question?.language || 'Python')
-  const [code, setCode] = useState(getLanguageDefault(question?.language || 'Python'))
+  const configuredLanguage = question?.language || 'Python'
+  const [language, setLanguage] = useState(configuredLanguage)
+  const [code, setCode] = useState(getLanguageDefault(configuredLanguage))
   const [running, setRunning] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [runResult, setRunResult] = useState(null)
@@ -37,17 +47,13 @@ export default function CodePractice({ courseId, question, user }) {
       .catch(() => {})
   }, [courseId, question?.id, user])
 
-  function handlePaste(event) {
-    event.preventDefault()
-  }
-
   async function handleRun() {
     setRunning(true)
     setError('')
     setRunResult(null)
     try {
       const data = await runCodePractice(
-        { courseId, questionId: question.id, language, code, stdin: question.sampleInput || '' },
+        { courseId, questionId: question.id, language, code, stdin: '' },
         user,
       )
       setRunResult(data?.execution || null)
@@ -75,8 +81,6 @@ export default function CodePractice({ courseId, question, user }) {
     }
   }
 
-  const lineCount = code.split('\n').length
-
   return (
     <section className="code-practice">
       <div className="code-practice__header">
@@ -88,47 +92,19 @@ export default function CodePractice({ courseId, question, user }) {
         </div>
       </div>
 
-      {question.description && <p className="code-practice__description">{question.description}</p>}
-
-      <div className="code-practice__formats">
-        {question.inputFormat && (
-          <div>
-            <strong>Input Format</strong>
-            <p>{question.inputFormat}</p>
-          </div>
-        )}
-        {question.outputFormat && (
-          <div>
-            <strong>Output Format</strong>
-            <p>{question.outputFormat}</p>
-          </div>
-        )}
-        {question.constraints && (
-          <div>
-            <strong>Constraints</strong>
-            <p>{question.constraints}</p>
-          </div>
-        )}
-      </div>
-
-      {question.sampleInput !== undefined && (
-        <div className="code-practice__sample">
-          <div>
-            <strong>Sample Input</strong>
-            <pre>{question.sampleInput}</pre>
-          </div>
-          <div>
-            <strong>Sample Output</strong>
-            <pre>{question.sampleOutput}</pre>
-          </div>
-        </div>
+      {question.description && (
+        <div
+          className="code-practice__description"
+          style={{ whiteSpace: 'pre-wrap' }}
+          dangerouslySetInnerHTML={{ __html: question.description }}
+        />
       )}
 
       <div className="code-practice__controls">
         <label>
           Language
           <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-            <option value={question.language || 'Python'}>{question.language || 'Python'}</option>
+            <option value={configuredLanguage}>{configuredLanguage}</option>
           </select>
         </label>
         <button type="button" className="admin-button" onClick={handleRun} disabled={running || submitting}>
@@ -140,18 +116,18 @@ export default function CodePractice({ courseId, question, user }) {
       </div>
 
       <div className="code-practice__editor">
-        <div className="code-practice__line-numbers" aria-hidden="true">
-          {Array.from({ length: lineCount }, (_, i) => (
-            <span key={i}>{i + 1}</span>
-          ))}
-        </div>
-        <textarea
-          className="code-practice__textarea"
+        <Editor
+          height="360px"
+          language={MONACO_LANGUAGE[language] || 'python'}
           value={code}
-          onChange={(event) => setCode(event.target.value)}
-          onPaste={handlePaste}
-          spellCheck={false}
-          aria-label="Code editor"
+          onChange={(value) => setCode(value || '')}
+          options={{
+            lineNumbers: 'on',
+            minimap: { enabled: false },
+            fontSize: 14,
+            automaticLayout: true,
+          }}
+          theme="vs-dark"
         />
       </div>
 
