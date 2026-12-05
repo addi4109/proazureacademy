@@ -6,7 +6,7 @@ import {
   updateEmail,
   updateProfile,
 } from 'firebase/auth'
-import loginImage from '../assets/login.jpg'
+import educationImage from '../assets/education.jpg'
 import institutionsRoleImage from '../assets/role-institution-and-educators.png'
 import facultyRoleImage from '../assets/role-collaborators.png'
 import studentRoleImage from '../assets/role-lerner.png'
@@ -324,7 +324,7 @@ export default function RegisterPage() {
       <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
-          <img src={loginImage} alt="" />
+          <img src={educationImage} alt="" />
           <div className="auth-visual__content">
             <span className="auth-visual__eyebrow">ProAzure Academy</span>
             <h2>Learning that moves with the industry.</h2>
