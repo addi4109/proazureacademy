@@ -14089,7 +14089,7 @@ html, body { overflow-x: hidden; }
 /* Premium registration form styling */
 .auth-page:has(.auth-card--register) .auth-card,
 .auth-page:has(.auth-card--registration) .auth-card {
-  border: 1px solid rgba(15, 47, 92, 0.08);
+  border: 1px solid rgba(56, 165, 232, 0.12);
   border-radius: 24px;
   background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
   box-shadow: 0 28px 70px rgba(9, 35, 62, 0.14), 0 6px 18px rgba(9, 35, 62, 0.06);
@@ -14097,7 +14097,7 @@ html, body { overflow-x: hidden; }
 
 .auth-page:has(.auth-card--register) .auth-card__header h1,
 .auth-page:has(.auth-card--registration) .auth-card__header h1 {
-  background: linear-gradient(135deg, #0f2f5c 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #38A5E8 0%, #38A5E8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -14122,9 +14122,9 @@ html, body { overflow-x: hidden; }
 .auth-page:has(.auth-card--register) .auth-form .contact-field select:focus,
 .auth-page:has(.auth-card--registration) .contact-field input:focus,
 .auth-page:has(.auth-card--registration) .contact-field select:focus {
-  border-color: #2563eb;
+  border-color: #38A5E8;
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 4px rgba(56, 165, 232, 0.16);
   outline: none;
 }
 
@@ -14132,17 +14132,17 @@ html, body { overflow-x: hidden; }
 .auth-page:has(.auth-card--registration) .auth-submit {
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #38A5E8 0%, #38A5E8 100%);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 12px 28px rgba(56, 165, 232, 0.28);
   transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
 }
 
 .auth-page:has(.auth-card--register) .auth-submit:hover,
 .auth-page:has(.auth-card--registration) .auth-submit:hover {
   transform: translateY(-1px);
-  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.34);
+  box-shadow: 0 16px 34px rgba(56, 165, 232, 0.34);
   filter: brightness(1.03);
 }
 
@@ -14157,7 +14157,7 @@ html, body { overflow-x: hidden; }
 
 .auth-page:has(.auth-card--register) .role-select__card:hover,
 .auth-page:has(.auth-card--registration) .role-select__card:hover {
-  border-color: #2563eb;
+  border-color: #38A5E8;
   transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 12px 26px rgba(56, 165, 232, 0.16);
 }
