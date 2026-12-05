@@ -16114,6 +16114,39 @@ textarea:focus {
   min-height: 260px;
 }
 
+.code-practice__custom-input {
+  margin-bottom: 1rem;
+}
+
+.code-practice__custom-input label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-weight: 700;
+  color: var(--navy);
+  font-size: 0.92rem;
+}
+
+.code-practice__custom-input textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--white);
+  box-sizing: border-box;
+}
+
+.code-practice__custom-input textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
 .code-practice__result {
   margin-top: 1rem;
   padding: 1rem 1.1rem;
