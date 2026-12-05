@@ -42,6 +42,7 @@ function checkRateLimit(accountId) {
 function normalizeOutput(value) {
   return String(value || '')
     .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
     .trim()
 }
 
@@ -150,21 +151,52 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
   }
 
   const runLanguage = language || String(question.language || '').trim()
+  const maxMarks = Number.isFinite(Number(question.maxMarks)) ? Number(question.maxMarks) : 10
   let passed = 0
   const caseResults = []
   let executionStatus = 'success'
   let executionTimeMs = 0
   let compileError = ''
 
+  console.info('[code-practice] submit:start', {
+    questionId,
+    courseId,
+    language: runLanguage,
+    totalTestCases: testCases.length,
+    maxMarks,
+  })
+
   for (let index = 0; index < testCases.length; index += 1) {
     const testCase = testCases[index] || {}
+    const testCaseId = String(testCase.id || index)
     const input = String(testCase.input || '')
     const expected = normalizeOutput(testCase.expectedOutput || '')
+
+    console.info('[code-practice] test:start', {
+      questionId,
+      testCaseId,
+      index,
+      hidden: Boolean(testCase.hidden),
+      input,
+      expectedOutput: expected,
+    })
+
     const result = await executeCode({ language: runLanguage, code, stdin: input })
     executionTimeMs += Number(result.executionTimeMs || 0)
+
     if (result.status !== 'success') {
       executionStatus = result.status
       if (result.status === 'compile_error' && !compileError) compileError = result.stderr
+      console.info('[code-practice] test:result', {
+        questionId,
+        testCaseId,
+        index,
+        status: result.status,
+        actualOutput: result.stdout,
+        expectedOutput: expected,
+        passed: false,
+        executionTimeMs: result.executionTimeMs,
+      })
       caseResults.push({
         index,
         passed: false,
@@ -178,6 +210,16 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
     const actual = normalizeOutput(result.stdout)
     const didPass = actual === expected
     if (didPass) passed += 1
+    console.info('[code-practice] test:result', {
+      questionId,
+      testCaseId,
+      index,
+      status: 'success',
+      actualOutput: actual,
+      expectedOutput: expected,
+      passed: didPass,
+      executionTimeMs: result.executionTimeMs,
+    })
     caseResults.push({
       index,
       passed: didPass,
@@ -191,6 +233,7 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
   const total = testCases.length
   const accuracy = total > 0 ? Math.round((passed / total) * 100) : 0
   const failed = total - passed
+  const marksObtained = total > 0 ? Math.round((passed / total) * maxMarks * 100) / 100 : 0
 
   const submissionDoc = {
     studentId: studentIdFor(req),
@@ -203,6 +246,8 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
     totalTestCases: total,
     failedTestCases: failed,
     accuracyPercentage: accuracy,
+    marksObtained,
+    maxMarks,
     submissionDate: new Date(),
     executionStatus,
     executionTimeMs,
@@ -248,6 +293,16 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
     { upsert: true },
   )
 
+  console.info('[code-practice] submit:done', {
+    questionId,
+    passedTestCases: passed,
+    totalTestCases: total,
+    accuracyPercentage: accuracy,
+    marksObtained,
+    maxMarks,
+    executionStatus,
+  })
+
   return res.json({
     ok: true,
     result: {
@@ -259,6 +314,8 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
       executionTimeMs,
       compileError: compileError || null,
       bestScore,
+      marksObtained,
+      maxMarks,
       feedback: buildFeedback(caseResults, total, passed),
     },
   })
