@@ -81,6 +81,13 @@ export const runCodePractice = asyncHandler(async (req, res) => {
   const language = String(req.body?.language || '').trim()
   const code = String(req.body?.code || '')
   const stdin = req.body?.stdin !== undefined ? String(req.body.stdin) : ''
+  console.info('[code-practice] run:stdin-received', {
+    questionId,
+    courseId,
+    language,
+    stdin,
+    stdinLength: stdin.length,
+  })
 
   if (!courseId || !questionId) {
     return res.status(400).json({ error: 'courseId and questionId are required.' })
@@ -102,7 +109,20 @@ export const runCodePractice = asyncHandler(async (req, res) => {
   if (!question) return res.status(404).json({ error: 'Code practice question not found.' })
 
   const allowedLanguage = String(question.language || '').trim() || language
+  console.info('[code-practice] run:forward-to-executor', {
+    questionId,
+    language: language || allowedLanguage,
+    stdin,
+    stdinLength: stdin.length,
+  })
   const execution = await executeCode({ language: language || allowedLanguage, code, stdin })
+  console.info('[code-practice] run:result', {
+    questionId,
+    status: execution.status,
+    stdout: execution.stdout,
+    stderr: execution.stderr,
+    executionTimeMs: execution.executionTimeMs,
+  })
 
   return res.json({
     ok: true,
