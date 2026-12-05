@@ -80,7 +80,7 @@ function runProcess(command, args, options = {}) {
 
 export const SUPPORTED_LANGUAGES = ['python', 'javascript', 'java', 'c', 'cpp']
 
-export async function executeCode({ language, code, stdin = '', timeoutMs = DEFAULT_TIMEOUT_MS }) {
+export async function executeLocally({ language, code, stdin = '', timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const lang = String(language || '').toLowerCase()
   const dir = createTempDir()
   const startedAt = Date.now()
@@ -166,4 +166,122 @@ function finalize(result, startedAt, phase = 'run') {
     timedOut: Boolean(result.timedOut),
     phase,
   }
+}
+const JUDGE0_LANGUAGE_IDS = {
+  python: 71,
+  javascript: 63,
+  js: 63,
+  java: 62,
+  c: 50,
+  cpp: 54,
+  'c++': 54,
+}
+
+function judge0BaseUrl() {
+  return String(process.env.JUDGE0_API_URL || process.env.JUDGE0_BASE_URL || '').trim().replace(/\/+$/, '')
+}
+
+function judge0ApiKey() {
+  return String(process.env.JUDGE0_API_KEY || process.env.JUDGE0_API_TOKEN || '').trim()
+}
+
+function b64(value) {
+  return Buffer.from(String(value || ''), 'utf8').toString('base64')
+}
+
+function decodeB64(value) {
+  if (!value) return ''
+  try {
+    return Buffer.from(String(value), 'base64').toString('utf8')
+  } catch {
+    return String(value)
+  }
+}
+
+async function executeWithJudge0({ language, code, stdin = '', timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  const baseUrl = judge0BaseUrl()
+  if (!baseUrl) throw new Error('Judge0 API URL is not configured.')
+
+  const langKey = String(language || '').trim().toLowerCase()
+  const languageId = JUDGE0_LANGUAGE_IDS[langKey]
+  if (!languageId) {
+    return {
+      status: 'error',
+      stdout: '',
+      stderr: `Unsupported language for Judge0: ${language}`,
+      exitCode: null,
+      executionTimeMs: 0,
+      timedOut: false,
+      phase: 'validate',
+    }
+  }
+
+  const startedAt = Date.now()
+  const headers = { 'Content-Type': 'application/json' }
+  const apiKey = judge0ApiKey()
+  if (apiKey) headers['X-Auth-Token'] = apiKey
+
+  const body = {
+    source_code: b64(code),
+    language_id: languageId,
+    stdin: b64(stdin),
+    cpu_time_limit: Math.max(1, Math.ceil((timeoutMs || DEFAULT_TIMEOUT_MS) / 1000)),
+    wall_time_limit: Math.max(2, Math.ceil((timeoutMs || DEFAULT_TIMEOUT_MS) / 1000) + 1),
+  }
+
+  const response = await fetch(`${baseUrl}/submissions?base64_encoded=true&wait=true`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  })
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => '')
+    throw new Error(`Judge0 request failed (${response.status}): ${text}`)
+  }
+
+  const result = await response.json()
+  const stdout = decodeB64(result.stdout)
+  const stderr = decodeB64(result.stderr || result.compile_output)
+  const compileError = decodeB64(result.compile_output)
+  const statusId = Number(result.status?.id || 0)
+  const timeMs = result.time ? Math.round(Number(result.time) * 1000) : Date.now() - startedAt
+
+  let status = 'success'
+  if (statusId === 5) status = 'timeout'
+  else if (statusId === 6) status = 'compile_error'
+  else if (statusId >= 7 && statusId <= 12) status = 'runtime_error'
+  else if (statusId !== 3 && statusId !== 4) status = 'error'
+
+  return {
+    status,
+    stdout: String(stdout || '').trimEnd(),
+    stderr: String(stderr || '').trimEnd(),
+    exitCode: result.exit_code ?? null,
+    signal: result.signal ?? null,
+    executionTimeMs: timeMs,
+    timedOut: statusId === 5,
+    phase: statusId === 6 ? 'compile' : 'run',
+    compileError: compileError || null,
+  }
+}
+
+export async function executeCode({ language, code, stdin = '', timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  const baseUrl = judge0BaseUrl()
+  if (baseUrl) {
+    try {
+      return await executeWithJudge0({ language, code, stdin, timeoutMs })
+    } catch (error) {
+      return {
+        status: 'error',
+        stdout: '',
+        stderr: `Judge0 execution failed: ${error?.message || error}`,
+        exitCode: null,
+        executionTimeMs: 0,
+        timedOut: false,
+        phase: 'error',
+      }
+    }
+  }
+  return executeLocally({ language, code, stdin, timeoutMs })
 }
