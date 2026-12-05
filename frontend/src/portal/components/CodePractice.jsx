@@ -50,7 +50,8 @@ export default function CodePractice({ courseId, question, user }) {
   }, [courseId, question?.id, user])
 
   async function handleRun() {
-    const stdinValue = stdinRef.current ? stdinRef.current.value : customInput
+    const textarea = document.getElementById('code-practice-stdin')
+    const stdinValue = textarea ? textarea.value : (stdinRef.current ? stdinRef.current.value : customInput)
     if (stdinValue !== customInput) setCustomInput(stdinValue)
     console.log('[CodePractice] handleRun stdinValue:', JSON.stringify(stdinValue))
     setRunning(true)
