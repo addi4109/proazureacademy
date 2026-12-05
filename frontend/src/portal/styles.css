@@ -16118,6 +16118,17 @@ textarea:focus {
   margin-bottom: 1rem;
 }
 
+.code-practice__stdin-note {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.5;
+}
+
 .code-practice__custom-input label {
   display: block;
   margin-bottom: 0.45rem;

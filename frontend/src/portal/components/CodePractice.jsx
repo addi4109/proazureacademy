@@ -139,6 +139,7 @@ export default function CodePractice({ courseId, question, user }) {
 
       <div className="code-practice__custom-input">
         <label htmlFor="code-practice-stdin">Custom Input (STDIN)</label>
+        <p className="code-practice__stdin-note">Note: You will not get the input automatically. Enter your input below (each value on a new line), then click Run Code.</p>
         <textarea
           id="code-practice-stdin"
           ref={stdinRef}
