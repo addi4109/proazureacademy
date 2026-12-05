@@ -938,6 +938,38 @@ export function submitQuizAttempt(courseId, chapterIndex, answers, user = fireba
   )
 }
 
+export function runCodePractice({ courseId, questionId, language, code, stdin }, user = firebaseAuth.currentUser) {
+  return authenticatedRequest(
+    '/v1/learning/code-practice/run',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseId, questionId, language, code, stdin }),
+    },
+    user,
+  )
+}
+
+export function submitCodePractice({ courseId, questionId, language, code }, user = firebaseAuth.currentUser) {
+  return authenticatedRequest(
+    '/v1/learning/code-practice/submit',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseId, questionId, language, code }),
+    },
+    user,
+  )
+}
+
+export function fetchCodePracticeSubmissions(courseId, questionId, user = firebaseAuth.currentUser) {
+  return authenticatedRequest(
+    `/v1/learning/code-practice/submissions?courseId=${encodeURIComponent(courseId)}&questionId=${encodeURIComponent(questionId)}`,
+    {},
+    user,
+  )
+}
+
 export function fetchServerCertificate(courseId, user = firebaseAuth.currentUser) {
   return authenticatedRequest(`/v1/certificates/${encodeURIComponent(courseId)}`, {}, user).then(
     (data) => data.certificate || null,

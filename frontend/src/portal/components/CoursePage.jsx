@@ -11,6 +11,7 @@ import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchServerCertificate, issueServerCertificateForCourse } from '../lib/certificates.js'
 import { getDashboardPathForRole, getUserRole, normalizeRole } from '../../lib/dashboardRoutes.js'
 import ErrorState from './ErrorState.jsx'
+import CodePractice from './CodePractice.jsx'
 import EmptyState from './EmptyState.jsx'
 import { CourseDetailSkeleton } from './PortalSkeleton.jsx'
 import { QUIZ_PROGRESS_KEY, getScopedStorageKey, loadJson, saveJson } from '../../lib/userData.js'
@@ -858,16 +859,34 @@ export default function CoursePage({ courseId }) {
                   <section className="course-page__section">
                     <h3>{renderFormattedText(currentSection?.title || `Section ${activeSectionIndex + 1}`)}</h3>
                     <div className="course-page__blocks">
-                      {(currentSection?.blocks || []).map((block, blockIndex) => (
-                        <CourseBlock block={block} key={`${block.id || 'block'}-${blockIndex}`} />
-                      ))}
+                      {(currentSection?.blocks || []).map((block, blockIndex) =>
+                        block?.type === 'code-practice' ? (
+                          <CodePractice
+                            key={`${block.id || 'block'}-${blockIndex}`}
+                            courseId={courseId}
+                            question={block}
+                            user={authUser}
+                          />
+                        ) : (
+                          <CourseBlock block={block} key={`${block.id || 'block'}-${blockIndex}`} />
+                        ),
+                      )}
                     </div>
                   </section>
                 ) : chapter?.blocks?.length ? (
                   <div className="course-page__blocks">
-                    {chapter.blocks.map((block, index) => (
-                      <CourseBlock block={block} key={`${block.id || 'block'}-${index}`} />
-                    ))}
+                    {chapter.blocks.map((block, index) =>
+                      block?.type === 'code-practice' ? (
+                        <CodePractice
+                          key={`${block.id || 'block'}-${index}`}
+                          courseId={courseId}
+                          question={block}
+                          user={authUser}
+                        />
+                      ) : (
+                        <CourseBlock block={block} key={`${block.id || 'block'}-${index}`} />
+                      ),
+                    )}
                   </div>
                 ) : null}
 

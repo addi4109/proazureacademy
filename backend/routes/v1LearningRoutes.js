@@ -8,6 +8,11 @@ import {
   submitAssessment,
 } from '../controllers/learningEnrollmentController.js'
 import { getCourse } from '../controllers/coursesController.js'
+import {
+  runCodePractice,
+  submitCodePractice,
+  listCodePracticeSubmissions,
+} from '../controllers/codePracticeController.js'
 
 const router = Router()
 
@@ -23,5 +28,9 @@ router.put('/progress/:courseId', requireFirebaseUser, saveLearningProgress)
 
 // `submitQuizAttempt`: grade the chapter quiz and persist the result.
 router.post('/assessments/:courseId/submit', requireFirebaseUser, submitAssessment)
+
+router.post('/code-practice/run', requireFirebaseUser, runCodePractice)
+router.post('/code-practice/submit', requireFirebaseUser, submitCodePractice)
+router.get('/code-practice/submissions', requireFirebaseUser, listCodePracticeSubmissions)
 
 export default router

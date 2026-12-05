@@ -2,7 +2,7 @@ import { database } from '../mongo.js'
 
 export const coursesModel = database.collection('courses')
 
-const answerKeys = new Set(['answerIndex', 'correct', 'correctAnswer'])
+const answerKeys = new Set(['answerIndex', 'correct', 'correctAnswer', 'testCases'])
 
 export function stripAnswerFields(value) {
   if (Array.isArray(value)) return value.map((item) => stripAnswerFields(item))

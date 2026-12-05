@@ -4,9 +4,10 @@ import { coursesModel, publicCourse } from '../models/coursesModel.js'
 import { deleteImage, uploadAsset, uploadImage } from '../services/cloudinaryService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { logServerError } from '../lib/redactedLogger.js'
+import { getAdminSession } from '../services/authService.js'
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
-const blockTypes = new Set(['heading', 'subheading', 'description', 'list', 'table', 'upload'])
+const blockTypes = new Set(['heading', 'subheading', 'description', 'list', 'table', 'upload', 'code-practice'])
 
 function isValidDate(value) {
   return datePattern.test(value) && !Number.isNaN(Date.parse(value))
@@ -94,10 +95,11 @@ function sanitizeBlocks(blocks) {
 
   return blocks.slice(0, 50).map((block) => {
     const rows = sanitizeTableRows(readTableRows(block))
+    const type = rows.length ? 'table' : blockTypes.has(block?.type) ? block.type : 'description'
 
-    return {
+    const sanitized = {
       id: String(block?.id || ''),
-      type: rows.length ? 'table' : blockTypes.has(block?.type) ? block.type : 'description',
+      type,
       value: String(block?.value || '').slice(0, 5000),
       items: Array.isArray(block?.items)
         ? block.items.map((item) => String(item || '').slice(0, 500)).filter(Boolean)
@@ -110,6 +112,36 @@ function sanitizeBlocks(blocks) {
       mimeType: String(block?.mimeType || '').slice(0, 120),
       resourceType: String(block?.resourceType || '').slice(0, 120),
     }
+
+    if (type === 'code-practice') {
+      const languages = ['C', 'C++', 'Java', 'Python', 'JavaScript']
+      const difficulties = ['Easy', 'Medium', 'Hard']
+      const language = languages.includes(block?.language) ? block.language : 'Python'
+      const difficulty = difficulties.includes(block?.difficulty) ? block.difficulty : 'Easy'
+      const testCases = Array.isArray(block?.testCases)
+        ? block.testCases.slice(0, 50).map((tc) => ({
+            input: String(tc?.input || '').slice(0, 5000),
+            expectedOutput: String(tc?.expectedOutput || '').slice(0, 5000),
+            hidden: Boolean(tc?.hidden),
+          }))
+        : []
+
+      Object.assign(sanitized, {
+        title: String(block?.title || '').slice(0, 300),
+        language,
+        description: String(block?.description || '').slice(0, 5000),
+        inputFormat: String(block?.inputFormat || '').slice(0, 2000),
+        outputFormat: String(block?.outputFormat || '').slice(0, 2000),
+        constraints: String(block?.constraints || '').slice(0, 2000),
+        sampleInput: String(block?.sampleInput || '').slice(0, 5000),
+        sampleOutput: String(block?.sampleOutput || '').slice(0, 5000),
+        testCases,
+        difficulty,
+        maxMarks: Number.isFinite(Number(block?.maxMarks)) ? Number(block.maxMarks) : 10,
+      })
+    }
+
+    return sanitized
   })
 }
 
@@ -223,6 +255,18 @@ async function removeImages(publicIds, req) {
   }
 }
 
+async function requestIncludesAdminAnswers(req) {
+  const header = req.get('authorization') || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
+  if (!token) return false
+  try {
+    const session = await getAdminSession(token)
+    return Boolean(session)
+  } catch {
+    return false
+  }
+}
+
 export const listCourses = asyncHandler(async (req, res) => {
   const includeFacultyPrograms = ['1', 'true', 'yes'].includes(
     String(req.query.includeFacultyPrograms || '').toLowerCase(),
@@ -230,12 +274,13 @@ export const listCourses = asyncHandler(async (req, res) => {
   const filter = includeFacultyPrograms
     ? {}
     : { programType: { $ne: 'faculty-program' } }
+  const includeAnswers = await requestIncludesAdminAnswers(req)
   const courses = await coursesModel
     .find(filter, { projection: { publicId: 0, assetPublicIds: 0 } })
     .sort({ createdAt: -1 })
     .toArray()
 
-  res.json({ courses: courses.map(publicCourse) })
+  res.json({ courses: courses.map((course) => publicCourse(course, { includeAnswers })) })
 })
 
 export const createCourse = asyncHandler(async (req, res) => {
@@ -363,7 +408,8 @@ export const getCourse = asyncHandler(async (req, res) => {
     return res.status(404).json({ error: 'Course not found.' })
   }
 
-  res.json({ course: publicCourse(course) })
+  const includeAnswers = await requestIncludesAdminAnswers(req)
+  res.json({ course: publicCourse(course, { includeAnswers }) })
 })
 
 export const deleteCourse = asyncHandler(async (req, res) => {
