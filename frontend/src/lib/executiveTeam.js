@@ -31,7 +31,7 @@ async function request(path, options = {}) {
   const { timeoutMs, authToken, ...fetchOptions } = options
   const method = String(options.method || fetchOptions.method || 'GET').toUpperCase()
   const isMutation = method !== 'GET'
-  const skipToast = /\/auth\/|\/login|\/mfa\/|\/enrollments\/|\/learning\/progress\//.test(path)
+  const skipToast = path.includes('/auth/') || path.includes('/login') || path.includes('/mfa/') || path.includes('/enrollments/') || path.includes('/learning/progress/') || path.includes('/profiles/')
   try {
     const result = await apiClient.request(path, { ...fetchOptions, authToken, timeoutMs })
     if (isMutation && !skipToast) {

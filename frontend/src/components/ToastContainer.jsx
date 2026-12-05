@@ -146,18 +146,6 @@ export default function ToastContainer() {
               >
                 ×
               </button>
-              <span
-                aria-hidden="true"
-                className="proazure-toast__progress"
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  bottom: 0,
-                  height: '2px',
-                  width: '100%',
-                  background: `linear-gradient(90deg, ${meta.color}, ${meta.color}88)`,
-                }}
-              />
             </div>
           )
         })}
