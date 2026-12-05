@@ -29,6 +29,7 @@ export default function CodePractice({ courseId, question, user }) {
   const configuredLanguage = question?.language || 'Python'
   const [language, setLanguage] = useState(configuredLanguage)
   const [code, setCode] = useState(getLanguageDefault(configuredLanguage))
+  const [customInput, setCustomInput] = useState('')
   const [running, setRunning] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [runResult, setRunResult] = useState(null)
@@ -53,7 +54,7 @@ export default function CodePractice({ courseId, question, user }) {
     setRunResult(null)
     try {
       const data = await runCodePractice(
-        { courseId, questionId: question.id, language, code, stdin: '' },
+        { courseId, questionId: question.id, language, code, stdin: customInput },
         user,
       )
       setRunResult(data?.execution || null)
@@ -128,6 +129,18 @@ export default function CodePractice({ courseId, question, user }) {
             automaticLayout: true,
           }}
           theme="vs-dark"
+        />
+      </div>
+
+      <div className="code-practice__custom-input">
+        <label htmlFor="code-practice-stdin">Custom Input (STDIN)</label>
+        <textarea
+          id="code-practice-stdin"
+          value={customInput}
+          onChange={(event) => setCustomInput(event.target.value)}
+          placeholder="Enter input for your program (optional)"
+          rows={4}
+          spellCheck={false}
         />
       </div>
 
