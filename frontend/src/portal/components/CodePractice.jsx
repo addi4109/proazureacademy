@@ -142,8 +142,7 @@ export default function CodePractice({ courseId, question, user }) {
         <textarea
           id="code-practice-stdin"
           ref={stdinRef}
-          value={customInput}
-          onChange={(event) => setCustomInput(event.target.value)}
+          defaultValue={customInput}
           placeholder="Enter program input here..."
           rows={4}
           spellCheck={false}
