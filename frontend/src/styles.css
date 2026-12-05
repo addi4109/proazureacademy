@@ -14015,23 +14015,15 @@ html, body { overflow-x: hidden; }
 
 .auth-page:has(.auth-card--register) .auth-layout,
 .auth-page:has(.auth-card--registration) .auth-layout {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
 }
 
 .auth-page:has(.auth-card--register) .auth-panel,
 .auth-page:has(.auth-card--registration) .auth-panel {
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-
-.auth-page:has(.auth-card--register) .auth-card,
-.auth-page:has(.auth-card--registration) .auth-card {
-  max-height: none;
+  height: auto;
+  min-height: 100%;
   overflow: visible;
 }
 
@@ -14084,80 +14076,4 @@ html, body { overflow-x: hidden; }
   justify-content: flex-end;
   margin-top: -0.35rem;
   margin-bottom: 0.25rem;
-}
-
-/* Premium registration form styling */
-.auth-page:has(.auth-card--register) .auth-card,
-.auth-page:has(.auth-card--registration) .auth-card {
-  border: 1px solid rgba(56, 165, 232, 0.12);
-  border-radius: 24px;
-  background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
-  box-shadow: 0 28px 70px rgba(9, 35, 62, 0.14), 0 6px 18px rgba(9, 35, 62, 0.06);
-}
-
-.auth-page:has(.auth-card--register) .auth-card__header h1,
-.auth-page:has(.auth-card--registration) .auth-card__header h1 {
-  background: linear-gradient(135deg, #38A5E8 0%, #38A5E8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.auth-page:has(.auth-card--register) .auth-card__header p,
-.auth-page:has(.auth-card--registration) .auth-card__header p {
-  color: #5b6b82;
-}
-
-.auth-page:has(.auth-card--register) .auth-form .contact-field input,
-.auth-page:has(.auth-card--register) .auth-form .contact-field select,
-.auth-page:has(.auth-card--registration) .contact-field input,
-.auth-page:has(.auth-card--registration) .contact-field select {
-  border: 1px solid #dbe4f1;
-  border-radius: 12px;
-  background: #f9fbff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-}
-
-.auth-page:has(.auth-card--register) .auth-form .contact-field input:focus,
-.auth-page:has(.auth-card--register) .auth-form .contact-field select:focus,
-.auth-page:has(.auth-card--registration) .contact-field input:focus,
-.auth-page:has(.auth-card--registration) .contact-field select:focus {
-  border-color: #38A5E8;
-  background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(56, 165, 232, 0.16);
-  outline: none;
-}
-
-.auth-page:has(.auth-card--register) .auth-submit,
-.auth-page:has(.auth-card--registration) .auth-submit {
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #38A5E8 0%, #38A5E8 100%);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 12px 28px rgba(56, 165, 232, 0.28);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
-}
-
-.auth-page:has(.auth-card--register) .auth-submit:hover,
-.auth-page:has(.auth-card--registration) .auth-submit:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 16px 34px rgba(56, 165, 232, 0.34);
-  filter: brightness(1.03);
-}
-
-.auth-page:has(.auth-card--register) .role-select__card,
-.auth-page:has(.auth-card--registration) .role-select__card {
-  border: 1px solid #dbe4f1;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(9, 35, 62, 0.05);
-  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.auth-page:has(.auth-card--register) .role-select__card:hover,
-.auth-page:has(.auth-card--registration) .role-select__card:hover {
-  border-color: #38A5E8;
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(56, 165, 232, 0.16);
 }
