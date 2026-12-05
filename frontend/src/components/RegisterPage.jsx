@@ -324,7 +324,7 @@ export default function RegisterPage() {
       <BackButton />
       <section className="auth-layout">
         <div className="auth-visual">
-          <img src={educationImage} alt="" />
+          <img src={educationImage} alt="" style={{ objectFit: 'contain', objectPosition: 'center' }} />
           <div className="auth-visual__content">
             <span className="auth-visual__eyebrow">ProAzure Academy</span>
             <h2>Learning that moves with the industry.</h2>
