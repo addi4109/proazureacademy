@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 
 const SCRIPT_ID = 'cloudflare-turnstile-script'
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
+const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAGVKWKWNuPu2BgLe'
 
 let scriptPromise = null
 
