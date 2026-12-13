@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { database } from '../mongo.js'
 import { requireFirebaseUser } from '../middlewares/authMiddleware.js'
 import { executeCode } from '../services/codeExecutionService.js'
