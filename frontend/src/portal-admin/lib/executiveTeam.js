@@ -7,10 +7,21 @@ import { API_BASE } from '@/lib/apiConfig.js'
 const TOKEN_KEY = 'proazure-portal-admin-token'
 
 export function getAdminToken() {
-  return null
+  try {
+    return sessionStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
 }
 
-export function setAdminToken() {}
+export function setAdminToken(token) {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, String(token))
+    else sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage access errors.
+  }
+}
 
 export function clearAdminToken() {
   try {
@@ -21,7 +32,7 @@ export function clearAdminToken() {
 }
 
 export function isAdminAuthenticated() {
-  return typeof document !== 'undefined' && /(?:^|;\s*)csrf_token=/.test(document.cookie || '')
+  return Boolean(getAdminToken())
 }
 
 const apiClient = createApiClient({
