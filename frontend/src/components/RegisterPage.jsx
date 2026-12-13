@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   createUserWithEmailAndPassword,
   reload,
-  sendEmailVerification,
   updateEmail,
   updateProfile,
 } from 'firebase/auth'
@@ -17,6 +16,7 @@ import { sendInstitutionRegistrationEmail } from '../lib/emailjs.js'
 import {
   createRegistrationApproval,
   fetchInstitutes,
+  sendVerificationEmail,
   verifyRegistrationCaptcha,
 } from '../lib/executiveTeam.js'
 import {
@@ -58,11 +58,6 @@ function getAuthErrorMessage(error) {
     return 'This domain is not authorized in Firebase Authentication settings.'
   }
   return error?.message || 'Could not create your account.'
-}
-
-const actionCodeSettings = {
-  url: `${window.location.origin}/verify-email`,
-  handleCodeInApp: false,
 }
 
 export default function RegisterPage() {
@@ -209,7 +204,7 @@ export default function RegisterPage() {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
       await updateProfile(user, { displayName: name })
-      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
+      await user.reload().catch(() => undefined); await sendVerificationEmail(user)
       saveUserRole(email, role, user.uid)
       if (isApprovalRole(role)) {
         const approvalPayload = {
@@ -282,7 +277,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
+      await user.reload().catch(() => undefined); await sendVerificationEmail(user)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -307,7 +302,7 @@ export default function RegisterPage() {
     try {
       await updateEmail(user, newEmail)
       await user.reload().catch(() => undefined)
-      await sendEmailVerification(user, actionCodeSettings)
+      await sendVerificationEmail(user)
       setVerificationEmail(newEmail)
       setCorrectedEmail(newEmail)
       setCorrectingEmail(false)

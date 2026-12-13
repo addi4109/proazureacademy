@@ -3,7 +3,6 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   reload,
-  sendEmailVerification,
   updateEmail,
 } from 'firebase/auth'
 import educationImage from '../assets/education.jpg'
@@ -13,7 +12,7 @@ import studentRoleImage from '../assets/role-lerner.png'
 import Turnstile from '../../components/Turnstile.jsx'
 import BackButton from '../../components/BackButton.jsx'
 import { firebaseAuth } from '../../lib/firebase.js'
-import { fetchInstitutes, verifyRegistrationCaptcha } from '../lib/executiveTeam.js'
+import { fetchInstitutes, sendVerificationEmail, verifyRegistrationCaptcha } from '../lib/executiveTeam.js'
 import {
   getDashboardPathForRole,
   getUserRole,
@@ -57,11 +56,6 @@ function getAuthErrorMessage(error) {
     return 'This domain is not authorized in Firebase Authentication settings.'
   }
   return error?.message || 'Could not create your account.'
-}
-
-const actionCodeSettings = {
-  url: `${window.location.origin}/verify-email`,
-  handleCodeInApp: false,
 }
 
 export default function RegisterPage() {
@@ -231,7 +225,7 @@ export default function RegisterPage() {
     try {
       await verifyRegistrationCaptcha(turnstileToken)
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password)
-      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
+      await user.reload().catch(() => undefined); await sendVerificationEmail(user)
       // Keep the details on this device only. MongoDB and the Firebase profile
       // are updated after the email is verified so unverified requests never
       // appear as registered accounts.
@@ -294,7 +288,7 @@ export default function RegisterPage() {
 
     setModalMessage('')
     try {
-      await user.reload().catch(() => undefined); await sendEmailVerification(user, actionCodeSettings)
+      await user.reload().catch(() => undefined); await sendVerificationEmail(user)
       setModalMessage('A new verification link has been sent.')
     } catch (error) {
       setModalMessage(error?.message || 'Could not resend the verification link.')
@@ -319,7 +313,7 @@ export default function RegisterPage() {
     try {
       await updateEmail(user, newEmail)
       await user.reload().catch(() => undefined)
-      await sendEmailVerification(user)
+      await sendVerificationEmail(user)
       const pending = loadPendingRegistration(user)
       if (pending) {
         savePendingRegistration({ ...pending, email: newEmail }, user)
