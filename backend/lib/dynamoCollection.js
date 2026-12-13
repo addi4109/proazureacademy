@@ -76,15 +76,31 @@ function matchValue(actual, expected) {
 }
 
 function matchFilter(item, filter) {
-  if (!filter || Object.keys(filter).length === 0) return true
-  if (filter.$or) return filter.$or.some((f) => matchFilter(item, f))
-  if (filter.$and) return filter.$and.every((f) => matchFilter(item, f))
+  if (!filter || typeof filter !== 'object' || Array.isArray(filter)) return true
+  if (Object.keys(filter).length === 0) return true
+
+  // Top-level keys are ANDed (MongoDB implicit AND). $or and $and are
+  // operators that may appear alongside other keys.
+  const conditions = []
   for (const [key, expected] of Object.entries(filter)) {
-    if (key === '$or' || key === '$and') continue
-    const actual = item?.[key]
-    if (!matchValue(actual, expected)) return false
+    if (key === '$or') {
+      conditions.push({ type: 'or', value: expected })
+    } else if (key === '$and') {
+      conditions.push({ type: 'and', value: expected })
+    } else {
+      conditions.push({ type: 'field', key, value: expected })
+    }
   }
-  return true
+
+  return conditions.every((cond) => {
+    if (cond.type === 'or') {
+      return Array.isArray(cond.value) && cond.value.some((f) => matchFilter(item, f))
+    }
+    if (cond.type === 'and') {
+      return Array.isArray(cond.value) && cond.value.every((f) => matchFilter(item, f))
+    }
+    return matchValue(item?.[cond.key], cond.value)
+  })
 }
 
 function sanitizeUpdate(update) {
