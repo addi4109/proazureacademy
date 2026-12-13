@@ -54,6 +54,14 @@ export function csrfProtection(req, res, next) {
   const path = String(req.path || req.originalUrl || '')
   if (/\/admin\/(login|mfa\/verify)$/.test(path)) return next()
 
+  // Bearer-token auth is immune to CSRF; only cookie-based sessions need it.
+  const authHeader = String(req.get('authorization') || '')
+  if (authHeader.startsWith('Bearer ')) return next()
+
+  // Only enforce CSRF for admin routes. Public routes (register, login, etc.)
+  // never need CSRF, even if an admin_session cookie happens to be present.
+  if (!/\/admin(\/|$)/.test(path)) return next()
+
   // Only enforce when cookie-based admin session is used.
   const hasSessionCookie = Boolean(readCookie(req, 'admin_session'))
   if (!hasSessionCookie) return next()
