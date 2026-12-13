@@ -622,6 +622,7 @@ export async function confirmMfa(req, res, next) {
     const result = await confirmMfaEnrollment({
       accountId: req.admin.accountId,
       code,
+      meta: requestMeta(req),
     })
 
     if (!result.ok) {
@@ -637,8 +638,12 @@ export async function confirmMfa(req, res, next) {
       account: result.account,
       email: req.admin.email,
     })
+    if (result.token) setAdminSessionCookie(res, result.token)
+    const csrfToken = result.token ? issueCsrfToken(res) : ''
     return res.json({
       ok: true,
+      token: result.token,
+      csrfToken,
       recoveryCodes: result.recoveryCodes,
       account: serializeAdminAccount(result.account),
       requestId: req.requestId,

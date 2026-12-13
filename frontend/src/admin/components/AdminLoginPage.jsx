@@ -97,7 +97,7 @@ export default function AdminLoginPage({ portal = false }) {
         return
       }
 
-      adminApi.clearAdminToken()
+      adminApi.setAdminToken(result.token)
       window.location.href = panelPath
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
@@ -151,6 +151,7 @@ export default function AdminLoginPage({ portal = false }) {
     setEnrollmentSubmitting(true)
     try {
       const result = await adminApi.confirmAdminMfa(enrollmentCode.trim(), enrollmentToken)
+      if (result.token) adminApi.setAdminToken(result.token)
       setRecoveryCodes(Array.isArray(result.recoveryCodes) ? result.recoveryCodes : [])
       setEnrollmentRequired(false)
       setEnrollmentSecret('')

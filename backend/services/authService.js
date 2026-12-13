@@ -759,7 +759,7 @@ export function createAdminAuthService({
     }
   }
 
-  async function confirmMfaEnrollment({ accountId, code } = {}) {
+  async function confirmMfaEnrollment({ accountId, code, meta = {} } = {}) {
     const account = await findAccountById(accountId)
     if (!account) return statusError('account_not_found', 404)
     if (account.mfa?.enabled === true) return statusError('mfa_already_enabled', 409)
@@ -797,10 +797,14 @@ export function createAdminAuthService({
       },
     )
 
+    const updatedAccount = await findAccountById(account._id)
+    const token = await issueAdminToken(updatedAccount, meta)
+
     return {
       ok: true,
+      token,
       recoveryCodes: recoveryCodes.map((item) => item.code),
-      account: await findAccountById(account._id),
+      account: updatedAccount,
     }
   }
 
