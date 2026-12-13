@@ -58,10 +58,10 @@ function matchValue(actual, expected) {
     if ('$in' in expected) return expected.$in.map(toPlain).includes(a)
     if ('$nin' in expected) return !expected.$nin.map(toPlain).includes(a)
     if ('$ne' in expected) return a !== toPlain(expected.$ne)
-    if ('$gt' in expected) return a > expected.$gt
-    if ('$gte' in expected) return a >= expected.$gte
-    if ('$lt' in expected) return a < expected.$lt
-    if ('$lte' in expected) return a <= expected.$lte
+    if ('$gt' in expected) return a > toPlain(expected.$gt)
+    if ('$gte' in expected) return a >= toPlain(expected.$gte)
+    if ('$lt' in expected) return a < toPlain(expected.$lt)
+    if ('$lte' in expected) return a <= toPlain(expected.$lte)
     if ('$exists' in expected) return expected.$exists ? a !== undefined && a !== null : a === undefined || a === null
     if ('$regex' in expected) {
       try {
