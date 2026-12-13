@@ -90,7 +90,7 @@ export function verifyRegistrationCaptcha(turnstileToken) {
 }
 
 export async function sendVerificationEmail(user = firebaseAuth.currentUser) {
-  const authToken = await getFirebaseAuthToken(user)
+  const authToken = await getFirebaseAuthToken(user, true)
   return request('/auth/send-verification-email', {
     method: 'POST',
     timeoutMs: 10000,
@@ -142,10 +142,10 @@ export function rejectRegistration(id) {
   return request(`/approvals/${encodeURIComponent(id)}/reject`, { method: 'POST' })
 }
 
-async function getFirebaseAuthToken(user = firebaseAuth.currentUser) {
+async function getFirebaseAuthToken(user = firebaseAuth.currentUser, forceRefresh = false) {
   if (!user) throw new Error('Please log in again.')
   try {
-    return await user.getIdToken()
+    return await user.getIdToken(forceRefresh)
   } catch (error) {
     if (error?.code === 'auth/id-token-expired' || error?.code === 'auth/user-token-expired') {
       try {

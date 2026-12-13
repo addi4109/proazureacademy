@@ -90,7 +90,7 @@ export function verifyRegistrationCaptcha(turnstileToken) {
 }
 
 export async function sendVerificationEmail(user = firebaseAuth.currentUser) {
-  const authToken = await getFirebaseAuthToken(user)
+  const authToken = await getFirebaseAuthToken(user, true)
   return request('/auth/send-verification-email', {
     method: 'POST',
     timeoutMs: 10000,
