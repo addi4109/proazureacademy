@@ -8,6 +8,7 @@ const PROTECTED_KEYS = new Set(['_id', 'id', 'PK', 'SK', '_collection', 'collect
 function toPlain(value) {
   if (value instanceof ObjectId) return value.toString()
   if (value && typeof value === 'object' && value._bsontype === 'ObjectId') return String(value)
+  if (value instanceof Date) return value.toISOString()
   return value
 }
 
@@ -34,6 +35,7 @@ function normalizeDoc(doc, name) {
   out.entityType = String(name || 'item')
   for (const k of Object.keys(out)) {
     if (out[k] instanceof ObjectId) out[k] = out[k].toString()
+    if (out[k] instanceof Date) out[k] = out[k].toISOString()
   }
   return out
 }
