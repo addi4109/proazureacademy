@@ -7,7 +7,7 @@ import {
   programmingQuestionsModel,
   publicProgrammingQuestion,
 } from '../models/programmingQuestionModel.js'
-import { CodeExecutionError, executeCode } from '../services/codeExecutionService.js'
+import { executeCode } from '../services/codeExecutionService.js'
 
 const MAX_SOURCE_LENGTH = 40_000
 const MAX_STDIN_LENGTH = 10_000
@@ -163,9 +163,6 @@ export const runProgrammingCode = asyncHandler(async (req, res) => {
     const result = await executeCode({ language, sourceCode, stdin })
     res.json({ result })
   } catch (error) {
-    if (error instanceof CodeExecutionError) {
-      return res.status(error.statusCode).json({ error: error.message })
-    }
     throw error
   }
 })
