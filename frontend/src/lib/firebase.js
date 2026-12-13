@@ -3,13 +3,13 @@ import { getAnalytics } from 'firebase/analytics'
 import { getAuth } from 'firebase/auth'
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyAIsCbwRCxTuJgapyINxRvLr5_hMMP8ayM',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'proazure-academy.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'proazure-academy',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'proazure-academy.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '362182022923',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:362182022923:web:944a6df17cb11dc1daf40e',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-KZDZ03E6X3',
 }
 
 const requiredConfigKeys = ['apiKey', 'authDomain', 'projectId', 'appId']
