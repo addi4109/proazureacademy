@@ -1,0 +1,8 @@
+{
+  "name": "proazure-academy",
+  "private": true,
+  "workspaces": ["frontend"],
+  "scripts": {
+    "build": "npm run build --workspace=frontend"
+  }
+}
