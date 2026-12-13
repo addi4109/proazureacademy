@@ -1,4 +1,4 @@
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const initiativesModel = database.collection('initiatives')
 

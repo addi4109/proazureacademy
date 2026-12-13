@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import {
   onlineSessionsModel,

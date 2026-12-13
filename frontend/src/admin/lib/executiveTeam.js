@@ -3,23 +3,25 @@ import { firebaseAuth } from '../../lib/firebase.js'
 import { showToast } from '../../lib/toast.js'
 import { getScopedStorageKey } from '../../lib/userData.js'
 
-const API_BASE = '/api'
+import { API_BASE } from '@/lib/apiConfig.js'
 const TOKEN_KEY = 'proazure-admin-token'
 
 export function getAdminToken() {
-  return sessionStorage.getItem(TOKEN_KEY)
+  return null
 }
 
-export function setAdminToken(token) {
-  sessionStorage.setItem(TOKEN_KEY, token)
-}
+export function setAdminToken() {}
 
 export function clearAdminToken() {
-  sessionStorage.removeItem(TOKEN_KEY)
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage access errors.
+  }
 }
 
 export function isAdminAuthenticated() {
-  return Boolean(getAdminToken())
+  return typeof document !== 'undefined' && /(?:^|;\s*)csrf_token=/.test(document.cookie || '')
 }
 
 const apiClient = createApiClient({
@@ -112,11 +114,11 @@ export function deleteAdminNotification(id) {
   return request(`/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
-export function updateSupportTicketStatus(id, status) {
+export function updateSupportTicketStatus(id, status, message = '') {
   return request(`/support-tickets/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, message }),
   }).then((data) => data.ticket || null)
 }
 
@@ -276,15 +278,29 @@ export function verifyAdminMfa(challengeToken, code) {
   })
 }
 
-export async function logoutAdmin() {
-  const token = getAdminToken()
-  if (!token) return { ok: true }
+export function enrollAdminMfa(password, authToken = '') {
+  return request('/admin/mfa/enroll', {
+    method: 'POST',
+    timeoutMs: 10000,
+    authToken: authToken || undefined,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+}
 
+export function confirmAdminMfa(code, authToken = '') {
+  return request('/admin/mfa/confirm', {
+    method: 'POST',
+    timeoutMs: 10000,
+    authToken: authToken || undefined,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  })
+}
+
+export async function logoutAdmin() {
   try {
-    const result = await request('/admin/logout', {
-      method: 'POST',
-      authToken: token,
-    })
+    const result = await request('/admin/logout', { method: 'POST' })
     showToast('Logged out successfully.', 'success')
     return result
   } finally {
@@ -293,14 +309,8 @@ export async function logoutAdmin() {
 }
 
 export async function logoutAllAdminSessions() {
-  const token = getAdminToken()
-  if (!token) return { ok: true }
-
   try {
-    const result = await request('/admin/logout-all', {
-      method: 'POST',
-      authToken: token,
-    })
+    const result = await request('/admin/logout-all', { method: 'POST' })
     showToast('Logged out successfully.', 'success')
     return result
   } finally {
@@ -1012,8 +1022,9 @@ export function documentRequestUrl(fileUrl) {
 }
 
 export async function fetchDocumentBlob(record, options = {}) {
-  let token = options.admin ? getAdminToken() : null
-  if (!token) {
+  const isAdmin = options.admin === true
+  let token = null
+  if (!isAdmin) {
     try {
       token = await getFirebaseAuthToken(options.user)
     } catch {
@@ -1021,6 +1032,7 @@ export async function fetchDocumentBlob(record, options = {}) {
     }
   }
   const response = await fetch(documentRequestUrl(record?.fileUrl), {
+    credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: 'no-store',
   })

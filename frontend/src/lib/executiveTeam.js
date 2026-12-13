@@ -3,23 +3,25 @@ import { firebaseAuth } from './firebase.js'
 import { showToast } from './toast.js'
 import { getScopedStorageKey } from './userData.js'
 
-const API_BASE = '/api'
+import { API_BASE } from './apiConfig.js'
 const TOKEN_KEY = 'proazure-admin-token'
 
 export function getAdminToken() {
-  return sessionStorage.getItem(TOKEN_KEY)
+  return null
 }
 
-export function setAdminToken(token) {
-  sessionStorage.setItem(TOKEN_KEY, token)
-}
+export function setAdminToken() {}
 
 export function clearAdminToken() {
-  sessionStorage.removeItem(TOKEN_KEY)
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage access errors.
+  }
 }
 
 export function isAdminAuthenticated() {
-  return Boolean(getAdminToken())
+  return typeof document !== 'undefined' && /(?:^|;\s*)csrf_token=/.test(document.cookie || '')
 }
 
 const apiClient = createApiClient({
@@ -59,12 +61,41 @@ export function verifyLoginCaptcha(turnstileToken) {
   })
 }
 
+export function sendLoginOtp(idToken, turnstileToken = '') {
+  return request('/auth/login-otp/send', {
+    method: 'POST',
+    timeoutMs: 10000,
+    authToken: idToken,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 'cf-turnstile-response': turnstileToken }),
+  })
+}
+
+export function verifyLoginOtpCode(email, otp, challengeToken = '', turnstileToken = '') {
+  return request('/auth/login-otp/verify', {
+    method: 'POST',
+    timeoutMs: 10000,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp, challengeToken, 'cf-turnstile-response': turnstileToken }),
+  })
+}
+
 export function verifyRegistrationCaptcha(turnstileToken) {
   return request('/auth/register', {
     method: 'POST',
     timeoutMs: 10000,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ 'cf-turnstile-response': turnstileToken }),
+  })
+}
+
+export async function sendVerificationEmail(user = firebaseAuth.currentUser) {
+  const authToken = await getFirebaseAuthToken(user)
+  return request('/auth/send-verification-email', {
+    method: 'POST',
+    timeoutMs: 10000,
+    authToken,
+    headers: { 'Content-Type': 'application/json' },
   })
 }
 
@@ -710,6 +741,23 @@ export function fetchInstituteProfiles() {
   return request('/institute-profile').then((data) => data.profiles || [])
 }
 
+export const INSTITUTE_ACCOUNT_EXISTS_MESSAGE =
+  'An account is already registered for this institute. Please sign in instead.'
+
+export function checkInstituteAccountExists(instituteId) {
+  const query = new URLSearchParams()
+  if (instituteId) query.set('instituteId', instituteId)
+  return request(`/approvals/institute-account-exists?${query.toString()}`)
+}
+
+export function isInstituteAccountExistsError(error) {
+  const message = String(error?.message || '')
+  return (
+    message === INSTITUTE_ACCOUNT_EXISTS_MESSAGE ||
+    message.includes(INSTITUTE_ACCOUNT_EXISTS_MESSAGE)
+  )
+}
+
 export function fetchInstitutes() {
   return request('/institutes').then((data) => data.institutes || [])
 }
@@ -936,7 +984,7 @@ export function documentRequestUrl(fileUrl) {
 }
 
 export async function fetchDocumentBlob(record, options = {}) {
-  let token = options.admin ? getAdminToken() : null
+  let token = null
   if (!token) {
     try {
       token = await getFirebaseAuthToken(options.user)

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { instituteProfilesModel, publicInstituteProfile } from '../models/instituteProfileModel.js'
-import { deleteImage, uploadImage } from '../services/cloudinaryService.js'
+import { deleteImage, uploadImage } from '../services/storageService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { logServerError } from '../lib/redactedLogger.js'
 import { getAuthorizedInstituteApproval } from './registrationApprovalController.js'
@@ -98,7 +98,15 @@ export const listMyInstituteProfile = asyncHandler(async (req, res) => {
     profile = { ...profile, accountInstituteId: approvalInstituteId }
   }
 
-  res.json({ profile: profile ? publicInstituteProfile(profile) : null })
+  res.json({
+    profile: profile
+      ? {
+          ...publicInstituteProfile(profile),
+          accountEmail: String(profile.accountEmail || ''),
+          accountName: String(profile.accountName || ''),
+        }
+      : null,
+  })
 })
 
 const areProfileFieldsComplete = (fields) => {
@@ -203,11 +211,17 @@ export const saveMyInstituteProfile = asyncHandler(async (req, res) => {
       try {
         await deleteImage(profile.publicId)
       } catch (imageError) {
-        logServerError('cloudinary_delete_failed', imageError, req)
+        logServerError('storage_delete_failed', imageError, req)
       }
     }
 
-    res.json({ profile: publicInstituteProfile({ ...profile, ...updates }) })
+    res.json({
+      profile: {
+        ...publicInstituteProfile({ ...profile, ...updates }),
+        accountEmail: String(updates.accountEmail || profile.accountEmail || ''),
+        accountName: String(updates.accountName || profile.accountName || ''),
+      },
+    })
     return
   }
 
@@ -220,7 +234,11 @@ export const saveMyInstituteProfile = asyncHandler(async (req, res) => {
   const result = await instituteProfilesModel.insertOne(document)
 
   res.status(201).json({
-    profile: publicInstituteProfile({ ...document, _id: result.insertedId }),
+    profile: {
+      ...publicInstituteProfile({ ...document, _id: result.insertedId }),
+      accountEmail: String(document.accountEmail || ''),
+      accountName: String(document.accountName || ''),
+    },
   })
 })
 
@@ -296,7 +314,7 @@ export const updateInstituteProfile = asyncHandler(async (req, res) => {
     try {
       await deleteImage(profile.publicId)
     } catch (imageError) {
-      logServerError('cloudinary_delete_failed', imageError, req)
+      logServerError('storage_delete_failed', imageError, req)
     }
   }
 
@@ -318,7 +336,7 @@ export const deleteInstituteProfileLogo = asyncHandler(async (req, res) => {
     try {
       await deleteImage(profile.publicId)
     } catch (imageError) {
-      logServerError('cloudinary_delete_failed', imageError, req)
+      logServerError('storage_delete_failed', imageError, req)
     }
   }
 
@@ -335,7 +353,7 @@ export const deleteInstituteProfile = asyncHandler(async (req, res) => {
     try {
       await deleteImage(profile.publicId)
     } catch (imageError) {
-      logServerError('cloudinary_delete_failed', imageError, req)
+      logServerError('storage_delete_failed', imageError, req)
     }
   }
 

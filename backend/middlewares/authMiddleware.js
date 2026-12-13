@@ -14,7 +14,7 @@ function escapeRegExp(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function exemptPaths() {
+export function exemptPaths() {
   const configured = String(process.env.AUTH_STATE_EXEMPT_PATHS || '')
     .split(',')
     .map((item) => item.trim())
@@ -23,7 +23,7 @@ function exemptPaths() {
   return new Set([...defaults, ...configured])
 }
 
-function isExemptFromAccountState(req) {
+export function isExemptFromAccountState(req) {
   const path = String(req.originalUrl || req.url || req.path || '').split('?')[0]
   const base = String(req.baseUrl || '')
   const routePath = `${base}${req.route?.path || ''}`
@@ -52,7 +52,7 @@ function identityClauses(uid, email) {
   return clauses
 }
 
-async function findInactiveAccountState(uid, email) {
+export async function findInactiveAccountState(uid, email) {
   const clauses = identityClauses(uid, email)
   if (!clauses.length) return false
 
@@ -66,9 +66,51 @@ async function findInactiveAccountState(uid, email) {
   return Boolean(inactiveApproval || inactiveProfile)
 }
 
+export function envFlag(name, defaultValue) {
+  const raw = process.env[name]
+  if (raw === undefined || raw === null || String(raw).trim() === '') return defaultValue
+  return !/^(false|0|no|off)$/i.test(String(raw).trim())
+}
+
+export async function findUnapprovedAccountState(uid, email) {
+  const clauses = identityClauses(uid, email)
+  if (!clauses.length) return false
+
+  // A missing registration record is unapproved by default. Operators may only
+  // re-enable missing-record access through an explicit, documented opt-in.
+  const approvals = await registrationApprovalModel
+    .find({ $or: clauses, lifecycleStatus: { $ne: 'pending_deletion' } })
+    .toArray()
+    .catch(() => [])
+
+  if (!approvals.length) {
+    return !envFlag('AUTH_ALLOW_MISSING_ACCOUNT_RECORD', false)
+  }
+
+  const hasApprovedActive = approvals.some((approval) => {
+    const status = String(approval?.status || '').trim().toLowerCase()
+    return status === 'approved' && approval?.active !== false
+  })
+
+  return !hasApprovedActive
+}
+
+function readCookie(req, name) {
+  const raw = req.get('cookie') || ''
+  const match = raw.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name}=`))
+  if (!match) return ''
+  try {
+    return decodeURIComponent(match.slice(name.length + 1))
+  } catch {
+    return match.slice(name.length + 1)
+  }
+}
+
 export async function requireAdmin(req, res, next) {
   const header = req.get('authorization') || ''
-  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
+  const bearerToken = header.startsWith('Bearer ') ? header.slice(7) : ''
+  const cookieToken = readCookie(req, 'admin_session')
+  const token = cookieToken || bearerToken
 
   try {
     const session = await getAdminSession(token)
@@ -96,6 +138,41 @@ export async function requireAdmin(req, res, next) {
     })
     return next(error)
   }
+}
+
+const MFA_EXEMPT_PATHS = new Set([
+  '/admin/login',
+  '/admin/mfa/verify',
+  '/admin/accounts/accept-invite',
+  '/admin/mfa/enroll',
+  '/admin/mfa/confirm',
+  '/admin/me',
+  '/admin/password/change',
+  '/admin/logout',
+  '/admin/logout-all',
+  '/admin/session/rotate',
+])
+
+export function requireMfaEnrolled(req, res, next) {
+  if (!req.admin) return next()
+  const role = String(req.admin.role || '').toLowerCase()
+  const privileged = role === 'owner' || role === 'admin'
+  if (!privileged) return next()
+  if (req.admin.mfaEnabled === true) return next()
+
+  const path = String(req.originalUrl || req.url || req.path || '').split('?')[0]
+  const normalized = path.replace(/^\/api/, '')
+  if (MFA_EXEMPT_PATHS.has(normalized) || MFA_EXEMPT_PATHS.has(path)) return next()
+
+  void recordSecurityEventForRequest(req, {
+    category: 'auth',
+    event: 'admin_mfa_enrollment_required',
+    outcome: 'denied',
+  })
+  return res.status(403).json({
+    error: 'Multi-factor authentication enrollment is required before accessing this resource.',
+    requestId: req.requestId,
+  })
 }
 
 export function requirePermission(permission) {
@@ -164,6 +241,25 @@ export async function requireFirebaseUser(req, res, next) {
       })
       return res.status(403).json({
         error: 'This account is deactivated. Please contact support.',
+        requestId: req.requestId,
+      })
+    }
+
+    // Block unapproved accounts when enabled. Pending/rejected registrations
+    // (or identities with no registration record when not allowed) are denied.
+    if (
+      envFlagEnabled('AUTH_BLOCK_UNAPPROVED_ACCOUNTS', true) &&
+      !req.authAllowUnverifiedEmail &&
+      !isExemptFromAccountState(req) &&
+      (await findUnapprovedAccountState(uid, email))
+    ) {
+      void recordSecurityEventForRequest(req, {
+        category: 'auth',
+        event: 'firebase_account_unapproved',
+        outcome: 'denied',
+      })
+      return res.status(403).json({
+        error: 'This account is not approved yet. Please contact support.',
         requestId: req.requestId,
       })
     }

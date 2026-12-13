@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react'
-import {
-  applyActionCode,
-  onAuthStateChanged,
-  sendEmailVerification,
-} from 'firebase/auth'
-import BackButton from './BackButton.jsx'
-import loginImage from '../assets/login.jpg'
+import { applyActionCode, onAuthStateChanged } from 'firebase/auth'
+import brandLogo from '../assets/Proazure Academy Logo.png'
 import { firebaseAuth } from '../lib/firebase.js'
+import { sendVerificationEmail } from '../lib/executiveTeam.js'
 import { getDashboardPathForRole, getUserRole } from '../lib/dashboardRoutes.js'
 
 const COOLDOWN_SECONDS = 60
@@ -125,7 +121,7 @@ export default function VerifyEmailPage() {
     setResending(true)
     setMessage('')
     try {
-      await sendEmailVerification(currentUser, actionCodeSettings)
+      await sendVerificationEmail(currentUser)
       setMessage(`A new verification link has been sent to ${currentUser.email}.`)
       setCooldown(COOLDOWN_SECONDS)
     } catch (error) {
@@ -146,22 +142,10 @@ export default function VerifyEmailPage() {
 
   return (
     <main className="auth-page">
-      <BackButton />
-      <section className="auth-layout">
-        <div className="auth-visual">
-          <img src={loginImage} alt="" />
-          <div className="auth-visual__content">
-            <span className="auth-visual__eyebrow">ProAzure Academy</span>
-            <h2>Verify your email.</h2>
-            <p>
-              Confirm your email address to activate your ProAzure Academy account and
-              continue your learning journey.
-            </p>
-          </div>
-        </div>
-        <div className="auth-panel">
-          <div className="auth-card">
-            <div className="auth-card__header">
+      <section className="auth-solo">
+        <div className="auth-card auth-card--verify">
+          <img className="auth-card__logo" src={brandLogo} alt="ProAzure Academy" />
+          <div className="auth-card__header">
               <h1>Email Verification</h1>
               <p>Securely confirm your ProAzure Academy account.</p>
             </div>
@@ -270,16 +254,8 @@ export default function VerifyEmailPage() {
                 </>
               )}
             </div>
-
-          </div>
         </div>
       </section>
-
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </main>
   )
 }

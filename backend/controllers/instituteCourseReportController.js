@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import PDFDocument from 'pdfkit'
@@ -7,7 +7,7 @@ import { coursesModel } from '../models/coursesModel.js'
 import { courseAssignmentsModel } from '../models/courseAssignmentModel.js'
 import { instituteProfilesModel } from '../models/instituteProfileModel.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { getAuthorizedInstitute, getAuthorizedInstituteApproval } from './registrationApprovalController.js'
 
 const enrollments = database.collection('learningEnrollments')

@@ -161,7 +161,7 @@ export default function InstituteProfilePage({
 
           {completion < 100 && (
             <p className="contact-form__error" role="alert">
-              Please complete your institute profile to 100% to access the portal. ({completion}% complete)
+              Please complete your institute profile to 100% to access the dashboard. ({completion}% complete)
             </p>
           )}
 

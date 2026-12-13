@@ -17,6 +17,8 @@ import {
   updateAdminAccount,
 } from '../services/authService.js'
 import { sanitizeAdminPermissions, serializeAdminAccount } from '../models/adminAccountModel.js'
+import { config } from '../config.js'
+import { clearCsrfToken, issueCsrfToken } from '../middlewares/csrf.middleware.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
 
 const ERROR_RESPONSES = {
@@ -103,6 +105,46 @@ function sendResultError(req, res, result) {
   return res.status(status).json(body)
 }
 
+function adminCookieAttributes() {
+  const parts = [
+    'HttpOnly',
+    'Path=/',
+    `SameSite=${config.adminCookieSameSite}`,
+  ]
+  if (config.cookieSecure) parts.push('Secure')
+  return parts
+}
+
+function appendSetCookie(res, value) {
+  const existing = typeof res.getHeader === 'function' ? res.getHeader('Set-Cookie') : undefined
+  if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing, value])
+  } else if (existing) {
+    res.setHeader('Set-Cookie', [existing, value])
+  } else {
+    res.setHeader('Set-Cookie', value)
+  }
+}
+
+function setAdminSessionCookie(res, token) {
+  const maxAge = Number(config.adminSessionTtlMs) || 8 * 60 * 60 * 1000
+  const parts = [
+    `admin_session=${encodeURIComponent(token)}`,
+    ...adminCookieAttributes(),
+    `Max-Age=${Math.floor(maxAge / 1000)}`,
+  ]
+  appendSetCookie(res, parts.join('; '))
+}
+
+function clearAdminSessionCookie(res) {
+  const parts = [
+    'admin_session=',
+    ...adminCookieAttributes(),
+    'Max-Age=0',
+  ]
+  appendSetCookie(res, parts.join('; '))
+}
+
 export async function login(req, res, next) {
   const email = String(req.body?.email || '').trim()
   const password = String(req.body?.password || '')
@@ -149,12 +191,32 @@ export async function login(req, res, next) {
       })
     }
 
+    if (result.mfaEnrollmentRequired) {
+      auditAdmin(req, 'admin_mfa_enrollment_required', 'success', {
+        reasonCode: 'mfa_enrollment_required',
+        account: result.account,
+        email,
+      })
+      if (result.token) setAdminSessionCookie(res, result.token)
+      const csrfToken = result.token ? issueCsrfToken(res) : ''
+      return res.json({
+        mfaEnrollmentRequired: true,
+        token: result.token,
+        csrfToken,
+        account: serializeAdminAccount(result.account),
+        requestId: req.requestId,
+      })
+    }
+
     auditAdmin(req, 'admin_login_success', 'success', {
       account: result.account,
       email,
     })
+    if (result.token) setAdminSessionCookie(res, result.token)
+    const csrfToken = result.token ? issueCsrfToken(res) : ''
     return res.json({
       token: result.token,
+      csrfToken,
       account: serializeAdminAccount(result.account),
       requestId: req.requestId,
     })
@@ -197,8 +259,11 @@ export async function verifyMfa(req, res, next) {
       account: result.account,
       ...(result.usedRecoveryCode ? { reasonCode: 'recovery_code' } : {}),
     })
+    if (result.token) setAdminSessionCookie(res, result.token)
+    const csrfToken = result.token ? issueCsrfToken(res) : ''
     return res.json({
       token: result.token,
+      csrfToken,
       account: serializeAdminAccount(result.account),
       requestId: req.requestId,
     })
@@ -217,6 +282,8 @@ export async function logout(req, res, next) {
       account: { _id: req.admin?.accountId },
       email: req.admin?.email,
     })
+    clearAdminSessionCookie(res)
+    clearCsrfToken(res)
     return res.json({ ok: true, requestId: req.requestId })
   } catch (error) {
     return next(error)
@@ -230,6 +297,8 @@ export async function logoutAll(req, res, next) {
       account: { _id: req.admin?.accountId },
       email: req.admin?.email,
     })
+    clearAdminSessionCookie(res)
+    clearCsrfToken(res)
     return res.json({ ok: true, requestId: req.requestId })
   } catch (error) {
     return next(error)

@@ -13,6 +13,11 @@ export const isApprovalRole = sharedIsApprovalRole
 
 const ROLE_STORAGE_KEY = 'proazure-user-role'
 
+// In-memory role cache populated only by trusted backend/Firebase-backed
+// role resolution. localStorage values are retained only as display hints and
+// are never treated as authorization data.
+const trustedRoles = new Map()
+
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase()
 }
@@ -47,11 +52,18 @@ export function saveUserRole(email, role, uid = '') {
   const normalizedRole = normalizeRole(role)
   if (!normalizedRole) return
 
-  if (uid) {
-    window.localStorage.setItem(getUidRoleKey(uid), normalizedRole)
-  }
-
   const normalizedEmail = normalizeEmail(email)
+  const normalizedUid = String(uid || '').trim()
+
+  // Record the role as trusted only after it has been resolved from an
+  // authoritative backend/Firebase-backed source.
+  if (normalizedUid) trustedRoles.set(`uid:${normalizedUid}`, normalizedRole)
+  if (normalizedEmail) trustedRoles.set(`email:${normalizedEmail}`, normalizedRole)
+
+  // Retain localStorage only as a temporary display hint.
+  if (normalizedUid) {
+    window.localStorage.setItem(getUidRoleKey(normalizedUid), normalizedRole)
+  }
   if (normalizedEmail) {
     window.localStorage.setItem(getEmailRoleKey(normalizedEmail), normalizedRole)
     window.localStorage.setItem(getLegacyEmailRoleKey(normalizedEmail), normalizedRole)
@@ -63,14 +75,30 @@ export function saveUserRole(email, role, uid = '') {
 export function getUserRole(userOrEmail, uid = '') {
   const identity = getIdentity(userOrEmail, uid)
 
-  const uidRole = identity.uid ? window.localStorage.getItem(getUidRoleKey(identity.uid)) : ''
-  if (uidRole) return normalizeRole(uidRole)
+  // Prefer the in-memory trusted role. Cached localStorage values are only
+  // display hints and must never be treated as authorization data.
+  const trustedUidRole = identity.uid ? trustedRoles.get(`uid:${identity.uid}`) : ''
+  if (trustedUidRole) return normalizeRole(trustedUidRole)
 
-  const emailRole = identity.email
-    ? window.localStorage.getItem(getEmailRoleKey(identity.email)) ||
-      window.localStorage.getItem(getLegacyEmailRoleKey(identity.email))
-    : ''
-  if (emailRole) return normalizeRole(emailRole)
+  const trustedEmailRole = identity.email ? trustedRoles.get(`email:${identity.email}`) : ''
+  if (trustedEmailRole) return normalizeRole(trustedEmailRole)
+
+  // Fall back to the persisted display hint so role-aware navigation survives
+  // full page reloads (e.g. opening a course from another portal).
+  try {
+    if (identity.uid) {
+      const storedUidRole = window.localStorage.getItem(getUidRoleKey(identity.uid))
+      if (storedUidRole) return normalizeRole(storedUidRole)
+    }
+    if (identity.email) {
+      const storedEmailRole = window.localStorage.getItem(getEmailRoleKey(identity.email))
+      if (storedEmailRole) return normalizeRole(storedEmailRole)
+      const storedLegacyRole = window.localStorage.getItem(getLegacyEmailRoleKey(identity.email))
+      if (storedLegacyRole) return normalizeRole(storedLegacyRole)
+    }
+  } catch {
+    // localStorage may be unavailable; ignore.
+  }
 
   return 'Student'
 }

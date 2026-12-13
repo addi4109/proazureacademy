@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const adminSessionsModel = database.collection('adminSessions')
 

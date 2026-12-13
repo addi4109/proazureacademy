@@ -1,8 +1,12 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { config } from '../config.js'
-import { isMailConfigured, sendEmail } from '../services/mailService.js'
+import {
+  isMailConfigured,
+  isSupportMailConfigured,
+  sendSupportEmail,
+} from '../services/mailService.js'
 
 const tickets = database.collection('supportTickets')
 const counters = database.collection('supportTicketCounters')
@@ -17,6 +21,47 @@ function text(value) {
 
 function sanitize(value, maxLength = 2000) {
   return text(value).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, maxLength)
+}
+
+function adminRecipients() {
+  const configured = Array.isArray(config.registrationNotificationRecipients)
+    ? config.registrationNotificationRecipients.filter(Boolean)
+    : []
+  const recipients = configured.length
+    ? configured
+    : [config.smtpEmail || 'proazureacademy@gmail.com'].filter(Boolean)
+
+  // The support mailbox always receives a copy of new tickets.
+  if (config.smtpSupportEmail && !recipients.includes(config.smtpSupportEmail)) {
+    return [...recipients, config.smtpSupportEmail]
+  }
+  return recipients
+}
+
+// Mail must never break the ticket workflow, so failures are swallowed.
+async function sendTicketMail(ticket, { subject, lines }) {
+  if (!(isMailConfigured() || isSupportMailConfigured()) || !ticket?.email) return
+  try {
+    await sendSupportEmail({
+      to: ticket.email,
+      subject,
+      text: [
+        `Hello ${ticket.userName || 'there'},`,
+        '',
+        ...lines,
+        '',
+        `Ticket ID: ${ticket.ticketId}`,
+        `Subject: ${ticket.subject || '—'}`,
+        `Current status: ${ticket.status || '—'}`,
+        '',
+        'You can follow this case from the Help & Support section of your portal.',
+        '',
+        'ProAzure Academy',
+      ].join('\n'),
+    })
+  } catch {
+    // Ignore mail delivery failures.
+  }
 }
 
 function identity(req) {
@@ -85,12 +130,12 @@ export const createSupportTicket = asyncHandler(async (req, res) => {
 
   await tickets.insertOne(ticket)
 
-  const adminEmail = config.registrationNotificationRecipients?.[0] || config.smtpEmail || 'proazureacademy@gmail.com'
+  const adminEmails = adminRecipients()
 
-  if (isMailConfigured()) {
+  if (isMailConfigured() || isSupportMailConfigured()) {
     void (async () => {
       try {
-        await sendEmail({
+        await sendSupportEmail({
           to: userEmail,
           subject: `Support ticket received: ${ticketId}`,
           text: `Hello ${userName},\n\nYour support ticket has been received.\n\nTicket ID: ${ticketId}\nSubject: ${subject}\nCategory: ${category}\nStatus: Open\nSubmitted: ${now.toLocaleString()}\n\nDescription:\n${description}\n\nWe will get back to you soon.\n\nProAzure Academy`,
@@ -102,8 +147,8 @@ export const createSupportTicket = asyncHandler(async (req, res) => {
 
     void (async () => {
       try {
-        await sendEmail({
-          to: adminEmail,
+        await sendSupportEmail({
+          to: adminEmails,
           subject: `New support ticket: ${ticketId}`,
           text: `A new support ticket was submitted.\n\nTicket ID: ${ticketId}\nUser: ${userName} (${userEmail})\nPortal: ${portalType}\nCategory: ${category}\nSubject: ${subject}\nStatus: Open\nSubmitted: ${now.toLocaleString()}\n\nDescription:\n${description}`,
         })
@@ -153,9 +198,17 @@ export const updateSupportTicketStatus = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Invalid ticket status.' })
   }
 
+  const message = sanitize(req.body?.message, 4000)
+  const now = new Date()
+  const update = { status, updatedAt: now, lastStatusUpdatedAt: now }
+  if (message) {
+    update.statusMessage = message
+    update.lastStatusMessage = message
+  }
+
   const result = await tickets.findOneAndUpdate(
     { _id: new ObjectId(id) },
-    { $set: { status, updatedAt: new Date() } },
+    { $set: update },
     { returnDocument: 'after' },
   )
 
@@ -163,6 +216,16 @@ export const updateSupportTicketStatus = asyncHandler(async (req, res) => {
   if (!ticket) {
     return res.status(404).json({ error: 'Ticket not found.' })
   }
+
+  void sendTicketMail(ticket, {
+    subject: `Support ticket ${ticket.ticketId} is now ${status}`,
+    lines: [
+      `The status of your support ticket has been updated to ${status}.`,
+      message ? `\nMessage from our support team:\n${message}` : '',
+      '',
+      `Updated: ${now.toLocaleString()}`,
+    ].filter(Boolean),
+  })
 
   res.json({ ticket })
 })
@@ -238,6 +301,18 @@ export const replyToSupportTicket = asyncHandler(async (req, res) => {
       // Notification failures must not affect reply persistence.
     }
   }
+
+  void sendTicketMail(updatedTicket || ticket, {
+    subject: `New reply on support ticket ${ticket.ticketId}`,
+    lines: [
+      'Our support team added a new reply to your ticket.',
+      '',
+      'Reply:',
+      message,
+      '',
+      `Replied: ${now.toLocaleString()}`,
+    ],
+  })
 
   res.status(201).json({ ticket: updatedTicket, reply })
 })

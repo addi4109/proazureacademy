@@ -1,0 +1,394 @@
+import { GetCommand, PutCommand, DeleteCommand, ScanCommand } from '@aws-sdk/lib-dynamodb'
+import { getDynamoClient, getDynamoTableName, hasAwsCredentials, memoryItems } from './dynamoClient.js'
+import { ObjectId } from './objectId.js'
+import crypto from 'node:crypto'
+
+const PROTECTED_KEYS = new Set(['_id', 'id', 'PK', 'SK', '_collection', 'collection', 'entityType'])
+
+function toPlain(value) {
+  if (value instanceof ObjectId) return value.toString()
+  if (value && typeof value === 'object' && value._bsontype === 'ObjectId') return String(value)
+  return value
+}
+
+function isSameCollection(item, name) {
+  if (!item) return false
+  if (item._collection != null) return String(item._collection) === String(name)
+  if (item.collection != null) return String(item.collection) === String(name)
+  if (item.entityType != null) return String(item.entityType) === String(name)
+  const pk = String(item.PK || '')
+  return pk === `${name}#${item._id}` || pk.startsWith(`${name}#`)
+}
+
+function normalizeDoc(doc, name) {
+  const out = { ...doc }
+  if (out._id != null) out._id = toPlain(out._id)
+  else out._id = crypto.randomBytes(12).toString('hex')
+  if (out.id == null) out.id = out._id
+  if (out.PK == null) out.PK = `${name || 'item'}#${out._id}`
+  else out.PK = String(out.PK)
+  if (out.SK == null) out.SK = 'ITEM'
+  else out.SK = String(out.SK)
+  out._collection = String(name || 'item')
+  out.collection = String(name || 'item')
+  out.entityType = String(name || 'item')
+  for (const k of Object.keys(out)) {
+    if (out[k] instanceof ObjectId) out[k] = out[k].toString()
+  }
+  return out
+}
+
+function matchValue(actual, expected) {
+  const a = toPlain(actual)
+  const e = toPlain(expected)
+  if (expected && typeof expected === 'object' && !Array.isArray(expected) && !(expected instanceof ObjectId)) {
+    if ('$in' in expected) return expected.$in.map(toPlain).includes(a)
+    if ('$nin' in expected) return !expected.$nin.map(toPlain).includes(a)
+    if ('$ne' in expected) return a !== toPlain(expected.$ne)
+    if ('$gt' in expected) return a > expected.$gt
+    if ('$gte' in expected) return a >= expected.$gte
+    if ('$lt' in expected) return a < expected.$lt
+    if ('$lte' in expected) return a <= expected.$lte
+    if ('$exists' in expected) return expected.$exists ? a !== undefined && a !== null : a === undefined || a === null
+    if ('$regex' in expected) {
+      try {
+        const re = new RegExp(expected.$regex, expected.$options || '')
+        return re.test(String(a ?? ''))
+      } catch {
+        return false
+      }
+    }
+  }
+  return a === e
+}
+
+function matchFilter(item, filter) {
+  if (!filter || Object.keys(filter).length === 0) return true
+  if (filter.$or) return filter.$or.some((f) => matchFilter(item, f))
+  if (filter.$and) return filter.$and.every((f) => matchFilter(item, f))
+  for (const [key, expected] of Object.entries(filter)) {
+    if (key === '$or' || key === '$and') continue
+    const actual = item?.[key]
+    if (!matchValue(actual, expected)) return false
+  }
+  return true
+}
+
+function sanitizeUpdate(update) {
+  if (!update || typeof update !== 'object') return update
+  const hasOperators = ['$set', '$unset', '$inc', '$push', '$pull', '$addToSet'].some((k) => k in update)
+  if (hasOperators) {
+    const out = { ...update }
+    for (const op of ['$set', '$unset', '$inc', '$push', '$pull', '$addToSet']) {
+      if (out[op] && typeof out[op] === 'object') {
+        const next = { ...out[op] }
+        for (const key of PROTECTED_KEYS) delete next[key]
+        out[op] = next
+      }
+    }
+    return out
+  }
+  const out = { ...update }
+  for (const key of PROTECTED_KEYS) delete out[key]
+  return out
+}
+
+function applyUpdate(doc, update) {
+  const out = { ...doc }
+  const safeUpdate = sanitizeUpdate(update)
+  if (safeUpdate && typeof safeUpdate === 'object' && ('$set' in safeUpdate || '$unset' in safeUpdate || '$inc' in safeUpdate || '$push' in safeUpdate || '$pull' in safeUpdate || '$addToSet' in safeUpdate)) {
+    if (safeUpdate.$set) Object.assign(out, safeUpdate.$set)
+    if (safeUpdate.$unset) for (const k of Object.keys(safeUpdate.$unset)) delete out[k]
+    if (safeUpdate.$inc) for (const [k, v] of Object.entries(safeUpdate.$inc)) out[k] = (Number(out[k]) || 0) + v
+    if (safeUpdate.$push) for (const [k, v] of Object.entries(safeUpdate.$push)) {
+      if (!Array.isArray(out[k])) out[k] = []
+      out[k].push(toPlain(v))
+    }
+    if (safeUpdate.$pull) for (const [k, v] of Object.entries(safeUpdate.$pull)) {
+      if (Array.isArray(out[k])) out[k] = out[k].filter((x) => x !== toPlain(v))
+    }
+    if (safeUpdate.$addToSet) for (const [k, v] of Object.entries(safeUpdate.$addToSet)) {
+      if (!Array.isArray(out[k])) out[k] = []
+      const pv = toPlain(v)
+      if (!out[k].includes(pv)) out[k].push(pv)
+    }
+  } else if (safeUpdate && typeof safeUpdate === 'object') {
+    Object.assign(out, safeUpdate)
+  }
+  out.updatedAt = new Date().toISOString()
+  return out
+}
+
+async function scanAll(name) {
+  const table = getDynamoTableName(name)
+  if (!hasAwsCredentials()) {
+    return memoryItems().filter((it) => isSameCollection(it, name))
+  }
+  const client = getDynamoClient()
+  const items = []
+  let lastKey
+  do {
+    const result = await client.send(new ScanCommand({ TableName: table, ExclusiveStartKey: lastKey }))
+    items.push(...(result.Items || []))
+    lastKey = result.LastEvaluatedKey
+  } while (lastKey)
+  return items.filter((it) => isSameCollection(it, name))
+}
+
+function createCursor(loader, state = {}) {
+  const cursor = {
+    _state: { ...state },
+    sort(spec) { cursor._state.sort = spec; return cursor },
+    limit(n) { cursor._state.limit = n; return cursor },
+    skip(n) { cursor._state.skip = n; return cursor },
+    project(spec) { cursor._state.project = spec; return cursor },
+    async toArray() {
+      let items = await loader()
+      const st = cursor._state
+      if (st.filter) items = items.filter((it) => matchFilter(it, st.filter))
+      if (st.sort) {
+        const entries = Object.entries(st.sort)
+        items.sort((a, b) => {
+          for (const [k, dir] of entries) {
+            const av = a?.[k], bv = b?.[k]
+            if (av < bv) return dir >= 0 ? -1 : 1
+            if (av > bv) return dir >= 0 ? 1 : -1
+          }
+          return 0
+        })
+      }
+      if (st.skip) items = items.slice(st.skip)
+      if (st.limit != null) items = items.slice(0, st.limit)
+      if (st.project) {
+        const keys = Object.keys(st.project).filter((k) => st.project[k])
+        if (keys.length) items = items.map((item) => Object.fromEntries(keys.map((k) => [k, item?.[k]])))
+      }
+      return items
+    },
+    then(resolve, reject) {
+      return cursor.toArray().then(resolve, reject)
+    },
+  }
+  return cursor
+}
+
+export function createDynamoCollection(name) {
+  const collectionName = name || 'item'
+  const coll = {
+    find(filter = {}) {
+      const loader = async () => {
+        const items = await scanAll(collectionName)
+        return items.filter((it) => matchFilter(it, filter))
+      }
+      const cursor = createCursor(loader, { filter: null })
+      cursor.toArray = async () => {
+        let items = await loader()
+        const st = cursor._state
+        if (st.sort) {
+          const entries = Object.entries(st.sort)
+          items.sort((a, b) => {
+            for (const [k, dir] of entries) {
+              const av = a?.[k], bv = b?.[k]
+              if (av < bv) return dir >= 0 ? -1 : 1
+              if (av > bv) return dir >= 0 ? 1 : -1
+            }
+            return 0
+          })
+        }
+        if (st.skip) items = items.slice(st.skip)
+        if (st.limit != null) items = items.slice(0, st.limit)
+        if (st.project) {
+          const keys = Object.keys(st.project).filter((k) => st.project[k])
+          if (keys.length) items = items.map((item) => Object.fromEntries(keys.map((k) => [k, item?.[k]])))
+        }
+        return items
+      }
+      cursor.then = (resolve, reject) => cursor.toArray().then(resolve, reject)
+      return cursor
+    },
+    async findOne(filter = {}) {
+      const items = await scanAll(collectionName)
+      return items.find((it) => matchFilter(it, filter)) || null
+    },
+    async insertOne(doc) {
+      const item = normalizeDoc(doc, collectionName)
+      if (!hasAwsCredentials()) {
+        if (memoryItems().some((it) => it.PK === item.PK && it.SK === item.SK)) {
+          throw new Error(`Duplicate key for collection ${collectionName}`)
+        }
+        memoryItems().push(item)
+        return { insertedId: item._id, acknowledged: true }
+      }
+      const client = getDynamoClient()
+      const table = getDynamoTableName(collectionName)
+      await client.send(new PutCommand({ TableName: table, Item: item, ConditionExpression: 'attribute_not_exists(PK)' }))
+      return { insertedId: item._id, acknowledged: true }
+    },
+    async insertMany(docs) {
+      const ids = []
+      for (const d of docs || []) {
+        const item = normalizeDoc(d, collectionName)
+        if (!hasAwsCredentials()) {
+          if (!memoryItems().some((it) => it.PK === item.PK && it.SK === item.SK)) {
+            memoryItems().push(item)
+          }
+          ids.push(item._id)
+          continue
+        }
+        const client = getDynamoClient()
+        const table = getDynamoTableName(collectionName)
+        await client.send(new PutCommand({ TableName: table, Item: item, ConditionExpression: 'attribute_not_exists(PK)' }))
+        ids.push(item._id)
+      }
+      return { insertedIds: ids, acknowledged: true }
+    },
+    async updateOne(filter, update) {
+      const items = await scanAll(collectionName)
+      const target = items.find((it) => matchFilter(it, filter))
+      if (!target || !isSameCollection(target, collectionName)) {
+        return { matchedCount: 0, modifiedCount: 0, acknowledged: true }
+      }
+      const updated = applyUpdate(target, update)
+      const normalized = normalizeDoc(updated, collectionName)
+      normalized.PK = target.PK
+      normalized.SK = target.SK
+      normalized._id = target._id
+      normalized.id = target.id
+      if (!hasAwsCredentials()) {
+        const store = memoryItems()
+        const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
+        if (idx >= 0) store[idx] = normalized
+        return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
+      }
+      const client = getDynamoClient()
+      const table = getDynamoTableName(collectionName)
+      await client.send(new PutCommand({ TableName: table, Item: normalized }))
+      return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
+    },
+    async updateMany(filter, update) {
+      const items = await scanAll(collectionName)
+      const targets = items.filter((it) => matchFilter(it, filter))
+      if (!hasAwsCredentials()) {
+        const store = memoryItems()
+        for (const t of targets) {
+          const updated = applyUpdate(t, update)
+          const normalized = normalizeDoc(updated, collectionName)
+          normalized.PK = t.PK
+          normalized.SK = t.SK
+          normalized._id = t._id
+          normalized.id = t.id
+          const idx = store.findIndex((it) => it.PK === t.PK && it.SK === t.SK)
+          if (idx >= 0) store[idx] = normalized
+        }
+        return { matchedCount: targets.length, modifiedCount: targets.length, acknowledged: true }
+      }
+      const client = getDynamoClient()
+      const table = getDynamoTableName(collectionName)
+      for (const t of targets) {
+        const updated = applyUpdate(t, update)
+        const normalized = normalizeDoc(updated, collectionName)
+        normalized.PK = t.PK
+        normalized.SK = t.SK
+        normalized._id = t._id
+        normalized.id = t.id
+        await client.send(new PutCommand({ TableName: table, Item: normalized }))
+      }
+      return { matchedCount: targets.length, modifiedCount: targets.length, acknowledged: true }
+    },
+    async deleteOne(filter) {
+      const items = await scanAll(collectionName)
+      const target = items.find((it) => matchFilter(it, filter))
+      if (!target || !isSameCollection(target, collectionName)) {
+        return { deletedCount: 0, acknowledged: true }
+      }
+      if (!hasAwsCredentials()) {
+        const store = memoryItems()
+        const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
+        if (idx >= 0) store.splice(idx, 1)
+        return { deletedCount: 1, acknowledged: true }
+      }
+      const client = getDynamoClient()
+      const table = getDynamoTableName(collectionName)
+      await client.send(new DeleteCommand({ TableName: table, Key: { PK: target.PK, SK: target.SK } }))
+      return { deletedCount: 1, acknowledged: true }
+    },
+    async deleteMany(filter) {
+      const items = await scanAll(collectionName)
+      const targets = items.filter((it) => matchFilter(it, filter))
+      if (!hasAwsCredentials()) {
+        const store = memoryItems()
+        for (const t of targets) {
+          const idx = store.findIndex((it) => it.PK === t.PK && it.SK === t.SK)
+          if (idx >= 0) store.splice(idx, 1)
+        }
+        return { deletedCount: targets.length, acknowledged: true }
+      }
+      const client = getDynamoClient()
+      const table = getDynamoTableName(collectionName)
+      for (const t of targets) {
+        try {
+          await client.send(new DeleteCommand({ TableName: table, Key: { PK: t.PK, SK: t.SK } }))
+        } catch {
+          // Ignore individual delete errors.
+        }
+      }
+      return { deletedCount: targets.length, acknowledged: true }
+    },
+    async countDocuments(filter = {}) {
+      const items = await scanAll(collectionName)
+      return items.filter((it) => matchFilter(it, filter)).length
+    },
+    async findOneAndUpdate(filter, update, options = {}) {
+      const items = await scanAll(collectionName)
+      const target = items.find((it) => matchFilter(it, filter))
+      if (!target || !isSameCollection(target, collectionName)) return null
+      const updated = applyUpdate(target, update)
+      const normalized = normalizeDoc(updated, collectionName)
+      normalized.PK = target.PK
+      normalized.SK = target.SK
+      normalized._id = target._id
+      normalized.id = target.id
+      if (!hasAwsCredentials()) {
+        const store = memoryItems()
+        const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
+        if (idx >= 0) store[idx] = normalized
+      } else {
+        const client = getDynamoClient()
+        const table = getDynamoTableName(collectionName)
+        await client.send(new PutCommand({ TableName: table, Item: normalized }))
+      }
+      return options.returnDocument === 'after' ? normalized : target
+    },
+    async findOneAndDelete(filter) {
+      const items = await scanAll(collectionName)
+      const target = items.find((it) => matchFilter(it, filter))
+      if (!target || !isSameCollection(target, collectionName)) return null
+      if (!hasAwsCredentials()) {
+        const store = memoryItems()
+        const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
+        if (idx >= 0) store.splice(idx, 1)
+      } else {
+        const client = getDynamoClient()
+        const table = getDynamoTableName(collectionName)
+        try {
+          await client.send(new DeleteCommand({ TableName: table, Key: { PK: target.PK, SK: target.SK } }))
+        } catch {
+          // Ignore delete errors.
+        }
+      }
+      return target
+    },
+    async createIndex() { return { ok: 1 } },
+    async indexes() { return [] },
+    async dropIndex() { return { ok: 1 } },
+    async aggregate() { return [] },
+    async distinct(field, filter = {}) {
+      const items = await scanAll(collectionName)
+      const vals = items.filter((it) => matchFilter(it, filter)).map((it) => it?.[field])
+      return [...new Set(vals)]
+    },
+  }
+  return coll
+}
+
+export default createDynamoCollection

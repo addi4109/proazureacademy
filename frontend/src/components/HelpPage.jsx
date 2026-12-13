@@ -9,7 +9,7 @@ const initialForm = {
   description: '',
 }
 
-const API_BASE = '/api'
+import { API_BASE } from '@/lib/apiConfig.js'
 
 async function getAuthToken() {
   const user = firebaseAuth.currentUser

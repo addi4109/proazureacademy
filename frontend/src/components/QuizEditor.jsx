@@ -23,7 +23,12 @@ function getAnswerIndex(question) {
   return Number.isInteger(answerIndex) && answerIndex >= 0 ? answerIndex : 0
 }
 
-export default function QuizEditor({ quiz, onChange }) {
+export default function QuizEditor({
+  quiz,
+  onChange,
+  heading = 'Quiz',
+  description = 'Add questions for students to answer here.',
+}) {
   const questions = normalizeQuiz(quiz).questions
 
   function updateQuestions(nextQuestions) {
@@ -86,8 +91,8 @@ export default function QuizEditor({ quiz, onChange }) {
     <div className="quiz-editor">
       <div className="quiz-editor__header">
         <div>
-          <h3>Chapter quiz</h3>
-          <p>Add questions for students to answer after this chapter.</p>
+          <h3>{heading}</h3>
+          <p>{description}</p>
         </div>
         <button
           className="admin-button admin-button--secondary"

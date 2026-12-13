@@ -135,7 +135,11 @@ export default function MyCertificatesPage({ onCertificatesChange }) {
             <article className="my-certificates-page__card" key={certificate.courseId || certificate.certificateNumber}>
               <div className="my-certificates-page__preview">
                 <img src={certificateLogo} alt="" loading="lazy" decoding="async" />
-                <span>Certificate of Completion</span>
+                <span>
+                  {certificate.programType === 'faculty-program' || certificate.targetRole === 'Faculty'
+                    ? 'Faculty Certificate of Completion'
+                    : 'Certificate of Completion'}
+                </span>
                 <strong>{certificate.learnerName}</strong>
                 <small>{certificate.courseTitle}</small>
               </div>

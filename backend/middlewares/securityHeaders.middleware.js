@@ -10,7 +10,7 @@ export function securityHeaders(req, res, next) {
 
   const forwardedProtocol = String(req.get('x-forwarded-proto') || '').split(',')[0].trim()
   if (req.secure || forwardedProtocol === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains')
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload')
   }
 
   next()

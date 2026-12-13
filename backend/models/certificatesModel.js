@@ -1,4 +1,4 @@
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const certificatesModel = database.collection('certificates')
 
@@ -7,7 +7,7 @@ function sameKey(first, second) {
 }
 
 // Reuse an equivalent index when it already exists under another name, which
-// MongoDB reports as an index conflict rather than a no-op.
+// Database reports as an index conflict rather than a no-op.
 async function ensureIndex(keys, options) {
   try {
     await certificatesModel.createIndex(keys, options)

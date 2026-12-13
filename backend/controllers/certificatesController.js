@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import { ObjectId } from 'mongodb'
-import { database } from '../mongo.js'
+import { ObjectId } from '../lib/objectId.js'
+import { database } from '../database.js'
 import { certificatesModel as certificates } from '../models/certificatesModel.js'
 import { profilesModel } from '../models/profileModel.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
@@ -105,6 +105,8 @@ function publicCertificate(certificate, learnerName = '') {
     courseId: String(certificate.courseId),
     courseTitle: certificate.courseTitle,
     learnerName: String(learnerName || certificate.learnerName || ''),
+    programType: String(certificate.programType || 'course'),
+    targetRole: String(certificate.targetRole || ''),
     certificateNumber: certificate.certificateNumber,
     issuedAt: certificate.issuedAt,
   }
@@ -151,9 +153,21 @@ export async function listMyCertificates(req, res) {
     return true
   })
   const rowsToUse = uniqueRows.length ? uniqueRows : rows
-  const learnerName = rowsToUse.length ? await fullNameFor(rowsToUse[0].accountId || accountId) : ''
+  const enrichedRows = await Promise.all(
+    rowsToUse.map(async (row) => {
+      if (row?.programType) return row
+      const course = await findCourse(row?.courseId)
+      if (!course) return row
+      return {
+        ...row,
+        programType: course.programType === 'faculty-program' ? 'faculty-program' : 'course',
+        targetRole: String(course.targetRole || ''),
+      }
+    }),
+  )
+  const learnerName = enrichedRows.length ? await fullNameFor(enrichedRows[0].accountId || accountId) : ''
 
-  return res.json({ certificates: rowsToUse.map((row) => publicCertificate(row, learnerName)) })
+  return res.json({ certificates: enrichedRows.map((row) => publicCertificate(row, learnerName)) })
 }
 
 // GET /api/v1/certificates/:courseId
@@ -169,7 +183,17 @@ export async function getCertificate(req, res) {
   if (uid) possibleAccountIds.push(`uid:${uid}`)
   if (email) possibleAccountIds.push(`email:${email}`)
 
-  const certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
+  let certificate = await certificates.findOne({ accountId: { $in: possibleAccountIds }, courseId })
+  if (certificate && !certificate.programType) {
+    const course = await findCourse(certificate.courseId)
+    if (course) {
+      certificate = {
+        ...certificate,
+        programType: course.programType === 'faculty-program' ? 'faculty-program' : 'course',
+        targetRole: String(course.targetRole || ''),
+      }
+    }
+  }
   const certificateAccountId = certificate?.accountId || accountId
   const learnerName = certificate ? await fullNameFor(certificateAccountId) : ''
   return res.json({ certificate: publicCertificate(certificate, learnerName) })
@@ -250,6 +274,8 @@ export async function issueCertificate(req, res) {
           courseId,
           courseTitle: String(course.title || ''),
           learnerName,
+          programType: course.programType === 'faculty-program' ? 'faculty-program' : 'course',
+          targetRole: String(course.targetRole || ''),
           certificateNumber: certificateNumber(),
           issuedAt,
           createdAt: issuedAt,

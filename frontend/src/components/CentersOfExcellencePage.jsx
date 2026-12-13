@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { API_BASE } from '@/lib/apiConfig.js'
 import AboutHero, { aboutImage } from './AboutHero.jsx'
 import centerOfExcellenceImage from '../assets/center-of-excellance.png'
 
@@ -124,6 +126,33 @@ const coeServices = [
 ]
 
 export default function CentersOfExcellencePage() {
+  const [coeSubmitted, setCoeSubmitted] = useState(false)
+
+  async function handleCoeSubmit(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    try {
+      const response = await fetch(`${API_BASE}/enquiries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'),
+          email: data.get('email'),
+          organization: data.get('institution'),
+          interestedIn: data.get('domain'),
+          requirement: data.get('message'),
+          source: 'Center of Excellence Enquiry',
+        }),
+      })
+      if (!response.ok) throw new Error('Failed to submit enquiry')
+      setCoeSubmitted(true)
+      form.reset()
+    } catch {
+      setCoeSubmitted(false)
+    }
+  }
+
   return (
     <main className="coe-page">
       <AboutHero
@@ -219,7 +248,7 @@ export default function CentersOfExcellencePage() {
       <section className="coe-enquiry">
         <div className="coe-enquiry__inner">
           <h2 data-reveal>Center of Excellence Enquiry</h2>
-          <form className="coe-enquiry__form" data-reveal onSubmit={(event) => event.preventDefault()}>
+          <form className="coe-enquiry__form" data-reveal onSubmit={handleCoeSubmit}>
             <div className="coe-enquiry__grid">
               <label className="coe-enquiry__field">
                 <span>Full Name</span>
@@ -251,6 +280,11 @@ export default function CentersOfExcellencePage() {
                 <textarea name="message" rows="5" placeholder="Tell us about your Center of Excellence requirement" required />
               </label>
             </div>
+            {coeSubmitted && (
+              <p className="contact-form__success" role="status">
+                Thanks for reaching out. We'll get back to you soon.
+              </p>
+            )}
             <button className="coe-enquiry__submit" type="submit">Submit Enquiry</button>
           </form>
         </div>

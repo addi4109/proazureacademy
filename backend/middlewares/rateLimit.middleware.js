@@ -128,6 +128,13 @@ export const passwordResetRequestRateLimit = createRateLimit({
   message: 'Too many password reset requests. Please try again later.',
 })
 
+export const verificationEmailRateLimit = createRateLimit({
+  name: 'verification-email',
+  windowMs: 15 * 60_000,
+  max: 5,
+  message: 'Too many verification email requests. Please try again later.',
+})
+
 export const passwordResetConfirmRateLimit = createRateLimit({
   name: 'password-reset-confirm',
   windowMs: 15 * 60_000,

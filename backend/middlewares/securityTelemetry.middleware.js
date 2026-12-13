@@ -18,8 +18,6 @@ function logStructured(alert) {
       fields,
     )
   }
-
-  console.warn(JSON.stringify(alert))
 }
 
 export function securityTelemetryMiddleware(req, res, next) {

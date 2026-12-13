@@ -91,6 +91,7 @@ export function loadUserProfile(user = firebaseAuth.currentUser) {
     email: stored.email || '',
     instituteId: stored.instituteId || '',
     instituteName: stored.instituteName || '',
+    accountExpiryAt: stored.accountExpiryAt || '',
   }
 }
 

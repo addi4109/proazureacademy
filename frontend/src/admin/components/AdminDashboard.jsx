@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import ContentBlockEditor, { createSection } from '../../components/ContentBlockEditor.jsx'
-import QuizEditor from '../../components/QuizEditor.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import PlacementsTab from './PlacementsTab.jsx'
@@ -295,7 +294,6 @@ const courseDomains = [
   'Projects & Innovation',
 ]
 
-const courseRoles = ['Institutions and Educators', 'Faculty', 'Student']
 const approvalRoles = ['Institutions and Educators']
 
 const navItems = [
@@ -332,7 +330,6 @@ function getMissingCourseFields(values, { requireBanner = false } = {}) {
   if (!values.title) missing.push('title')
   if (!values.description) missing.push('description')
   if (!values.domain) missing.push('domain')
-  if (!values.targetRole) missing.push('target role')
   const chapterCount = Number(values.chapters)
   if (!Number.isInteger(chapterCount) || chapterCount < 1) missing.push('chapters')
   if (!values.time) missing.push('time')
@@ -361,6 +358,7 @@ export default function AdminDashboard() {
   const [supportTicketsError, setSupportTicketsError] = useState('')
   const [selectedSupportTicket, setSelectedSupportTicket] = useState(null)
   const [supportReplyMessage, setSupportReplyMessage] = useState('')
+  const [supportStatusMessage, setSupportStatusMessage] = useState('')
   const [supportReplying, setSupportReplying] = useState(false)
   const [supportStatusUpdating, setSupportStatusUpdating] = useState(false)
   const [adminNotifications, setAdminNotifications] = useState([])
@@ -2485,20 +2483,6 @@ export default function AdminDashboard() {
     )
   }
 
-  function handleChapterQuizChange(nextQuiz) {
-    setChapterDrafts((currentChapters) =>
-      currentChapters.map((chapter, index) => (
-        index === activeChapter - 1 ? { ...chapter, quiz: nextQuiz } : chapter
-      )),
-    )
-  }
-
-  function handleCourseChapterQuizChange(nextQuiz) {
-    setChapterQuizzes((currentQuizzes) =>
-      currentQuizzes.map((quiz, index) => (index === activeChapter - 1 ? nextQuiz : quiz)),
-    )
-  }
-
   function handleCourseChapterSectionsChange(nextSections) {
     setChapterSections((currentSections) =>
       currentSections.map((sections, index) => (index === activeChapter - 1 ? nextSections : sections)),
@@ -2700,8 +2684,10 @@ export default function AdminDashboard() {
     }
   }
 
+  // Courses are no longer tied to a single role, so every course can be
+  // assigned to students and faculty alike.
   const assignCourseCourses = assignCourseRole
-    ? courses.filter((course) => normalizeRole(course.targetRole) === assignCourseRole)
+    ? courses.filter((course) => course.programType !== 'faculty-program')
     : []
 
   const dashboardLoading =
@@ -3321,6 +3307,8 @@ export default function AdminDashboard() {
                               type="button"
                               className="admin-button" style={{ padding: '0.35rem 0.6rem', minHeight: 'auto', fontSize: '0.8rem' }}
                               onClick={() => {
+                                setSupportStatusMessage('')
+                                setSupportReplyMessage('')
                                 setSelectedSupportTicket(ticket)
                                 setSupportReplyMessage('')
                               }}
@@ -3352,6 +3340,16 @@ export default function AdminDashboard() {
                   </div>
 
                   <div style={{ marginTop: '1rem' }}>
+                    <label className="admin-field__label" style={{ display: 'block', marginBottom: '0.5rem' }}>
+                      Message to user (sent with the status email)
+                    </label>
+                    <textarea
+                      value={supportStatusMessage}
+                      onChange={(event) => setSupportStatusMessage(event.target.value)}
+                      rows={3}
+                      style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', marginBottom: '0.9rem' }}
+                      placeholder="Explain the status change or share the next steps..."
+                    />
                     <label className="admin-field__label" style={{ display: 'block', marginBottom: '0.5rem' }}>Update Status</label>
                     <select
                       value={selectedSupportTicket.status}
@@ -3359,8 +3357,13 @@ export default function AdminDashboard() {
                       onChange={async (event) => {
                         setSupportStatusUpdating(true)
                         try {
-                          const updated = await updateSupportTicketStatus(selectedSupportTicket._id || selectedSupportTicket.id, event.target.value)
+                          const updated = await updateSupportTicketStatus(
+                            selectedSupportTicket._id || selectedSupportTicket.id,
+                            event.target.value,
+                            supportStatusMessage.trim(),
+                          )
                           setSelectedSupportTicket((current) => ({ ...current, ...updated }))
+                          setSupportStatusMessage('')
                           setSupportTickets((current) =>
                             current.map((item) =>
                               (item._id || item.id) === (selectedSupportTicket._id || selectedSupportTicket.id)
@@ -4730,11 +4733,6 @@ export default function AdminDashboard() {
                     }
                   />
 
-                  <QuizEditor
-                    quiz={chapterDrafts[activeChapter - 1]?.quiz || { questions: [] }}
-                    onChange={handleChapterQuizChange}
-                  />
-
                   <div className="chapter-page__actions">
                     <button
                       className="admin-button admin-button--secondary"
@@ -4931,11 +4929,6 @@ export default function AdminDashboard() {
                         Add Section
                       </button>
                     }
-                  />
-
-                  <QuizEditor
-                    quiz={chapterQuizzes[activeChapter - 1] || { questions: [] }}
-                    onChange={handleCourseChapterQuizChange}
                   />
 
                   <div className="chapter-page__actions">
@@ -5633,15 +5626,6 @@ export default function AdminDashboard() {
                       <option value="" disabled>Select a domain</option>
                       {courseDomains.map((domain) => (
                         <option key={domain} value={domain}>{domain}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="contact-field">
-                    <label htmlFor="course-role">Target role</label>
-                    <select id="course-role" name="targetRole" defaultValue={normalizeRole(editingCourse?.targetRole || '')}>
-                      <option value="" disabled>Select a role</option>
-                      {courseRoles.map((role) => (
-                        <option key={role} value={role}>{role}</option>
                       ))}
                     </select>
                   </div>

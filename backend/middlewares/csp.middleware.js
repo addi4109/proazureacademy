@@ -14,13 +14,20 @@ export function buildContentSecurityPolicy(cspConfig = config.cspSources) {
     "form-action 'self'",
     directive('script-src', cspConfig.script || []),
     directive('style-src', cspConfig.style || []),
+    directive('style-src-elem', cspConfig.style || []),
+    "style-src-attr 'unsafe-inline'",
     directive('img-src', cspConfig.img || []),
     directive('font-src', cspConfig.font || []),
     directive('connect-src', cspConfig.connect || []),
     directive('frame-src', cspConfig.frame || []),
   ].filter(Boolean)
 
-  if (config.cspReportUri) directives.push(`report-uri ${config.cspReportUri}`)
+  const reportUri = String(config.cspReportUri || '').trim()
+  // Avoid emitting a report-uri that cannot be reached (e.g. an HTTPS
+  // localhost endpoint with no TLS server), which only creates console errors.
+  if (reportUri && !/localhost|127\.0\.0\.1/i.test(reportUri)) {
+    directives.push(`report-uri ${reportUri}`)
+  }
   return `${directives.join('; ')};`
 }
 

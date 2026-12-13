@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { requireAdmin, requireFirebaseUser } from '../middlewares/authMiddleware.js'
+import { authRateLimit } from '../middlewares/rateLimit.middleware.js'
 import {
   createSupportTicket,
   listMySupportTickets,
@@ -11,7 +12,7 @@ import {
 
 const router = Router()
 
-router.post('/', requireFirebaseUser, createSupportTicket)
+router.post('/', authRateLimit, requireFirebaseUser, createSupportTicket)
 router.get('/mine', requireFirebaseUser, listMySupportTickets)
 router.get('/', requireAdmin, listSupportTickets)
 router.patch('/:id/status', requireAdmin, updateSupportTicketStatus)

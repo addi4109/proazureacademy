@@ -1,6 +1,6 @@
-import * as mongo from '../mongo.js'
+import * as dbModule from '../database.js'
 
-const resolveDatabase = mongo.getDatabase || (() => mongo.database)
+const resolveDatabase = dbModule.getDatabase || (() => dbModule.database)
 const database = resolveDatabase()
 
 export const dataLifecycleJobsModel = database.collection('dataLifecycleJobs')

@@ -1,6 +1,6 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 
 const notifications = database.collection('notifications')
@@ -16,6 +16,54 @@ function text(value) {
 function sanitize(value, maxLength = 2000) {
   return text(value).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, maxLength)
 }
+
+const DANGEROUS_ACTION_LINK_TOKENS = ['javascript', 'data', 'vbscript', 'file', 'blob']
+
+function normalizeActionLink(value) {
+  const raw = sanitize(value, 500)
+  if (!raw) return null
+
+  // Decode a few layers so encoded dangerous schemes cannot bypass validation.
+  let decoded = raw
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const next = decodeURIComponent(decoded)
+      if (next === decoded) break
+      decoded = next
+    } catch {
+      break
+    }
+  }
+
+  const compact = decoded.toLowerCase().replace(/\s+/g, '')
+  if (DANGEROUS_ACTION_LINK_TOKENS.some((token) => compact.includes(token))) {
+    return null
+  }
+
+  // Safe internal application path.
+  if (raw.startsWith('/')) {
+    if (raw.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(raw)) return null
+    return raw
+  }
+
+  // Safe external URL.
+  let parsed
+  try {
+    parsed = new URL(raw)
+  } catch {
+    return null
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+  if (!parsed.hostname) return null
+  return raw
+}
+
+export function isSafeActionLink(value) {
+  return normalizeActionLink(value) !== null
+}
+
+export { normalizeActionLink }
 
 function identity(req) {
   return {
@@ -85,7 +133,7 @@ export const createNotification = asyncHandler(async (req, res) => {
   const category = ALLOWED_CATEGORIES.includes(text(req.body?.category)) ? text(req.body?.category) : 'General'
   const recipientType = ALLOWED_RECIPIENT_TYPES.includes(text(req.body?.recipientType)) ? text(req.body?.recipientType) : ''
   const instituteId = text(req.body?.instituteId)
-  const actionLink = sanitize(req.body?.actionLink, 500)
+  const actionLink = normalizeActionLink(req.body?.actionLink)
 
   if (!title || !message || !recipientType) {
     return res.status(400).json({ error: 'Title, message and recipient type are required.' })
@@ -144,7 +192,7 @@ export const createNotification = asyncHandler(async (req, res) => {
 
 export const listAdminNotifications = asyncHandler(async (req, res) => {
   const items = await notifications.find({}).sort({ createdAt: -1 }).toArray()
-  res.json({ notifications: items })
+  res.json({ notifications: items.map((item) => ({ ...item, actionLink: normalizeActionLink(item.actionLink) })) })
 })
 
 export const deleteAdminNotification = asyncHandler(async (req, res) => {
@@ -168,7 +216,7 @@ export const listMyNotifications = asyncHandler(async (req, res) => {
   if (!userIds.length) return res.status(401).json({ error: 'Login session is required.' })
 
   const items = await userNotifications.find({ userId: { $in: userIds } }).sort({ createdAt: -1 }).toArray()
-  res.json({ notifications: items })
+  res.json({ notifications: items.map((item) => ({ ...item, actionLink: normalizeActionLink(item.actionLink) })) })
 })
 
 export const markNotificationRead = asyncHandler(async (req, res) => {

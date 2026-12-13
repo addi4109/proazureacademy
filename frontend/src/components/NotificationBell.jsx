@@ -2,7 +2,46 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { firebaseAuth } from '../lib/firebase.js'
 import { onAuthStateChanged } from 'firebase/auth'
 
-const API_BASE = '/api'
+import { API_BASE } from '@/lib/apiConfig.js'
+
+const DANGEROUS_ACTION_LINK_TOKENS = ['javascript', 'data', 'vbscript', 'file', 'blob']
+
+function normalizeActionLink(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return null
+
+  let decoded = raw
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const next = decodeURIComponent(decoded)
+      if (next === decoded) break
+      decoded = next
+    } catch {
+      break
+    }
+  }
+
+  const compact = decoded.toLowerCase().replace(/\s+/g, '')
+  if (DANGEROUS_ACTION_LINK_TOKENS.some((token) => compact.includes(token))) {
+    return null
+  }
+
+  if (raw.startsWith('/')) {
+    if (raw.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(raw)) return null
+    return raw
+  }
+
+  let parsed
+  try {
+    parsed = new URL(raw)
+  } catch {
+    return null
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+  if (!parsed.hostname) return null
+  return raw
+}
 
 async function getAuthToken() {
   const user = firebaseAuth.currentUser
@@ -159,8 +198,8 @@ export default function NotificationBell() {
                     {!item.read && (
                       <button type="button" onClick={() => handleMarkRead(item._id)}>Mark read</button>
                     )}
-                    {item.actionLink && (
-                      <a href={item.actionLink} target="_blank" rel="noreferrer">Open</a>
+                    {normalizeActionLink(item.actionLink) && (
+                      <a href={normalizeActionLink(item.actionLink)} target="_blank" rel="noreferrer">Open</a>
                     )}
                   </div>
                 </article>

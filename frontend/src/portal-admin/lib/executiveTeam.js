@@ -3,23 +3,25 @@ import { firebaseAuth } from '../../lib/firebase.js'
 import { showToast } from '../../lib/toast.js'
 import { getScopedStorageKey } from '../../lib/userData.js'
 
-const API_BASE = '/api'
+import { API_BASE } from '@/lib/apiConfig.js'
 const TOKEN_KEY = 'proazure-portal-admin-token'
 
 export function getAdminToken() {
-  return sessionStorage.getItem(TOKEN_KEY)
+  return null
 }
 
-export function setAdminToken(token) {
-  sessionStorage.setItem(TOKEN_KEY, token)
-}
+export function setAdminToken() {}
 
 export function clearAdminToken() {
-  sessionStorage.removeItem(TOKEN_KEY)
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage access errors.
+  }
 }
 
 export function isAdminAuthenticated() {
-  return Boolean(getAdminToken())
+  return typeof document !== 'undefined' && /(?:^|;\s*)csrf_token=/.test(document.cookie || '')
 }
 
 const apiClient = createApiClient({
@@ -240,15 +242,29 @@ export function verifyAdminMfa(challengeToken, code) {
   })
 }
 
-export async function logoutAdmin() {
-  const token = getAdminToken()
-  if (!token) return { ok: true }
+export function enrollAdminMfa(password, authToken = '') {
+  return request('/admin/mfa/enroll', {
+    method: 'POST',
+    timeoutMs: 10000,
+    authToken: authToken || undefined,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+}
 
+export function confirmAdminMfa(code, authToken = '') {
+  return request('/admin/mfa/confirm', {
+    method: 'POST',
+    timeoutMs: 10000,
+    authToken: authToken || undefined,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  })
+}
+
+export async function logoutAdmin() {
   try {
-    const result = await request('/admin/logout', {
-      method: 'POST',
-      authToken: token,
-    })
+    const result = await request('/admin/logout', { method: 'POST' })
     showToast('Logged out successfully.', 'success')
     return result
   } finally {
@@ -257,14 +273,8 @@ export async function logoutAdmin() {
 }
 
 export async function logoutAllAdminSessions() {
-  const token = getAdminToken()
-  if (!token) return { ok: true }
-
   try {
-    const result = await request('/admin/logout-all', {
-      method: 'POST',
-      authToken: token,
-    })
+    const result = await request('/admin/logout-all', { method: 'POST' })
     showToast('Logged out successfully.', 'success')
     return result
   } finally {
@@ -300,6 +310,35 @@ export function deleteTeamMember(id) {
 
 export function fetchAwards() {
   return request('/awards-certificates')
+}
+
+export function fetchProgrammingQuestions({ q = '', difficulty = '', language = '' } = {}) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (difficulty) params.set('difficulty', difficulty)
+  if (language) params.set('language', language)
+  const query = params.toString()
+  return request(`/programming-questions${query ? `?${query}` : ''}`)
+}
+
+export function createProgrammingQuestion(values) {
+  return request('/programming-questions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values),
+  })
+}
+
+export function updateProgrammingQuestion(id, values) {
+  return request(`/programming-questions/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values),
+  })
+}
+
+export function deleteProgrammingQuestion(id) {
+  return request(`/programming-questions/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 export function addAward({ photo, title }) {
@@ -755,6 +794,39 @@ export function fetchInstitutes() {
   return request('/institutes').then((data) => data.institutes || [])
 }
 
+export function fetchInstituteReports({ instituteId = '', role = '' } = {}) {
+  const query = new URLSearchParams()
+  if (instituteId) query.set('instituteId', instituteId)
+  if (role) query.set('role', role)
+  return request(`/institute-reports?${query.toString()}`)
+}
+
+export async function downloadInstituteReport({ instituteId, role, courseId } = {}) {
+  const query = new URLSearchParams({ instituteId, role, courseId })
+  const response = await fetch(`${API_BASE}/institute-reports/download?${query.toString()}`, {
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data.error || `Report download failed (${response.status}).`)
+  }
+
+  const blob = await response.blob()
+  const disposition = String(response.headers?.get?.('content-disposition') || '')
+  const fileNameMatch = /filename="?([^";]+)"?/i.exec(disposition)
+  const objectUrl = URL.createObjectURL(blob)
+  const link = window.document.createElement('a')
+  link.href = objectUrl
+  link.download = fileNameMatch?.[1] || 'institute-report.pdf'
+  window.document.body.appendChild(link)
+  link.click()
+  link.remove()
+  showToast('Report downloaded.', 'success')
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
+}
+
 export function addInstitute(instituteName) {
   return request('/institutes', {
     method: 'POST',
@@ -977,8 +1049,9 @@ export function documentRequestUrl(fileUrl) {
 }
 
 export async function fetchDocumentBlob(record, options = {}) {
-  let token = options.admin ? getAdminToken() : null
-  if (!token) {
+  const isAdmin = options.admin === true
+  let token = null
+  if (!isAdmin) {
     try {
       token = await getFirebaseAuthToken(options.user)
     } catch {
@@ -986,6 +1059,7 @@ export async function fetchDocumentBlob(record, options = {}) {
     }
   }
   const response = await fetch(documentRequestUrl(record?.fileUrl), {
+    credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: 'no-store',
   })

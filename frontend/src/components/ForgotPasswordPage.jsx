@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import loginImage from '../assets/login.jpg'
 import {
   requestOtp,
@@ -18,6 +18,7 @@ export default function ForgotPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const submittingRef = useRef(false)
   const [submitting, setSubmitting] = useState(false)
   const [countdown, setCountdown] = useState(0)
 
@@ -31,11 +32,13 @@ export default function ForgotPasswordPage() {
 
   async function handleSendOtp(event) {
     event.preventDefault()
+    if (submittingRef.current || submitting) return
     const address = email.trim()
     if (!address) {
       showToast('Please enter your email address.', 'error')
       return
     }
+    submittingRef.current = true
     setSubmitting(true)
     try {
       await requestOtp(address)
@@ -50,16 +53,19 @@ export default function ForgotPasswordPage() {
         showToast(requestError?.message || 'Could not send the code right now. Please try again.', 'error')
       }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }
 
   async function handleVerifyOtp(event) {
     event.preventDefault()
+    if (submittingRef.current || submitting) return
     if (!/^\d{6}$/.test(otp)) {
       showToast('Please enter the 6-digit code.', 'error')
       return
     }
+    submittingRef.current = true
     setSubmitting(true)
     try {
       const data = await verifyOtp({ email: email.trim(), otp })
@@ -76,12 +82,14 @@ export default function ForgotPasswordPage() {
         showToast(requestError?.message || 'Could not verify the code right now. Please try again.', 'error')
       }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }
 
   async function handleResendOtp() {
-    if (countdown > 0 || submitting) return
+    if (countdown > 0 || submittingRef.current || submitting) return
+    submittingRef.current = true
     setSubmitting(true)
     try {
       await requestOtp(email.trim())
@@ -96,12 +104,14 @@ export default function ForgotPasswordPage() {
         showToast(requestError?.message || 'Could not resend the code right now. Please try again.', 'error')
       }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }
 
   async function handleResetPassword(event) {
     event.preventDefault()
+    if (submittingRef.current || submitting) return
     if (password.length < MIN_PASSWORD_LENGTH) {
       showToast(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`, 'error')
       return
@@ -110,6 +120,7 @@ export default function ForgotPasswordPage() {
       showToast('Passwords do not match.', 'error')
       return
     }
+    submittingRef.current = true
     setSubmitting(true)
     try {
       await resetPassword({ token: resetToken, password })
@@ -125,6 +136,7 @@ export default function ForgotPasswordPage() {
         showToast(requestError?.message || 'Could not reset your password right now. Please try again.', 'error')
       }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }

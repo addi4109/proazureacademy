@@ -150,13 +150,12 @@ export function verifyTurnstile(action) {
         )
       }
 
+      const isProduction = String(process.env.NODE_ENV || '').toLowerCase() === 'production'
+      const devHosts = isProduction ? [] : ['localhost', '127.0.0.1']
       const allowedHostnames = [
         ...new Set([
           ...(config.turnstileHostnames || []),
-          'proazureacademy.vercel.app',
-          'proazureacademy-he5k.onrender.com',
-          'localhost',
-          '127.0.0.1',
+          ...devHosts,
         ].map((host) => String(host || '').trim().toLowerCase()).filter(Boolean)),
       ]
       if (allowedHostnames.length) {

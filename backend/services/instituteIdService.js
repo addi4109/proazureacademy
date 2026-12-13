@@ -86,10 +86,5 @@ export async function findInstituteByIdentifier(identifier) {
   const byCode = await institutesModel.findOne({ instituteId: value })
   if (byCode) return byCode
 
-  const { ObjectId } = await import('mongodb')
-  if (ObjectId.isValid(value)) {
-    return institutesModel.findOne({ _id: new ObjectId(value) })
-  }
-
-  return null
+  return institutesModel.findOne({ _id: value })
 }

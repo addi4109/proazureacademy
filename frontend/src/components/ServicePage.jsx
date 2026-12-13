@@ -44,7 +44,7 @@ function ServiceOffer({ offer }) {
         <h2>{first.heading}</h2>
         {first.lead && <p className="training-offer__lead">{first.lead}</p>}
         {first.domains && (
-          <div className="program-table training-offer__table">
+          <div className="program-table training-offer__table training-offer__table--domains">
             <table>
               <thead>
                 <tr>
@@ -64,7 +64,7 @@ function ServiceOffer({ offer }) {
           </div>
         )}
         {first.table && first.items && (
-          <div className="program-table training-offer__table">
+          <div className="program-table training-offer__table training-offer__table--programs">
             <table>
               <thead>
                 <tr>

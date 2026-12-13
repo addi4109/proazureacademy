@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import ContentBlockEditor, { createSection } from '../../components/ContentBlockEditor.jsx'
-import QuizEditor from '../../components/QuizEditor.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import ExecutiveAbout from '../../components/ExecutiveAbout.jsx'
@@ -18,7 +17,11 @@ import {
   clearAdminToken,
   deleteAdminUser,
   deleteAward,
+  createProgrammingQuestion,
   deleteCourse,
+  deleteProgrammingQuestion,
+  fetchProgrammingQuestions,
+  updateProgrammingQuestion,
   deleteInstitute,
   deleteInstituteProfile,
   deleteInstituteProfileLogo,
@@ -40,6 +43,8 @@ import {
   fetchCourses,
   fetchDocuments,
   fetchInstitutes,
+  fetchInstituteReports,
+  downloadInstituteReport,
   fetchInstituteProfiles,
   fetchInitiative,
   fetchNews,
@@ -244,6 +249,16 @@ function NewsIcon() {
   )
 }
 
+function ProgrammingIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m8 8-4 4 4 4" />
+      <path d="m16 8 4 4-4 4" />
+      <path d="m13.5 5-3 14" />
+    </svg>
+  )
+}
+
 const initiatives = [
   {
     title: 'Faculty Excellence & Development',
@@ -281,8 +296,11 @@ const courseDomains = [
   'Projects & Innovation',
 ]
 
-const courseRoles = ['Institutions and Educators', 'Faculty', 'Student']
 const approvalRoles = ['Institutions and Educators']
+
+const programmingLanguages = ['C', 'C++', 'Java', 'Python', 'JavaScript']
+const programmingDifficulties = ['Easy', 'Medium', 'Hard']
+
 
 const navItems = [
   { id: 'overview', label: 'Overview', Icon: OverviewIcon, title: 'Overview', subtitle: 'A quick look at your admin console.' },
@@ -295,6 +313,7 @@ const navItems = [
   { id: 'faculty-programs', label: 'Faculty Programs', Icon: FacultyProgramsIcon, title: 'Faculty Programs', subtitle: 'Create faculty programs and assign them to institutes.' },
   { id: 'assign-course', label: 'Assign Course', Icon: AssignCourseIcon, title: 'Assign Course', subtitle: 'Assign courses to institute students and faculty.' },
   { id: 'online-sessions', label: 'Online Sessions', Icon: OnlineSessionIcon, title: 'Online Sessions', subtitle: 'Add and manage live online sessions for students.' },
+  { id: 'programming-questions', label: 'Programming Questions', Icon: ProgrammingIcon, title: 'Programming Questions', subtitle: 'Create coding challenges and add them to course content.' },
 ]
 
 const ADMIN_TAB_KEY = 'proazure-admin-active-tab'
@@ -302,6 +321,14 @@ const ADMIN_TAB_KEY = 'proazure-admin-active-tab'
 function getInitialTab() {
   const urlTab = getTabFromUrl(navItems.map((item) => item.id))
   return urlTab || 'overview'
+}
+
+function formatProgrammingDate(value) {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function isSelectedFile(value) {
@@ -319,7 +346,6 @@ function getMissingCourseFields(values, { requireBanner = false } = {}) {
   if (!values.title) missing.push('title')
   if (!values.description) missing.push('description')
   if (!values.domain) missing.push('domain')
-  if (!values.targetRole) missing.push('target role')
   const chapterCount = Number(values.chapters)
   if (!Number.isInteger(chapterCount) || chapterCount < 1) missing.push('chapters')
   if (!values.time) missing.push('time')
@@ -382,6 +408,13 @@ export default function AdminDashboard() {
   const [institutes, setInstitutes] = useState([])
   const [institutesLoading, setInstitutesLoading] = useState(true)
   const [institutesLoadError, setInstitutesLoadError] = useState('')
+  const [reportInstituteId, setReportInstituteId] = useState('')
+  const [reportRole, setReportRole] = useState('')
+  const [reportsLoading, setReportsLoading] = useState(false)
+  const [reportError, setReportError] = useState('')
+  const [reportData, setReportData] = useState(null)
+  const [reportViewCourse, setReportViewCourse] = useState(null)
+  const [downloadingReportId, setDownloadingReportId] = useState('')
   const [newInstituteName, setNewInstituteName] = useState('')
   const [newInstituteSaving, setNewInstituteSaving] = useState(false)
   const [newInstituteError, setNewInstituteError] = useState('')
@@ -448,6 +481,25 @@ export default function AdminDashboard() {
   const [editingChaptersCourse, setEditingChaptersCourse] = useState(null)
   const [chapterDrafts, setChapterDrafts] = useState([])
   const [savedChapterDetails, setSavedChapterDetails] = useState({})
+  const [programAssign, setProgramAssign] = useState(null)
+  const [programAssignInstituteIds, setProgramAssignInstituteIds] = useState([])
+  const [programAssignStartDate, setProgramAssignStartDate] = useState('')
+  const [programAssignEndDate, setProgramAssignEndDate] = useState('')
+  const [programAssignSaving, setProgramAssignSaving] = useState(false)
+  const [programAssignError, setProgramAssignError] = useState('')
+  const [programAssignSuccess, setProgramAssignSuccess] = useState('')
+  const [programmingQuestions, setProgrammingQuestions] = useState([])
+  const [programmingQuestionsLoading, setProgrammingQuestionsLoading] = useState(false)
+  const [programmingQuestionsError, setProgrammingQuestionsError] = useState('')
+  const [programmingSearch, setProgrammingSearch] = useState('')
+  const [programmingDifficultyFilter, setProgrammingDifficultyFilter] = useState('all')
+  const [programmingLanguageFilter, setProgrammingLanguageFilter] = useState('all')
+  const [programmingModalOpen, setProgrammingModalOpen] = useState(false)
+  const [editingProgrammingQuestion, setEditingProgrammingQuestion] = useState(null)
+  const [programmingSaving, setProgrammingSaving] = useState(false)
+  const [programmingFormError, setProgrammingFormError] = useState('')
+  const [programmingDeletingId, setProgrammingDeletingId] = useState('')
+  const [programmingSuccess, setProgrammingSuccess] = useState('')
   const [registrations, setRegistrations] = useState([])
   const [registrationsLoading, setRegistrationsLoading] = useState(true)
   const [registrationsLoadError, setRegistrationsLoadError] = useState('')
@@ -675,7 +727,9 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (
-      !['add-institutes', 'assign-course', 'online-sessions'].includes(activeTab) ||
+      !['add-institutes', 'assign-course', 'online-sessions', 'faculty-programs', 'reports'].includes(
+        activeTab,
+      ) ||
       !isAdminAuthenticated()
     ) {
       return undefined
@@ -843,6 +897,40 @@ export default function AdminDashboard() {
     }
   }, [selectedInitiative])
 
+  useEffect(() => {
+    if (activeTab !== 'programming-questions' || !isAdminAuthenticated()) return undefined
+
+    let active = true
+    setProgrammingQuestionsLoading(true)
+    setProgrammingQuestionsError('')
+
+    const timer = window.setTimeout(() => {
+      fetchProgrammingQuestions({
+        q: programmingSearch.trim(),
+        difficulty: programmingDifficultyFilter === 'all' ? '' : programmingDifficultyFilter,
+        language: programmingLanguageFilter === 'all' ? '' : programmingLanguageFilter,
+      })
+        .then((data) => {
+          if (active) setProgrammingQuestions(data.questions || [])
+        })
+        .catch((error) => {
+          if (active) {
+            setProgrammingQuestionsError(
+              error.message || 'Could not load programming questions.',
+            )
+          }
+        })
+        .finally(() => {
+          if (active) setProgrammingQuestionsLoading(false)
+        })
+    }, 250)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [activeTab, programmingSearch, programmingDifficultyFilter, programmingLanguageFilter])
+
   if (!isAdminAuthenticated()) {
     return (
       <main className="admin-gate">
@@ -870,6 +958,95 @@ export default function AdminDashboard() {
       String(user.role || '').toLowerCase().includes(normalizedUserSearch)
     return matchesRole && matchesStatus && matchesSearch
   })
+
+  function handleOpenProgrammingModal(question = null) {
+    setProgrammingFormError('')
+    setProgrammingSuccess('')
+    setEditingProgrammingQuestion(question)
+    setProgrammingModalOpen(true)
+  }
+
+  function handleCloseProgrammingModal() {
+    if (programmingSaving) return
+    setProgrammingModalOpen(false)
+    setEditingProgrammingQuestion(null)
+    setProgrammingFormError('')
+  }
+
+  async function handleProgrammingSubmit(event) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const values = {
+      title: String(formData.get('title') || '').trim(),
+      statement: String(formData.get('statement') || '').trim(),
+      marks: Number(formData.get('marks')),
+      difficulty: String(formData.get('difficulty') || 'Easy'),
+      language: String(formData.get('language') || 'C++'),
+      // These fields are no longer edited in the modal; preserve existing values when editing.
+      inputFormat: editingProgrammingQuestion?.inputFormat || '',
+      outputFormat: editingProgrammingQuestion?.outputFormat || '',
+      constraints: editingProgrammingQuestion?.constraints || '',
+      sampleInput: String(formData.get('sampleInput') || '').trim(),
+      sampleOutput: String(formData.get('sampleOutput') || '').trim(),
+      explanation: String(formData.get('explanation') || '').trim(),
+      // Removed from the modal; keep existing values when editing.
+      starterCode: editingProgrammingQuestion?.starterCode || '',
+      status: editingProgrammingQuestion?.status || 'active',
+    }
+
+    if (!values.statement) {
+      setProgrammingFormError('Problem statement is required.')
+      return
+    }
+    if (!Number.isFinite(values.marks) || values.marks < 1) {
+      setProgrammingFormError('Marks must be a number greater than zero.')
+      return
+    }
+
+    setProgrammingSaving(true)
+    setProgrammingFormError('')
+    try {
+      const editing = editingProgrammingQuestion
+      const result = editing
+        ? await updateProgrammingQuestion(editing.id, values)
+        : await createProgrammingQuestion(values)
+      const saved = result.question
+
+      setProgrammingQuestions((current) =>
+        editing
+          ? current.map((question) => (question.id === saved.id ? saved : question))
+          : [saved, ...current],
+      )
+      setProgrammingSuccess(
+        `${saved.title || 'Programming question'} ${editing ? 'updated' : 'created'}.`,
+      )
+      setProgrammingModalOpen(false)
+      setEditingProgrammingQuestion(null)
+    } catch (error) {
+      setProgrammingFormError(error.message || 'Could not save this programming question.')
+    } finally {
+      setProgrammingSaving(false)
+    }
+  }
+
+  async function handleProgrammingDelete(question) {
+    if (!question?.id) return
+    const label = question.title || 'this programming question'
+    if (!window.confirm(`Delete “${label}”? This cannot be undone.`)) return
+
+    setProgrammingDeletingId(question.id)
+    setProgrammingQuestionsError('')
+    setProgrammingSuccess('')
+    try {
+      await deleteProgrammingQuestion(question.id)
+      setProgrammingQuestions((current) => current.filter((item) => item.id !== question.id))
+      setProgrammingSuccess('Programming question deleted.')
+    } catch (error) {
+      setProgrammingQuestionsError(error.message || 'Could not delete this programming question.')
+    } finally {
+      setProgrammingDeletingId('')
+    }
+  }
 
   function handleSessionChange(event) {
     const { name, value } = event.target
@@ -1582,6 +1759,45 @@ export default function AdminDashboard() {
       setSuccess(`${university.name} was removed.`)
     } catch (deleteError) {
       setError(deleteError.message || 'Could not remove this university partner.')
+    }
+  }
+
+  async function handleLoadReports() {
+    if (!reportInstituteId || !reportRole) {
+      setReportError('Select both an institute and a role to load reports.')
+      return
+    }
+
+    setReportsLoading(true)
+    setReportError('')
+    setReportData(null)
+    setReportViewCourse(null)
+
+    try {
+      const data = await fetchInstituteReports({ instituteId: reportInstituteId, role: reportRole })
+      setReportData(data)
+    } catch (requestError) {
+      setReportError(requestError?.message || 'Could not load reports for this institute.')
+    } finally {
+      setReportsLoading(false)
+    }
+  }
+
+  async function handleDownloadReport(course) {
+    if (!course?.id) return
+    setDownloadingReportId(course.id)
+    setReportError('')
+
+    try {
+      await downloadInstituteReport({
+        instituteId: reportInstituteId,
+        role: reportRole,
+        courseId: course.id,
+      })
+    } catch (requestError) {
+      setReportError(requestError?.message || 'Could not download this report.')
+    } finally {
+      setDownloadingReportId('')
     }
   }
 
@@ -2400,20 +2616,6 @@ export default function AdminDashboard() {
     )
   }
 
-  function handleChapterQuizChange(nextQuiz) {
-    setChapterDrafts((currentChapters) =>
-      currentChapters.map((chapter, index) => (
-        index === activeChapter - 1 ? { ...chapter, quiz: nextQuiz } : chapter
-      )),
-    )
-  }
-
-  function handleCourseChapterQuizChange(nextQuiz) {
-    setChapterQuizzes((currentQuizzes) =>
-      currentQuizzes.map((quiz, index) => (index === activeChapter - 1 ? nextQuiz : quiz)),
-    )
-  }
-
   function handleCourseChapterSectionsChange(nextSections) {
     setChapterSections((currentSections) =>
       currentSections.map((sections, index) => (index === activeChapter - 1 ? nextSections : sections)),
@@ -2615,8 +2817,102 @@ export default function AdminDashboard() {
     }
   }
 
+  async function handleOpenProgramAssign(program) {
+    setProgramAssign(program)
+    setProgramAssignError('')
+    setProgramAssignSuccess('')
+    setProgramAssignInstituteIds([])
+    setProgramAssignStartDate(program.startDate || '')
+    setProgramAssignEndDate(program.endDate || '')
+
+    try {
+      const assignments = await fetchCourseAssignments()
+      const currentAssignments = assignments.filter(
+        (assignment) =>
+          String(assignment.courseId) === String(program.id) && assignment.role === 'Faculty',
+      )
+      setProgramAssignInstituteIds(
+        [...new Set(currentAssignments.map((assignment) => String(assignment.instituteId)))],
+      )
+      if (currentAssignments[0]) {
+        setProgramAssignStartDate(currentAssignments[0].startDate || program.startDate || '')
+        setProgramAssignEndDate(currentAssignments[0].endDate || program.endDate || '')
+      }
+    } catch (requestError) {
+      setProgramAssignError(requestError.message || 'Could not load existing assignments.')
+    }
+  }
+
+  function handleCloseProgramAssign() {
+    if (programAssignSaving) return
+    setProgramAssign(null)
+    setProgramAssignError('')
+  }
+
+  async function handleProgramAssignSubmit(event) {
+    event.preventDefault()
+    if (!programAssign) return
+
+    if (!programAssignInstituteIds.length) {
+      setProgramAssignError('Select at least one institute.')
+      return
+    }
+    if (!programAssignStartDate || !programAssignEndDate) {
+      setProgramAssignError('Start date and end date are required.')
+      return
+    }
+    if (programAssignStartDate > programAssignEndDate) {
+      setProgramAssignError('Start date cannot be after end date.')
+      return
+    }
+
+    setProgramAssignSaving(true)
+    setProgramAssignError('')
+    try {
+      const assignments = await fetchCourseAssignments()
+      const selectedIds = new Set(programAssignInstituteIds.map(String))
+      const currentAssignments = assignments.filter(
+        (assignment) =>
+          String(assignment.courseId) === String(programAssign.id) &&
+          assignment.role === 'Faculty',
+      )
+
+      for (const assignment of currentAssignments) {
+        if (!selectedIds.has(String(assignment.instituteId))) {
+          await deleteCourseAssignment(assignment.id)
+        }
+      }
+
+      for (const instituteId of programAssignInstituteIds) {
+        const institute = institutes.find(
+          (item) => String(item.instituteId || item.id) === String(instituteId),
+        )
+        await assignCourse({
+          courseId: programAssign.id,
+          instituteId,
+          instituteName: institute?.instituteName || '',
+          role: 'Faculty',
+          startDate: programAssignStartDate,
+          endDate: programAssignEndDate,
+        })
+      }
+
+      const count = programAssignInstituteIds.length
+      setProgramAssign(null)
+      setProgramAssignSuccess(
+        `${programAssign.title} assigned to ${count} ${count === 1 ? 'institute' : 'institutes'}.`,
+      )
+    } catch (requestError) {
+      setProgramAssignError(requestError.message || 'Could not assign this faculty program.')
+    } finally {
+      setProgramAssignSaving(false)
+    }
+  }
+
+  // Courses are no longer tied to a single role, so every course can be
+  // assigned to students and faculty alike.
   const assignCourseCourses = assignCourseRole
-    ? courses.filter((course) => normalizeRole(course.targetRole) === assignCourseRole)
+    ? courses.filter((course) => course.programType !== 'faculty-program')
     : []
   const isFacultyProgramsTab = activeTab === 'faculty-programs'
   const isCourseWorkspace = activeTab === 'courses' || isFacultyProgramsTab
@@ -2632,7 +2928,10 @@ export default function AdminDashboard() {
     registrationsLoading ||
     (activeTab === 'users' && usersLoading) ||
     (activeTab === 'institute-profile' && instituteProfilesLoading) ||
-    (['add-institutes', 'assign-course', 'online-sessions'].includes(activeTab) && institutesLoading) ||
+    (['add-institutes', 'assign-course', 'online-sessions', 'faculty-programs'].includes(
+      activeTab,
+    ) &&
+      institutesLoading) ||
     (activeTab === 'online-sessions' && onlineSessionsLoading) ||
     (activeTab === 'documents' && Boolean(selectedDocumentInstitute) && adminDocumentsLoading) ||
     (['courses', 'faculty-programs'].includes(activeTab) && coursesLoading) ||
@@ -2667,7 +2966,11 @@ export default function AdminDashboard() {
                 if (id !== activeTab) {
                   if (id === 'users') setUsersLoading(true)
                   if (id === 'institute-profile') setInstituteProfilesLoading(true)
-                  if (['add-institutes', 'assign-course', 'online-sessions'].includes(id)) {
+                  if (
+                    ['add-institutes', 'assign-course', 'online-sessions', 'faculty-programs'].includes(
+                      id,
+                    )
+                  ) {
                     setInstitutesLoading(true)
                   }
                   if (id === 'online-sessions') setOnlineSessionsLoading(true)
@@ -4149,16 +4452,267 @@ export default function AdminDashboard() {
               <div className="admin-panel__header">
                 <div>
                   <h2>Reports</h2>
-                  <p>Review generated institute reports.</p>
+                  <p>Load institute course reports by institute and role.</p>
                 </div>
               </div>
-              <div className="admin-card admin-list">
-                <div className="reports-empty">
-                  <span className="reports-empty__icon" aria-hidden="true">▤</span>
-                  <h3>No reports yet</h3>
-                  <p>Generated reports will appear here once they are available.</p>
+
+              <div className="admin-card reports-filters">
+                <div className="reports-filters__field">
+                  <label htmlFor="report-institute">Select institute</label>
+                  <select
+                    id="report-institute"
+                    value={reportInstituteId}
+                    onChange={(event) => {
+                      setReportInstituteId(event.target.value)
+                      setReportData(null)
+                      setReportError('')
+                      setReportViewCourse(null)
+                    }}
+                  >
+                    <option value="">Choose an institute</option>
+                    {institutes.map((institute) => (
+                      <option
+                        key={institute.instituteId || institute.id}
+                        value={institute.instituteId || ''}
+                      >
+                        {institute.instituteName}
+                        {institute.instituteId ? ` (${institute.instituteId})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+
+                <div className="reports-filters__field">
+                  <label htmlFor="report-role">Select role</label>
+                  <select
+                    id="report-role"
+                    value={reportRole}
+                    onChange={(event) => {
+                      setReportRole(event.target.value)
+                      setReportData(null)
+                      setReportError('')
+                      setReportViewCourse(null)
+                    }}
+                  >
+                    <option value="">Choose a role</option>
+                    <option value="student">Student</option>
+                    <option value="faculty">Faculty</option>
+                    <option value="fdp">FDPs</option>
+                  </select>
+                </div>
+
+                <button
+                  className="admin-button reports-filters__button"
+                  type="button"
+                  onClick={handleLoadReports}
+                  disabled={reportsLoading || !reportInstituteId || !reportRole}
+                >
+                  {reportsLoading ? 'Loading...' : 'Load reports'}
+                </button>
               </div>
+
+              {institutesLoadError && (
+                <p className="admin-message admin-message--error">{institutesLoadError}</p>
+              )}
+              {reportError && <p className="admin-message admin-message--error">{reportError}</p>}
+
+              {reportsLoading ? (
+                <LoadingSpinner label="Loading reports..." compact />
+              ) : reportData ? (
+                reportData.courses.length ? (
+                  <div className="admin-card reports-results">
+                    <div className="reports-results__header">
+                      <div>
+                        <h3>{reportData.institute?.name || 'Institute'}</h3>
+                        <p>
+                          {reportData.roleLabel} · {reportData.courses.length}{' '}
+                          {reportData.courses.length === 1 ? 'course' : 'courses'}
+                        </p>
+                      </div>
+                      <div className="reports-results__totals">
+                        <span>
+                          <strong>{reportData.totals.assigned}</strong>Assigned
+                        </span>
+                        <span>
+                          <strong>{reportData.totals.enrolled}</strong>Enrolled
+                        </span>
+                        <span>
+                          <strong>{reportData.totals.completed}</strong>Completed
+                        </span>
+                        <span>
+                          <strong>{reportData.totals.notEnrolled}</strong>Not enrolled
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="admin-data-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Course</th>
+                            <th>Program</th>
+                            <th>Assigned</th>
+                            <th>Enrolled</th>
+                            <th>Completed</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {reportData.courses.map((course) => (
+                            <tr key={course.id}>
+                              <td>
+                                <strong>{course.title}</strong>
+                                {(course.startDate || course.endDate) && (
+                                  <span className="admin-users-table__email">
+                                    {course.startDate || '—'} to {course.endDate || '—'}
+                                  </span>
+                                )}
+                              </td>
+                              <td>{course.programType === 'faculty-program' ? 'FDP' : 'Course'}</td>
+                              <td>{course.assigned}</td>
+                              <td>{course.enrolled}</td>
+                              <td>{course.completed}</td>
+                              <td>
+                                <div className="reports-results__actions">
+                                  <button
+                                    className="admin-button admin-button--secondary"
+                                    type="button"
+                                    onClick={() => setReportViewCourse(course)}
+                                  >
+                                    View
+                                  </button>
+                                  <button
+                                    className="admin-button"
+                                    type="button"
+                                    disabled={downloadingReportId === course.id}
+                                    onClick={() => handleDownloadReport(course)}
+                                  >
+                                    {downloadingReportId === course.id
+                                      ? 'Downloading...'
+                                      : 'Download'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="admin-empty">
+                    No {reportData.roleLabel} courses are assigned to this institute.
+                  </p>
+                )
+              ) : (
+                <p className="admin-empty">Select an institute and role, then load its reports.</p>
+              )}
+
+              {reportViewCourse && (
+                <div
+                  className="admin-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="report-view-title"
+                >
+                  <div className="admin-modal__card admin-modal__card--report">
+                    <div className="admin-modal__header">
+                      <div>
+                        <h2 id="report-view-title">{reportViewCourse.title}</h2>
+                        <p>
+                          {reportData?.institute?.name} · {reportData?.roleLabel}
+                        </p>
+                      </div>
+                      <button
+                        className="admin-modal__close"
+                        type="button"
+                        aria-label="Close report"
+                        onClick={() => setReportViewCourse(null)}
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="reports-view__meta">
+                      <span>
+                        Assigned: <strong>{reportViewCourse.assigned}</strong>
+                      </span>
+                      <span>
+                        Enrolled: <strong>{reportViewCourse.enrolled}</strong>
+                      </span>
+                      <span>
+                        Completed: <strong>{reportViewCourse.completed}</strong>
+                      </span>
+                      <span>
+                        Not enrolled: <strong>{reportViewCourse.notEnrolled}</strong>
+                      </span>
+                      {reportViewCourse.startDate && (
+                        <span>Starts: {reportViewCourse.startDate}</span>
+                      )}
+                      {reportViewCourse.endDate && <span>Ends: {reportViewCourse.endDate}</span>}
+                    </div>
+
+                    <div className="reports-view__table">
+                      {reportViewCourse.participants.length ? (
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Sr.</th>
+                              <th>Name</th>
+                              <th>Email</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {reportViewCourse.participants.map((participant, index) => (
+                              <tr key={`${participant.email}-${index}`}>
+                                <td>{index + 1}</td>
+                                <td>{participant.name}</td>
+                                <td>{participant.email || '—'}</td>
+                                <td>
+                                  <span
+                                    className={`admin-user-status admin-user-status--${
+                                      participant.status === 'Completed'
+                                        ? 'active'
+                                        : participant.status === 'Not Enrolled'
+                                          ? 'pending'
+                                          : 'deactivated'
+                                    }`}
+                                  >
+                                    {participant.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      ) : (
+                        <p className="admin-empty">No participants found for this course.</p>
+                      )}
+                    </div>
+
+                    <div className="admin-modal__actions">
+                      <button
+                        className="admin-button admin-button--secondary"
+                        type="button"
+                        onClick={() => setReportViewCourse(null)}
+                      >
+                        Close
+                      </button>
+                      <button
+                        className="admin-button"
+                        type="button"
+                        disabled={downloadingReportId === reportViewCourse.id}
+                        onClick={() => handleDownloadReport(reportViewCourse)}
+                      >
+                        {downloadingReportId === reportViewCourse.id
+                          ? 'Downloading...'
+                          : 'Download PDF'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
@@ -4256,11 +4810,6 @@ export default function AdminDashboard() {
                     }
                   />
 
-                  <QuizEditor
-                    quiz={chapterDrafts[activeChapter - 1]?.quiz || { questions: [] }}
-                    onChange={handleChapterQuizChange}
-                  />
-
                   <div className="chapter-page__actions">
                     <button
                       className="admin-button admin-button--secondary"
@@ -4320,6 +4869,9 @@ export default function AdminDashboard() {
                 </h3>
                 {courseError && <p className="admin-message admin-message--error">{courseError}</p>}
                 {courseSuccess && <p className="admin-message admin-message--success">{courseSuccess}</p>}
+                {programAssignSuccess && (
+                  <p className="admin-message admin-message--success">{programAssignSuccess}</p>
+                )}
                 {coursesLoading ? (
                   <LoadingSpinner label="Loading courses..." compact />
                 ) : coursesLoadError ? (
@@ -4355,6 +4907,15 @@ export default function AdminDashboard() {
                           >
                             Edit
                           </button>
+                          {isFacultyProgramsTab && (
+                            <button
+                              className="admin-edit"
+                              type="button"
+                              onClick={() => handleOpenProgramAssign(course)}
+                            >
+                              Assign
+                            </button>
+                          )}
                           <button
                             className="admin-delete"
                             type="button"
@@ -4375,6 +4936,94 @@ export default function AdminDashboard() {
                   </p>
                 )}
               </div>
+
+              {programAssign && (
+                <div className="admin-modal-backdrop" onClick={handleCloseProgramAssign} />
+              )}
+
+              {programAssign && (
+                <form
+                  className="admin-card admin-form online-session-form online-session-form--modal online-session-assignment-form"
+                  onSubmit={handleProgramAssignSubmit}
+                >
+                  <button
+                    className="admin-modal__close"
+                    type="button"
+                    onClick={handleCloseProgramAssign}
+                    aria-label="Close assign faculty program form"
+                  >
+                    &times;
+                  </button>
+                  <h3>Assign Faculty Program</h3>
+                  <p className="admin-session-assignment-form__title">{programAssign.title}</p>
+                  <div className="admin-field">
+                    <label
+                      className="admin-session-assignment-form__label"
+                      htmlFor="program-assignment-institutes"
+                    >
+                      Institutes <small>Hold Ctrl/Cmd to select multiple</small>
+                    </label>
+                    {institutesLoading ? (
+                      <LoadingSpinner label="Loading institutes..." compact />
+                    ) : (
+                      <select
+                        id="program-assignment-institutes"
+                        className="admin-session-assignment-form__institutes"
+                        multiple
+                        size={8}
+                        value={programAssignInstituteIds}
+                        onChange={(event) => {
+                          setProgramAssignInstituteIds(
+                            [...event.target.selectedOptions].map((option) => option.value),
+                          )
+                          setProgramAssignError('')
+                        }}
+                      >
+                        {institutes.map((institute) => {
+                          const instituteId = institute.instituteId || institute.id
+                          return (
+                            <option key={instituteId} value={instituteId}>
+                              {institute.instituteName}
+                            </option>
+                          )
+                        })}
+                      </select>
+                    )}
+                  </div>
+                  <div className="online-session-form__row">
+                    <div className="admin-field">
+                      <label htmlFor="program-assignment-start">Start date</label>
+                      <input
+                        id="program-assignment-start"
+                        type="date"
+                        value={programAssignStartDate}
+                        onChange={(event) => setProgramAssignStartDate(event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label htmlFor="program-assignment-end">End date</label>
+                      <input
+                        id="program-assignment-end"
+                        type="date"
+                        value={programAssignEndDate}
+                        onChange={(event) => setProgramAssignEndDate(event.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                  {programAssignError && (
+                    <p className="admin-message admin-message--error">{programAssignError}</p>
+                  )}
+                  <button
+                    className="admin-button admin-id-card__submit"
+                    type="submit"
+                    disabled={programAssignSaving}
+                  >
+                    {programAssignSaving ? 'Assigning...' : 'Assign to Institutes'}
+                  </button>
+                </form>
+              )}
             </section>
           )}
 
@@ -4468,11 +5117,6 @@ export default function AdminDashboard() {
                         Add Section
                       </button>
                     }
-                  />
-
-                  <QuizEditor
-                    quiz={chapterQuizzes[activeChapter - 1] || { questions: [] }}
-                    onChange={handleCourseChapterQuizChange}
                   />
 
                   <div className="chapter-page__actions">
@@ -4757,6 +5401,136 @@ export default function AdminDashboard() {
                   ) : (
                     <p className="admin-empty">No online sessions yet. Create one using the button above.</p>
                   )}
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'programming-questions' && (
+            <section className="admin-panel">
+              <div className="admin-panel__header admin-panel__header--sessions">
+                <div>
+                  <h2>Programming Questions</h2>
+                  <p>Create coding challenges and add them to course content.</p>
+                </div>
+                <button
+                  className="admin-button"
+                  type="button"
+                  onClick={() => handleOpenProgrammingModal()}
+                >
+                  Create Programming Question
+                </button>
+              </div>
+
+              {programmingSuccess && (
+                <p className="admin-message admin-message--success">{programmingSuccess}</p>
+              )}
+              {programmingQuestionsError && (
+                <p className="admin-message admin-message--error">{programmingQuestionsError}</p>
+              )}
+
+              <div className="admin-card admin-list">
+                <div className="admin-users-filters">
+                  <input
+                    type="search"
+                    className="admin-inline-input"
+                    value={programmingSearch}
+                    onChange={(event) => setProgrammingSearch(event.target.value)}
+                    placeholder="Search by title or statement"
+                    aria-label="Search programming questions"
+                  />
+                  <select
+                    className="admin-inline-input"
+                    value={programmingDifficultyFilter}
+                    onChange={(event) => setProgrammingDifficultyFilter(event.target.value)}
+                    aria-label="Filter questions by difficulty"
+                  >
+                    <option value="all">All difficulties</option>
+                    {programmingDifficulties.map((difficulty) => (
+                      <option key={difficulty} value={difficulty}>{difficulty}</option>
+                    ))}
+                  </select>
+                  <select
+                    className="admin-inline-input"
+                    value={programmingLanguageFilter}
+                    onChange={(event) => setProgrammingLanguageFilter(event.target.value)}
+                    aria-label="Filter questions by language"
+                  >
+                    <option value="all">All languages</option>
+                    {programmingLanguages.map((language) => (
+                      <option key={language} value={language}>{language}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {programmingQuestionsLoading ? (
+                  <LoadingSpinner label="Loading programming questions..." compact />
+                ) : programmingQuestions.length ? (
+                  <div className="admin-data-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Question</th>
+                          <th>Difficulty</th>
+                          <th>Language</th>
+                          <th>Marks</th>
+                          <th>Status</th>
+                          <th>Created</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {programmingQuestions.map((question) => (
+                          <tr key={question.id}>
+                            <td>
+                              <strong>{question.title || 'Untitled question'}</strong>
+                              <span className="admin-users-table__email">
+                                {question.statement.length > 120
+                                  ? `${question.statement.slice(0, 120)}…`
+                                  : question.statement}
+                              </span>
+                            </td>
+                            <td>{question.difficulty}</td>
+                            <td>{question.language}</td>
+                            <td>{question.marks}</td>
+                            <td>
+                              <span
+                                className={`admin-user-status admin-user-status--${
+                                  question.status === 'draft' ? 'pending' : 'active'
+                                }`}
+                              >
+                                {question.status === 'draft' ? 'Draft' : 'Active'}
+                              </span>
+                            </td>
+                            <td>{formatProgrammingDate(question.createdAt)}</td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button
+                                  className="admin-edit"
+                                  type="button"
+                                  onClick={() => handleOpenProgrammingModal(question)}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  className="admin-delete"
+                                  type="button"
+                                  onClick={() => handleProgrammingDelete(question)}
+                                  disabled={programmingDeletingId === question.id}
+                                >
+                                  {programmingDeletingId === question.id ? 'Removing...' : 'Remove'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="admin-empty">
+                    No programming questions yet. Create one using the button above.
+                  </p>
+                )}
               </div>
             </section>
           )}
@@ -5106,6 +5880,163 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {programmingModalOpen && activeTab === 'programming-questions' && (
+          <div
+            className="admin-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="programming-question-title"
+          >
+            <div className="admin-modal__card admin-modal__card--programming">
+              <div className="admin-modal__header">
+                <div>
+                  <h2 id="programming-question-title">
+                    {editingProgrammingQuestion
+                      ? 'Edit Programming Question'
+                      : 'Create Programming Question'}
+                  </h2>
+                  <p>
+                    {editingProgrammingQuestion
+                      ? 'Update the details for this coding challenge.'
+                      : 'Add a coding challenge that can be attached to course content.'}
+                  </p>
+                </div>
+                <button
+                  className="admin-modal__close"
+                  type="button"
+                  aria-label="Close"
+                  onClick={handleCloseProgrammingModal}
+                >
+                  ×
+                </button>
+              </div>
+              <form
+                key={editingProgrammingQuestion?.id || 'new-programming-question'}
+                className="admin-course-form admin-programming-form"
+                onSubmit={handleProgrammingSubmit}
+              >
+                {programmingFormError && (
+                  <div className="admin-course-form__messages">
+                    <p className="admin-message admin-message--error">{programmingFormError}</p>
+                  </div>
+                )}
+                <div className="admin-course-form__row">
+                  <div className="contact-field">
+                    <label htmlFor="programming-title">Title</label>
+                    <input
+                      id="programming-title"
+                      name="title"
+                      type="text"
+                      placeholder="e.g. Two Sum"
+                      defaultValue={editingProgrammingQuestion?.title || ''}
+                    />
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="programming-marks">Marks</label>
+                    <input
+                      id="programming-marks"
+                      name="marks"
+                      type="number"
+                      min="1"
+                      placeholder="e.g. 10"
+                      defaultValue={editingProgrammingQuestion?.marks ?? ''}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="admin-course-form__row">
+                  <div className="contact-field">
+                    <label htmlFor="programming-difficulty">Difficulty</label>
+                    <select
+                      id="programming-difficulty"
+                      name="difficulty"
+                      defaultValue={editingProgrammingQuestion?.difficulty || 'Easy'}
+                    >
+                      {programmingDifficulties.map((difficulty) => (
+                        <option key={difficulty} value={difficulty}>{difficulty}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="programming-language">Language</label>
+                    <select
+                      id="programming-language"
+                      name="language"
+                      defaultValue={editingProgrammingQuestion?.language || 'C++'}
+                    >
+                      {programmingLanguages.map((language) => (
+                        <option key={language} value={language}>{language}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="admin-course-form__row">
+                  <div className="contact-field admin-course-form__field--wide">
+                    <label htmlFor="programming-explanation">Explanation (optional)</label>
+                    <textarea
+                      id="programming-explanation"
+                      name="explanation"
+                      rows="2"
+                      defaultValue={editingProgrammingQuestion?.explanation || ''}
+                    />
+                  </div>
+                </div>
+                <div className="admin-course-form__row">
+                  <div className="contact-field admin-course-form__field--wide">
+                    <label htmlFor="programming-statement">Problem statement</label>
+                    <textarea
+                      id="programming-statement"
+                      name="statement"
+                      rows="2"
+                      placeholder="Describe the problem students need to solve..."
+                      defaultValue={editingProgrammingQuestion?.statement || ''}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="admin-course-form__row">
+                  <div className="contact-field">
+                    <label htmlFor="programming-sample-input">Sample input</label>
+                    <textarea
+                      id="programming-sample-input"
+                      name="sampleInput"
+                      rows="2"
+                      defaultValue={editingProgrammingQuestion?.sampleInput || ''}
+                    />
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="programming-sample-output">Sample output</label>
+                    <textarea
+                      id="programming-sample-output"
+                      name="sampleOutput"
+                      rows="2"
+                      defaultValue={editingProgrammingQuestion?.sampleOutput || ''}
+                    />
+                  </div>
+                </div>
+                <div className="admin-modal__actions">
+                  <button
+                    className="admin-button admin-button--secondary"
+                    type="button"
+                    onClick={handleCloseProgrammingModal}
+                  >
+                    Cancel
+                  </button>
+                  <button className="admin-button" type="submit" disabled={programmingSaving}>
+                    {programmingSaving
+                      ? editingProgrammingQuestion
+                        ? 'Saving...'
+                        : 'Creating...'
+                      : editingProgrammingQuestion
+                        ? 'Save Changes'
+                        : 'Create Question'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
         {courseModalOpen && isCourseWorkspace && (
           <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="create-course-title">
             <div className="admin-modal__card">
@@ -5195,9 +6126,9 @@ export default function AdminDashboard() {
                       ))}
                     </select>
                   </div>
-                  <div className="contact-field">
-                    <label htmlFor="course-role">Target role</label>
-                    {isFacultyProgramsTab ? (
+                  {isFacultyProgramsTab && (
+                    <div className="contact-field">
+                      <label htmlFor="course-role">Target role</label>
                       <input
                         id="course-role"
                         type="text"
@@ -5205,15 +6136,8 @@ export default function AdminDashboard() {
                         readOnly
                         aria-readonly="true"
                       />
-                    ) : (
-                      <select id="course-role" name="targetRole" defaultValue={normalizeRole(editingCourse?.targetRole || '')}>
-                        <option value="" disabled>Select a role</option>
-                        {courseRoles.map((role) => (
-                          <option key={role} value={role}>{role}</option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
                 <div className="admin-course-form__row">
                   <div className="contact-field">

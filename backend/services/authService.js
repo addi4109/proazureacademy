@@ -33,6 +33,11 @@ import {
 } from './adminPasswordService.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function isPrivilegedAdminRole(role) {
+  const normalized = String(role || '').trim().toLowerCase()
+  return normalized === 'owner' || normalized === 'admin'
+}
 const MAX_MFA_CHALLENGE_ATTEMPTS = () => config.adminMfaMaxAttempts
 
 function toObjectId(value) {
@@ -276,8 +281,14 @@ export function createAdminAuthService({
       return statusError('account_inactive', 403, { account })
     }
 
-    if (account.mfaRequired && account.mfa?.enabled !== true) {
-      return statusError('mfa_enrollment_required', 403, { account })
+    const needsMfaEnrollment =
+      (account.mfaRequired === true || isPrivilegedAdminRole(account.role)) &&
+      account.mfa?.enabled !== true
+
+    if (needsMfaEnrollment) {
+      await resetLoginFailures(account._id)
+      const token = await issueAdminToken(account, meta)
+      return { ok: true, mfaEnrollmentRequired: true, token, account }
     }
 
     if (account.mfa?.enabled === true) {
@@ -420,7 +431,7 @@ export function createAdminAuthService({
       permissions: sanitizeAdminPermissions(permissions, role),
       status: 'invited',
       mfa: emptyMfaState(),
-      mfaRequired: false,
+      mfaRequired: isPrivilegedAdminRole(role),
       mustChangePassword: true,
       failedLoginCount: 0,
       firstFailedAt: null,
@@ -428,7 +439,6 @@ export function createAdminAuthService({
       lockedUntil: null,
       lastLoginAt: null,
       sessionVersion: 1,
-      migratedFromEnv: false,
       createdAt,
       updatedAt: createdAt,
     }
@@ -491,7 +501,7 @@ export function createAdminAuthService({
           passwordUpdatedAt: updatedAt,
           status: 'active',
           mustChangePassword: false,
-          mfaRequired: false,
+          mfaRequired: isPrivilegedAdminRole(account.role),
           failedLoginCount: 0,
           firstFailedAt: null,
           lastFailedAt: null,
@@ -562,10 +572,17 @@ export function createAdminAuthService({
     }
 
     if (mfaRequired !== undefined) {
+      if (mfaRequired === false && isPrivilegedAdminRole(account.role)) {
+        return statusError('mfa_required_by_policy', 409)
+      }
       if (mfaRequired === true && account.mfa?.enabled !== true) {
         return statusError('mfa_enrollment_required', 409)
       }
       patch.mfaRequired = mfaRequired === true
+    }
+
+    if (role !== undefined && isPrivilegedAdminRole(role)) {
+      patch.mfaRequired = true
     }
 
     if (
@@ -652,7 +669,7 @@ export function createAdminAuthService({
           lastFailedAt: null,
           lockedUntil: null,
           mfa: emptyMfaState(),
-          mfaRequired: false,
+          mfaRequired: isPrivilegedAdminRole(account.role),
           updatedAt,
         },
         $inc: { sessionVersion: 1 },
@@ -795,6 +812,7 @@ export function createAdminAuthService({
       return statusError('invalid_current_password', 401)
     }
 
+    if (isPrivilegedAdminRole(account.role)) return statusError('mfa_required_by_policy', 409)
     if (account.mfaRequired === true) return statusError('mfa_required_by_policy', 409)
     if (account.mfa?.enabled !== true) return statusError('mfa_not_enabled', 409)
 
@@ -818,66 +836,6 @@ export function createAdminAuthService({
     return { ok: true, account: await findAccountById(account._id) }
   }
 
-  async function migrateLegacyAdminAccount() {
-    const email = normalizeAdminEmail(config.adminEmail)
-    const password = String(config.adminPassword || '')
-    if (!email || !password) return { migrated: false, reason: 'not_configured' }
-
-    const existing = await findAccountByEmail(email)
-    if (existing) return { migrated: false, reason: 'account_exists', account: existing }
-
-    const activeOwners = await accounts.countDocuments({ role: 'owner', status: 'active' })
-    if (activeOwners > 0) return { migrated: false, reason: 'owner_exists' }
-
-    const passwordHash = await hashAdminPassword(password)
-    if (validateAdminPassword(password, { email }).length) {
-      console.warn(
-        '[security] The migrated administrator password does not meet the current policy. Ask the administrator to change it after signing in.',
-      )
-    }
-    const createdAt = currentDate()
-    const account = {
-      _id: new ObjectId(),
-      email,
-      displayName: 'Migrated Administrator',
-      passwordHash,
-      passwordUpdatedAt: createdAt,
-      role: 'owner',
-      permissions: permissionsForRole('owner'),
-      status: 'active',
-      mfa: emptyMfaState(),
-      mfaRequired: false,
-      mustChangePassword: true,
-      failedLoginCount: 0,
-      firstFailedAt: null,
-      lastFailedAt: null,
-      lockedUntil: null,
-      lastLoginAt: null,
-      sessionVersion: 1,
-      migratedFromEnv: true,
-      createdAt,
-      updatedAt: createdAt,
-    }
-
-    try {
-      await accounts.insertOne(account)
-    } catch (error) {
-      if (error?.code === 11000) return { migrated: false, reason: 'account_exists' }
-      throw error
-    }
-
-    void recordSecurityEvent({
-      category: 'admin',
-      event: 'admin_legacy_migrated',
-      outcome: 'success',
-      targetType: 'admin_account',
-      targetId: String(account._id),
-      reasonCode: 'environment_seed',
-    })
-
-    return { migrated: true, account }
-  }
-
   return {
     authenticateAdmin,
     completeMfaLogin,
@@ -892,7 +850,6 @@ export function createAdminAuthService({
     startMfaEnrollment,
     confirmMfaEnrollment,
     disableMfa,
-    migrateLegacyAdminAccount,
     issueAdminToken,
     getAdminSession,
     removeAdminSession,
@@ -920,7 +877,6 @@ export const {
   startMfaEnrollment,
   confirmMfaEnrollment,
   disableMfa,
-  migrateLegacyAdminAccount,
   issueAdminToken,
   getAdminSession,
   removeAdminSession,

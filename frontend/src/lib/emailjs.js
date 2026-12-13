@@ -1,6 +1,6 @@
 import { firebaseAuth } from './firebase.js'
 
-const API_BASE = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
+import { API_BASE } from './apiConfig.js'
 const INSTITUTION_REGISTRATION_PATH = '/v1/notifications/institution-registration'
 
 function instituteIdentifier(value) {

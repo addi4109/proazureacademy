@@ -34,16 +34,30 @@ function setInitializationError(message, error) {
   initializationError = message
 }
 
+function validateServiceAccount(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    setInitializationError('Firebase service account JSON must be an object.')
+    return null
+  }
+  if (!value.project_id || !value.client_email || !value.private_key) {
+    setInitializationError('Firebase service account JSON must contain project_id, client_email and private_key.')
+    return null
+  }
+  return value
+}
+
+function parseServiceAccountJson(value) {
+  try {
+    return validateServiceAccount(JSON.parse(value))
+  } catch (error) {
+    setInitializationError('Firebase service account JSON is invalid.', error)
+    return null
+  }
+}
+
 function readServiceAccount() {
   const inline = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()
-  if (inline) {
-    try {
-      return JSON.parse(inline)
-    } catch (error) {
-      setInitializationError('Firebase service account JSON is invalid.', error)
-      return null
-    }
-  }
+  if (inline) return parseServiceAccountJson(inline)
 
   const serviceAccountPath = String(
     process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
@@ -53,12 +67,7 @@ function readServiceAccount() {
 
   // Tolerate pasting the service-account JSON into the *_PATH var too.
   if (serviceAccountPath.startsWith('{')) {
-    try {
-      return JSON.parse(serviceAccountPath)
-    } catch (error) {
-      setInitializationError('Firebase service account JSON is invalid.', error)
-      return null
-    }
+    return parseServiceAccountJson(serviceAccountPath)
   }
 
   if (serviceAccountPath) {
@@ -67,7 +76,8 @@ function readServiceAccount() {
       const resolvedPath = isAbsolute(serviceAccountPath)
         ? serviceAccountPath
         : resolve(backendRoot, serviceAccountPath)
-      return JSON.parse(readFileSync(resolvedPath, 'utf8'))
+      const contents = readFileSync(resolvedPath, 'utf8')
+      return parseServiceAccountJson(contents)
     } catch (error) {
       setInitializationError('Firebase service account could not be read.', error)
       return null
@@ -113,7 +123,7 @@ export function getFirebaseAdminStatus() {
   const ready = Boolean(getFirebaseAuthClient())
   return {
     ready,
-    error: ready ? '' : FIREBASE_NOT_CONFIGURED_ERROR,
+    error: ready ? '' : initializationError || FIREBASE_NOT_CONFIGURED_ERROR,
   }
 }
 
@@ -156,6 +166,31 @@ export async function verifyFirebaseIdToken(idToken, { requireEmailVerification 
     }
     return decoded
   })
+}
+
+export async function generateFirebaseEmailVerificationLink(email, actionCodeSettings = {}) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  return auth.generateEmailVerificationLink(
+    String(email || '').trim().toLowerCase(),
+    actionCodeSettings && typeof actionCodeSettings === 'object' ? actionCodeSettings : {},
+  )
+}
+
+export async function getFirebaseUser(uid) {
+  const auth = getFirebaseAuthClient()
+  if (!auth) {
+    const error = new Error(FIREBASE_NOT_CONFIGURED_ERROR)
+    error.code = 'firebase_not_configured'
+    throw error
+  }
+
+  return auth.getUser(String(uid || '').trim())
 }
 
 export async function findFirebaseUserByEmail(email) {

@@ -151,7 +151,12 @@ export default function UserProfilePage({
       setSaveMessage('Profile saved successfully.')
       setIsEditing(false)
     } catch (saveError) {
-      setSaveMessage(`Saved locally, but could not sync to the database: ${saveError.message}`)
+      const details = Array.isArray(saveError?.data?.details)
+        ? saveError.data.details.map((item) => item?.message).filter(Boolean).join('; ')
+        : ''
+      setSaveMessage(
+        `Saved locally, but could not sync to the database: ${saveError.message}${details ? ` (${details})` : ''}`,
+      )
     } finally {
       setSaving(false)
     }
@@ -186,7 +191,14 @@ export default function UserProfilePage({
 
       {completion < 100 && (
         <p className="contact-form__error" role="alert">
-          Please complete your profile to 100% to access the portal. ({completion}% complete)
+          Please complete your profile to 100% to access the dashboard. ({completion}% complete)
+        </p>
+      )}
+
+      {profile?.accountExpiryAt && (
+        <p className="profile-save-message" role="status">
+          Account scheduled for automatic deletion on{' '}
+          {new Date(profile.accountExpiryAt).toLocaleDateString()}.
         </p>
       )}
 

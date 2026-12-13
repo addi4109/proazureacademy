@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import {
   publicRegistration,
   registrationApprovalModel,
@@ -6,9 +6,15 @@ import {
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { ensureInstituteIds, findInstituteByIdentifier } from '../services/instituteIdService.js'
 import { profilesModel } from '../models/profileModel.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { createDeleteJob } from '../services/dataLifecycleService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
+import { config } from '../config.js'
+import {
+  isMailConfigured,
+  isSupportMailConfigured,
+  sendSupportEmail,
+} from '../services/mailService.js'
 
 const roleAliases = {
   student: 'Student',
@@ -31,7 +37,8 @@ const instituteRole = 'Institutions and Educators'
 const studentRole = 'Student'
 const facultyRole = 'Faculty'
 
-export const INSTITUTE_ACCOUNT_EXISTS_MESSAGE = 'account with these institute already exist please login'
+export const INSTITUTE_ACCOUNT_EXISTS_MESSAGE =
+  'An account is already registered for this institute. Please sign in instead.'
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase()
@@ -168,6 +175,9 @@ async function findExistingInstituteAccount(institute, canonicalInstituteId, ide
 async function ensurePendingRegistration({ name, email, role, firebaseUid, instituteId, instituteName }) {
   const identity = getIdentity({ email, uid: firebaseUid })
   const approvals = await findApprovalsForIdentity(identity)
+  if (approvals.some((approval) => normalizeRole(approval.role) !== normalizeRole(role))) {
+    return res.status(400).json({ error: "Role cannot be changed after registration." })
+  }
   const existing = approvals.find(
     (approval) => matchesIdentity(approval, identity) && normalizeRole(approval.role) === role,
   )
@@ -209,6 +219,81 @@ export async function getAuthorizedInstituteApproval(req) {
 export async function getAuthorizedInstitute(req) {
   const approval = await getAuthorizedInstituteApproval(req)
   return approval ? normalizeUid(approval.instituteId) : null
+}
+
+function instituteRegistrationRecipients() {
+  const configured = Array.isArray(config.registrationNotificationRecipients)
+    ? config.registrationNotificationRecipients.filter(Boolean)
+    : []
+  const recipients = configured.length
+    ? configured
+    : [config.smtpEmail || 'proazureacademy@gmail.com'].filter(Boolean)
+
+  if (config.smtpSupportEmail && !recipients.includes(config.smtpSupportEmail)) {
+    return [...recipients, config.smtpSupportEmail]
+  }
+  return recipients
+}
+
+// Sends the admin verification alert and the institute's acknowledgement.
+// Mail failures never affect the registration response.
+async function sendInstituteRegistrationMails({ name, email, instituteId, instituteName }) {
+  if (!(isMailConfigured() || isSupportMailConfigured())) return
+
+  const submittedAt = new Date().toLocaleString('en-IN')
+  const adminEmails = instituteRegistrationRecipients()
+
+  void (async () => {
+    try {
+      await sendSupportEmail({
+        to: adminEmails,
+        subject: `New institute registration needs verification: ${instituteName}`,
+        text: [
+          'A new institute registration has been submitted and requires verification.',
+          '',
+          `Institute: ${instituteName}`,
+          `Institute ID: ${instituteId}`,
+          `Contact name: ${name}`,
+          `Contact email: ${email}`,
+          `Submitted: ${submittedAt}`,
+          '',
+          'Please review the registration and complete the verification from the admin panel.',
+          '',
+          'ProAzure Academy',
+        ].join('\n'),
+      })
+    } catch {
+      // Ignore mail delivery failures.
+    }
+  })()
+
+  void (async () => {
+    try {
+      await sendSupportEmail({
+        to: email,
+        subject: 'ProAzure Academy institute registration received',
+        text: [
+          `Hello ${name},`,
+          '',
+          `Thank you for registering ${instituteName} with ProAzure Academy.`,
+          '',
+          'Your registration has reached our dedicated verification team. They will review the institute details and complete the verification process.',
+          'You will receive another email as soon as the verification is finished or if any additional information is needed.',
+          '',
+          `Institute: ${instituteName}`,
+          `Institute ID: ${instituteId}`,
+          `Registered email: ${email}`,
+          `Submitted: ${submittedAt}`,
+          '',
+          'If you have questions in the meantime, reply to this email or contact our support team.',
+          '',
+          'ProAzure Academy',
+        ].join('\n'),
+      })
+    } catch {
+      // Ignore mail delivery failures.
+    }
+  })()
 }
 
 export const createRegistration = asyncHandler(async (req, res) => {
@@ -257,13 +342,64 @@ export const createRegistration = asyncHandler(async (req, res) => {
     }
   }
 
-  if (
-    existing &&
-    normalizeStatus(existing.status) === 'approved' &&
-    existing.active !== false &&
-    (role !== instituteRole || normalizeUid(existing.instituteId))
-  ) {
-    return res.json({ ok: true, approval: publicRegistration(existing), alreadyApproved: true })
+  if (existing && normalizeStatus(existing.status) === 'approved' && existing.active !== false) {
+    if (normalizeRole(role) !== normalizeRole(existing.role)) {
+      return res.status(400).json({ error: 'Role cannot be changed after registration.' })
+    }
+
+    const sensitiveChanged =
+      name !== String(existing.name || '') ||
+      normalizeUid(instituteId) !== normalizeUid(existing.instituteId) ||
+      instituteName !== String(existing.instituteName || '') ||
+      normalizeUid(firebaseUid) !== normalizeUid(existing.firebaseUid) ||
+      email !== normalizeEmail(existing.email)
+
+    if (!sensitiveChanged) {
+      return res.json({ ok: true, approval: publicRegistration(existing), alreadyApproved: true })
+    }
+
+    // Preserve the currently approved details while the changed details are reviewed.
+    const approvedSnapshot = {
+      name: String(existing.name || ''),
+      role: normalizeRole(existing.role),
+      firebaseUid: normalizeUid(existing.firebaseUid),
+      email: normalizeEmail(existing.email),
+      instituteId: normalizeUid(existing.instituteId),
+      instituteName: String(existing.instituteName || ''),
+      active: existing.active !== false,
+    }
+
+    const transition = await registrationApprovalModel.updateOne(
+      {
+        _id: existing._id,
+        status: 'approved',
+        lifecycleStatus: { $ne: 'pending_deletion' },
+      },
+      {
+        $set: {
+          name,
+          firebaseUid,
+          instituteId,
+          instituteName,
+          status: 'pending',
+          active: false,
+          approvedSnapshot,
+          reapprovalRequestedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      },
+    )
+
+    if (!transition.matchedCount) {
+      return res.status(409).json({ error: 'Registration state changed. Please try again.' })
+    }
+
+    const reapproval = await registrationApprovalModel.findOne({ _id: existing._id })
+    auditRegistrationEvent(req, 'registration_created', 'created', String(existing._id), 'reapproval_requested')
+    if (role === instituteRole) {
+      void sendInstituteRegistrationMails({ name, email, instituteId, instituteName })
+    }
+    return res.status(201).json({ ok: true, approval: publicRegistration(reapproval || existing), reapproval: true })
   }
 
   // Users can never change their own approval status. A rejected or
@@ -306,6 +442,9 @@ export const createRegistration = asyncHandler(async (req, res) => {
 
   const approval = await registrationApprovalModel.findOne({ _id: pending._id })
   auditRegistrationEvent(req, 'registration_created', 'created', String(pending._id))
+  if (role === instituteRole && !existing) {
+    void sendInstituteRegistrationMails({ name, email, instituteId, instituteName })
+  }
   res.status(201).json({ ok: true, approval: publicRegistration(approval || pending) })
 })
 
@@ -365,7 +504,23 @@ export const getRegistrationStatus = asyncHandler(async (req, res) => {
       }
     : null
 
-  res.json({ status, approval: visibleApproval })
+  // Include the profile's active flag so clients can gate a login on one round
+  // trip instead of a separate profile lookup.
+  const profileFilters = []
+  if (uid) profileFilters.push({ accountId: `uid:${uid}` })
+  if (email) {
+    profileFilters.push({ accountId: `email:${email}` })
+    profileFilters.push({ email: { $regex: `^${escapeRegExp(email)}$`, $options: 'i' } })
+  }
+  const profile = profileFilters.length
+    ? await profilesModel.findOne(
+        { $or: profileFilters },
+        { projection: { active: 1 } },
+      )
+    : null
+  const profileActive = profile ? profile.active !== false : null
+
+  res.json({ status, approval: visibleApproval, profileActive })
 })
 
 export const listRegistrations = asyncHandler(async (req, res) => {
@@ -432,12 +587,20 @@ export const decideRegistration = (status) =>
       return res.status(400).json({ error: 'Invalid approval id.' })
     }
 
+    if (!req.admin?.email && !req.admin?.id) {
+      return res.status(403).json({ error: 'Administrator authorization is required.' })
+    }
+
     const current = await registrationApprovalModel.findOne({
       _id: new ObjectId(id),
       lifecycleStatus: { $ne: 'pending_deletion' },
     })
     if (!current) {
       return res.status(404).json({ error: 'Registration request not found.' })
+    }
+
+    if (normalizeStatus(current.status) !== 'pending') {
+      return res.status(409).json({ error: 'This registration has already been reviewed.' })
     }
 
     if (
@@ -458,25 +621,47 @@ export const decideRegistration = (status) =>
 
     const reviewedBy = String(req.admin?.email || 'admin')
     const update = {
-      status,
       reviewedAt: new Date(),
       reviewedBy,
+      approvedSnapshot: null,
+      reapprovalRequestedAt: null,
     }
-    if (status === 'approved') {
-      // Approved accounts are active by default.
-      update.active = true
+
+    if (status === 'rejected' && current.approvedSnapshot) {
+      const snapshot = current.approvedSnapshot
+      Object.assign(update, {
+        name: String(snapshot.name || current.name || ''),
+        role: normalizeRole(snapshot.role || current.role),
+        firebaseUid: normalizeUid(snapshot.firebaseUid || current.firebaseUid),
+        email: normalizeEmail(snapshot.email || current.email),
+        instituteId: normalizeUid(snapshot.instituteId || current.instituteId),
+        instituteName: String(snapshot.instituteName || current.instituteName || ''),
+        active: snapshot.active !== false,
+        status: 'approved',
+      })
+    } else {
+      update.status = status
+      if (status === 'approved') {
+        // Approved accounts are active by default.
+        update.active = true
+      }
     }
-    await registrationApprovalModel.updateOne(
-      { _id: new ObjectId(id), lifecycleStatus: { $ne: 'pending_deletion' } },
+
+    const updateResult = await registrationApprovalModel.updateOne(
+      { _id: new ObjectId(id), status: 'pending', lifecycleStatus: { $ne: 'pending_deletion' } },
       { $set: update },
     )
+
+    if (!updateResult.matchedCount) {
+      return res.status(409).json({ error: 'This registration has already been reviewed.' })
+    }
 
     const approval = await registrationApprovalModel.findOne({
       _id: new ObjectId(id),
       lifecycleStatus: { $ne: 'pending_deletion' },
     })
 
-    // Keep the MongoDB user profile in sync with the approval decision.
+    // Keep the database user profile in sync with the approval decision.
     if (approval) {
       const uid = normalizeUid(approval.firebaseUid)
       const emailMatch = normalizeEmail(approval.email)
@@ -530,11 +715,25 @@ export const decideInstituteStudent = (status) =>
     }
 
     const reviewedBy = String(req.firebaseUser?.email || 'institute')
+    const currentStudent = await registrationApprovalModel.findOne({
+      _id: new ObjectId(id),
+      role: { $in: roleValues(studentRole) },
+      instituteId: { $in: instituteIdValues(instituteId) },
+      lifecycleStatus: { $ne: 'pending_deletion' },
+    })
+    if (!currentStudent) {
+      return res.status(404).json({ error: 'Student registration not found for your institute.' })
+    }
+    if (normalizeStatus(currentStudent.status) !== 'pending') {
+      return res.status(409).json({ error: 'This registration has already been reviewed.' })
+    }
+
     const result = await registrationApprovalModel.updateOne(
       {
         _id: new ObjectId(id),
         role: { $in: roleValues(studentRole) },
         instituteId: { $in: instituteIdValues(instituteId) },
+        status: 'pending',
         lifecycleStatus: { $ne: 'pending_deletion' },
       },
       {
@@ -577,11 +776,25 @@ export const decideInstituteFaculty = (status) =>
     }
 
     const reviewedBy = String(req.firebaseUser?.email || 'institute')
+    const currentFaculty = await registrationApprovalModel.findOne({
+      _id: new ObjectId(id),
+      role: { $in: roleValues(facultyRole) },
+      instituteId: { $in: instituteIdValues(instituteId) },
+      lifecycleStatus: { $ne: 'pending_deletion' },
+    })
+    if (!currentFaculty) {
+      return res.status(404).json({ error: 'Faculty registration not found for your institute.' })
+    }
+    if (normalizeStatus(currentFaculty.status) !== 'pending') {
+      return res.status(409).json({ error: 'This registration has already been reviewed.' })
+    }
+
     const result = await registrationApprovalModel.updateOne(
       {
         _id: new ObjectId(id),
         role: { $in: roleValues(facultyRole) },
         instituteId: { $in: instituteIdValues(instituteId) },
+        status: 'pending',
         lifecycleStatus: { $ne: 'pending_deletion' },
       },
       {

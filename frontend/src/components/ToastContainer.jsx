@@ -35,34 +35,7 @@ export default function ToastContainer() {
 
   return (
     <>
-      <style>{`
-        @keyframes proazure-toast-in {
-          from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.96); }
-          to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-        }
-        @keyframes proazure-toast-progress {
-          from { transform: scaleX(1); }
-          to { transform: scaleX(0); }
-        }
-        .proazure-toast {
-          transition: opacity 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
-          backdrop-filter: blur(18px) saturate(140%);
-          -webkit-backdrop-filter: blur(18px) saturate(140%);
-        }
-        .proazure-toast:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 22px 55px rgba(15, 23, 42, 0.22), 0 6px 16px rgba(15, 23, 42, 0.1);
-        }
-        .proazure-toast__close:hover {
-          background: rgba(15, 23, 42, 0.06);
-          color: #0f172a;
-        }
-        .proazure-toast__progress {
-          transform-origin: left center;
-          animation: proazure-toast-progress 3.5s linear forwards;
-        }
-      `}</style>
-      <div
+            <div
         aria-live="polite"
         aria-atomic="true"
         style={{

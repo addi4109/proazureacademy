@@ -8,16 +8,19 @@ import coursesRoutes from './coursesRoutes.js'
 import certificatesRoutes from './v1CertificateRoutes.js'
 import courseAssignmentRoutes from './courseAssignmentRoutes.js'
 import documentRoutes from './documentRoutes.js'
+import enquiryRoutes from './enquiryRoutes.js'
 import executiveTeamRoutes from './executiveTeamRoutes.js'
 import initiativesRoutes from './initiativesRoutes.js'
 import instituteProfileRoutes from './instituteProfileRoutes.js'
 import instituteRoutes from './instituteRoutes.js'
+import instituteReportRoutes from './instituteReportRoutes.js'
 import newsRoutes from './newsRoutes.js'
 import notificationRoutes from './notificationRoutes.js'
 import onlineSessionsRoutes from './onlineSessionsRoutes.js'
 import partnersRoutes from './partnersRoutes.js'
 import placementsRoutes from './placementsRoutes.js'
 import profileRoutes from './profileRoutes.js'
+import programmingQuestionsRoutes from './programmingQuestionsRoutes.js'
 import supportTicketRoutes from './supportTicketRoutes.js'
 import registrationApprovalRoutes from './registrationApprovalRoutes.js'
 import universitiesRoutes from './universitiesRoutes.js'
@@ -36,14 +39,17 @@ router.use('/course-assignments', courseAssignmentRoutes)
 router.use('/corporate-partners', partnersRoutes)
 router.use('/placements', placementsRoutes)
 router.use('/documents', documentRoutes)
+router.use('/enquiries', enquiryRoutes)
 router.use('/nodal-universities', universitiesRoutes)
 router.use('/online-sessions', onlineSessionsRoutes)
 router.use('/initiatives', initiativesRoutes)
 router.use('/institute-profile', instituteProfileRoutes)
 router.use('/institutes', instituteRoutes)
+router.use('/institute-reports', instituteReportRoutes)
 router.use('/news', newsRoutes)
 router.use('/notifications', notificationRoutes)
 router.use('/profiles', profileRoutes)
+router.use('/programming-questions', programmingQuestionsRoutes)
 router.use('/support-tickets', supportTicketRoutes)
 router.use('/approvals', registrationApprovalRoutes)
 router.use('/users', userRoutes)

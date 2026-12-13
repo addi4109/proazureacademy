@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { awardsCertificatesModel, publicAward } from '../models/awardsCertificatesModel.js'
-import { deleteImage, uploadImage } from '../services/cloudinaryService.js'
+import { deleteImage, uploadImage } from '../services/storageService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { logServerError } from '../lib/redactedLogger.js'
 
@@ -78,7 +78,7 @@ export const updateAward = asyncHandler(async (req, res) => {
         status: error?.status,
         message: String(error?.message || '').replace(/\?[^\s]*/g, ''),
       }
-      logServerError('cloudinary_delete_failed', error, req)
+      logServerError('storage_delete_failed', error, req)
     }
   }
 
@@ -109,7 +109,7 @@ export const deleteAward = asyncHandler(async (req, res) => {
         status: error?.status,
         message: String(error?.message || '').replace(/\?[^\s]*/g, ''),
       }
-      logServerError('cloudinary_delete_failed', error, req)
+      logServerError('storage_delete_failed', error, req)
     }
   }
 

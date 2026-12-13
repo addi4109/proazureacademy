@@ -1,4 +1,4 @@
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const passwordResetTokenModel = database.collection('passwordResetTokens')
 
@@ -10,7 +10,7 @@ export function ensurePasswordResetIndexes() {
       passwordResetTokenModel.createIndex({ tokenHash: 1 }, { unique: true }),
       passwordResetTokenModel.createIndex({ email: 1 }),
       // Keep expired documents for a day so the API can distinguish
-      // "expired" links from made-up tokens, then let MongoDB drop them.
+      // "expired" links from made-up tokens, then let the database drop them.
       passwordResetTokenModel.createIndex(
         { expiresAt: 1 },
         { expireAfterSeconds: 24 * 60 * 60 },

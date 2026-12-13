@@ -17,7 +17,7 @@ import {
   updateAccount,
   verifyMfa,
 } from '../controllers/adminController.js'
-import { requireAdmin, requirePermission } from '../middlewares/authMiddleware.js'
+import { requireAdmin, requireMfaEnrolled, requirePermission } from '../middlewares/authMiddleware.js'
 import {
   adminLoginRateLimit,
   adminMfaRateLimit,
@@ -26,13 +26,18 @@ import {
 } from '../middlewares/rateLimit.middleware.js'
 import { verifyTurnstile } from '../middlewares/turnstileMiddleware.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
+import { validateBody } from '../middlewares/validate.middleware.js'
+import { adminLoginSchema } from '../validators/authValidators.js'
 import { ADMIN_PERMISSIONS } from '../models/adminAccountModel.js'
 
 const router = Router()
 
-router.post('/login', adminLoginRateLimit, verifyTurnstile('admin_login'), asyncHandler(login))
+router.post('/login', adminLoginRateLimit, verifyTurnstile('admin_login'), validateBody(adminLoginSchema), asyncHandler(login))
 router.post('/mfa/verify', adminMfaRateLimit, asyncHandler(verifyMfa))
 router.post('/accounts/accept-invite', adminSetupRateLimit, asyncHandler(acceptInvite))
+
+// Enforce MFA enrollment for privileged accounts on all subsequent (protected) routes.
+router.use(requireAdmin, requireMfaEnrolled)
 
 router.post('/logout', authRateLimit, requireAdmin, asyncHandler(logout))
 router.post('/logout-all', authRateLimit, requireAdmin, asyncHandler(logoutAll))

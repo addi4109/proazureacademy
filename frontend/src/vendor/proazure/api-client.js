@@ -34,6 +34,10 @@ export function createApiClient({
 
     if (token) headers.Authorization = `Bearer ${token}`
 
+    // CSRF double-submit token (readable cookie) for cookie-authenticated requests.
+    const csrfMatch = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)
+    if (csrfMatch) headers['X-CSRF-Token'] = decodeURIComponent(csrfMatch[1])
+
     const controller = typeof AbortController === 'function' ? new AbortController() : null
     const timeout = optionTimeout ?? timeoutMs
     const timeoutId = controller && timeout
@@ -44,6 +48,7 @@ export function createApiClient({
       const response = await fetchImplementation(`${baseUrl}${path}${buildQuery(query)}`, {
         ...fetchOptions,
         headers,
+        credentials: 'include',
         ...(controller ? { signal: controller.signal } : {}),
       })
       const data = await response.json().catch(() => ({}))

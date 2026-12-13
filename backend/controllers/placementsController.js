@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { placementsModel, publicPlacement } from '../models/placementsModel.js'
-import { deleteImage, uploadImage } from '../services/cloudinaryService.js'
+import { deleteImage, uploadImage } from '../services/storageService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { logServerError } from '../lib/redactedLogger.js'
 
@@ -72,7 +72,7 @@ export const updatePlacement = asyncHandler(async (req, res) => {
     try {
       await deleteImage(placement.publicId)
     } catch (error) {
-      logServerError('cloudinary_delete_failed', error, req)
+      logServerError('storage_delete_failed', error, req)
     }
   }
 
@@ -97,7 +97,7 @@ export const deletePlacement = asyncHandler(async (req, res) => {
     try {
       await deleteImage(placement.publicId)
     } catch (error) {
-      logServerError('cloudinary_delete_failed', error, req)
+      logServerError('storage_delete_failed', error, req)
     }
   }
 

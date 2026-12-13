@@ -358,6 +358,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
         Boolean(instituteProfile?.coursesOffered),
       ].every(Boolean)
     : profileCompletion >= 100
+  const isFirstLogin = Boolean(user) && !hasShownProfilePrompt(user)
+  const profileGateActive = isFirstLogin && !profileComplete && !profileLoading
   const assignedCourses = userCourses.filter(
     (course) => course.programType !== 'faculty-program',
   )
@@ -369,14 +371,15 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     .filter(Boolean)
   const latestPrograms = useMemo(
     () =>
-      assignedCourses.slice(0, 4).map((course) => ({
+      userCourses.slice(0, 4).map((course) => ({
         id: course.id,
         title: course.title,
         category: course.domain || course.targetRole,
         image: course.imageUrl || facultyProgramImage,
         description: course.description || '',
+        isFacultyProgram: course.programType === 'faculty-program',
       })),
-    [assignedCourses],
+    [userCourses],
   )
   const displayedEnrolledCourses = enrolledCourses.slice(0, learningVisibleLimit)
 
@@ -791,13 +794,17 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   }
 
   useEffect(() => {
-    if (!profileComplete && !profileLoading && user && !hasShownProfilePrompt(user)) {
+    if (isFirstLogin && profileComplete && !profileLoading && user) {
       markProfilePromptShown(user)
-      setActiveTab('profile')
-      setTabInUrl('profile')
-      window.localStorage.setItem(tabStorageKey, 'profile')
     }
-  }, [profileComplete, profileLoading, user])
+  }, [isFirstLogin, profileComplete, profileLoading, user])
+
+  useEffect(() => {
+    if (!profileGateActive) return
+    setActiveTab('profile')
+    setTabInUrl('profile')
+    window.localStorage.setItem(tabStorageKey, 'profile')
+  }, [profileGateActive, user, tabStorageKey])
 
   async function handleSignOut() {
     try {
@@ -815,7 +822,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       return
     }
 
-    if (!profileComplete && !profileLoading && user && !hasShownProfilePrompt(user) && id !== 'profile') {
+    if (profileGateActive && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')
@@ -912,6 +919,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
               className={`student-nav-item${activeTab === id ? ' student-nav-item--active' : ''}`}
               key={id}
               type="button"
+              disabled={profileGateActive && id !== 'profile'}
+              title={profileGateActive && id !== 'profile' ? 'Complete your profile to 100% to access the dashboard.' : undefined}
               onClick={() => handleTabClick(id)}
             >
               {Icon ? <Icon /> : null}
@@ -920,6 +929,11 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           ))}
         </nav>
 
+        {profileGateActive && (
+          <p style={{ margin: '0 1rem 0.75rem', fontSize: '0.82rem', color: '#b91c1c', lineHeight: 1.4 }}>
+            Complete your profile to 100% to access the dashboard.
+          </p>
+        )}
         <div className="student-sidebar__footer">
           <span>{user?.email}</span>
           <button type="button" onClick={handleSignOut}>
@@ -1541,7 +1555,12 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                           />
                         </div>
                         <div className="student-program-card__body">
-                          <span className="student-program-card__eyebrow">Latest Program</span>
+                          <div className="student-program-card__eyebrow-row">
+                            <span className="student-program-card__eyebrow">Latest Program</span>
+                            {program.isFacultyProgram && (
+                              <span className="student-program-card__fdp-chip">FDP</span>
+                            )}
+                          </div>
                           <h4>{program.title}</h4>
                           {program.description && <p>{program.description}</p>}
                           <p className="student-program-card__category">{program.category}</p>

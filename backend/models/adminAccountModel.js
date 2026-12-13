@@ -1,4 +1,4 @@
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const adminAccounts = database.collection('adminAccounts')
 export const adminSetupTokens = database.collection('adminSetupTokens')
@@ -74,7 +74,6 @@ export function serializeAdminAccount(account) {
     lockedUntil: account.lockedUntil || null,
     lastLoginAt: account.lastLoginAt || null,
     passwordUpdatedAt: account.passwordUpdatedAt || null,
-    migratedFromEnv: account.migratedFromEnv === true,
     createdAt: account.createdAt || null,
     updatedAt: account.updatedAt || null,
   }

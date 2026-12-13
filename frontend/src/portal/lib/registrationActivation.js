@@ -6,7 +6,7 @@ import { clearPendingRegistration, loadPendingRegistration } from '../../lib/pen
 
 const INSTITUTION_ROLE = 'Institutions and Educators'
 
-// Writes the registration to MongoDB and the Firebase profile only after the
+// Writes the registration to the database and the Firebase profile only after the
 // email is verified. Details stay on the device until this runs successfully.
 export async function completePendingRegistration(
   user,

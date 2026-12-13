@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { executiveTeamModel, publicMember } from '../models/executiveTeamModel.js'
-import { deleteImage, uploadImage } from '../services/cloudinaryService.js'
+import { deleteImage, uploadImage } from '../services/storageService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { logServerError } from '../lib/redactedLogger.js'
 
@@ -80,14 +80,17 @@ export const updateMember = asyncHandler(async (req, res) => {
   if (req.file && member.publicId) {
     try {
       await deleteImage(member.publicId)
-    } catch (error) {
-      error = {
-        name: error?.name,
-        code: error?.code,
-        status: error?.status,
-        message: String(error?.message || '').replace(/\?[^\s]*/g, ''),
-      }
-      logServerError('cloudinary_delete_failed', error, req)
+    } catch (caughtError) {
+      logServerError(
+        'storage_delete_failed',
+        {
+          name: caughtError?.name,
+          code: caughtError?.code,
+          status: caughtError?.status,
+          message: String(caughtError?.message || '').replace(/\?[^\s]*/g, ''),
+        },
+        req,
+      )
     }
   }
 
@@ -111,14 +114,17 @@ export const deleteMember = asyncHandler(async (req, res) => {
   if (member.publicId) {
     try {
       await deleteImage(member.publicId)
-    } catch (error) {
-      error = {
-        name: error?.name,
-        code: error?.code,
-        status: error?.status,
-        message: String(error?.message || '').replace(/\?[^\s]*/g, ''),
-      }
-      logServerError('cloudinary_delete_failed', error, req)
+    } catch (caughtError) {
+      logServerError(
+        'storage_delete_failed',
+        {
+          name: caughtError?.name,
+          code: caughtError?.code,
+          status: caughtError?.status,
+          message: String(caughtError?.message || '').replace(/\?[^\s]*/g, ''),
+        },
+        req,
+      )
     }
   }
 

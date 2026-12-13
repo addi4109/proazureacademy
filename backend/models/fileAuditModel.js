@@ -1,4 +1,4 @@
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const fileAuditLogs = database.collection('fileAuditLogs')
 

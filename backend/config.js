@@ -14,13 +14,7 @@ if (process.env.DNS_SERVERS) {
   )
 }
 
-const required = [
-  'MONGODB_URI',
-  'MONGODB_DB',
-  'CLOUDINARY_CLOUD_NAME',
-  'CLOUDINARY_API_KEY',
-  'CLOUDINARY_API_SECRET',
-]
+const required = []
 
 const invalid = required.filter((key) => {
   const value = process.env[key] || ''
@@ -55,6 +49,31 @@ function parseBoolean(value, fallback = false) {
 function parsePositiveInt(value, fallback) {
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
+export function parseCookieSameSite(value, fallback = 'Strict') {
+  const normalized = String(value || fallback).trim()
+  if (!['Strict', 'Lax', 'None'].includes(normalized)) {
+    throw new Error('Cookie SameSite must be Strict, Lax, or None.')
+  }
+  return normalized
+}
+
+export function parseTrustProxy(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return false
+  if (/^(true|yes|on)$/i.test(raw)) return 1
+  if (/^(false|no|off|0)$/i.test(raw)) return false
+  if (/^-?\d+$/.test(raw)) {
+    const parsed = Number(raw)
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      throw new Error('TRUST_PROXY must be a non-negative integer, boolean, or comma-separated proxy list.')
+    }
+    return parsed
+  }
+  const list = raw.split(',').map((item) => item.trim()).filter(Boolean)
+  if (list.length > 1) return list
+  return raw
 }
 
 function parseSources(value, fallback) {
@@ -96,66 +115,6 @@ function parseServiceAccountJson(value, sourceName) {
     configurationError(
       `${sourceName} must contain project_id, client_email and private_key.`,
     )
-  }
-}
-
-function validateMongoConfiguration() {
-  const uri = String(process.env.MONGODB_URI || '').trim()
-  if (!/^mongodb(?:\+srv)?:\/\//i.test(uri)) {
-    configurationError('MONGODB_URI must start with mongodb:// or mongodb+srv://.')
-  }
-
-  const database = String(process.env.MONGODB_DB || '').trim()
-  if (!database || /[\\/\s]/.test(database)) {
-    configurationError(
-      'MONGODB_DB must be a non-empty database name without whitespace or slashes.',
-    )
-  }
-}
-
-function validateAdminConfiguration() {
-  const email = String(process.env.ADMIN_EMAIL || '').trim()
-  const password = String(process.env.ADMIN_PASSWORD || '')
-
-  if (!email && !password) return
-
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    configurationError('ADMIN_EMAIL must be a valid email address.')
-  }
-
-  if (email && !password) {
-    console.warn('[security] ADMIN_EMAIL is set without ADMIN_PASSWORD; legacy migration is skipped.')
-  }
-  if (!email && password) {
-    console.warn('[security] ADMIN_PASSWORD is set without ADMIN_EMAIL; legacy migration is skipped.')
-  }
-  if (password && isPlaceholder(password)) {
-    configurationError('ADMIN_PASSWORD must not use a placeholder value.')
-  }
-  if (password && password.length < 12) {
-    console.warn('[security] The legacy ADMIN_PASSWORD is shorter than 12 characters.')
-  }
-}
-
-function validateSupabaseConfiguration() {
-  const url = optionalValue('SUPABASE_URL')
-  const serviceRoleKey = optionalValue('SUPABASE_SERVICE_ROLE_KEY')
-  const bucket = optionalValue('SUPABASE_STORAGE_BUCKET')
-  optionalValue('SUPABASE_ANON_KEY')
-
-  const configured = [url, serviceRoleKey, bucket].filter(Boolean)
-  if (configured.length > 0 && configured.length < 3) {
-    configurationError(
-      'SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET must be configured together.',
-    )
-  }
-
-  if (url && !/^https:\/\/[^\s/]+$/i.test(url.replace(/\/+$/, ''))) {
-    configurationError('SUPABASE_URL must be an HTTPS origin.')
-  }
-
-  if (serviceRoleKey.startsWith('sb_publishable_')) {
-    configurationError('SUPABASE_SERVICE_ROLE_KEY must be a secret key, not a publishable key.')
   }
 }
 
@@ -204,6 +163,37 @@ function validateFirebaseConfiguration() {
   }
 }
 
+function validateMfaEncryptionKeyConfiguration() {
+  const raw = String(process.env.ADMIN_MFA_ENCRYPTION_KEY || '').trim()
+  const production = process.env.NODE_ENV === 'production'
+
+  if (!raw) {
+    if (production) {
+      configurationError(
+        'ADMIN_MFA_ENCRYPTION_KEY is required in production for administrator MFA enrollment.',
+      )
+    }
+    return
+  }
+
+  let key = null
+  if (/^[a-f0-9]{64}$/i.test(raw)) {
+    key = Buffer.from(raw, 'hex')
+  } else {
+    try {
+      key = Buffer.from(raw, 'base64')
+    } catch {
+      key = null
+    }
+  }
+
+  if (!key || key.length !== 32) {
+    configurationError(
+      'ADMIN_MFA_ENCRYPTION_KEY must be a base64-encoded or hex 32-byte key.',
+    )
+  }
+}
+
 function validateTurnstileConfiguration() {
   const secret = optionalValue('TURNSTILE_SECRET_KEY')
   if (secret && secret.length < 10) {
@@ -221,8 +211,47 @@ function validatePasswordResetConfiguration() {
 }
 
 function validateCorsConfiguration() {
-  // Invalid entries are dropped from `corsAllowedOrigins`; don't crash startup.
-  return
+  const origins = parseOrigins(process.env.CORS_ALLOWED_ORIGINS)
+  const credentials = parseBoolean(process.env.CORS_ALLOW_CREDENTIALS, false)
+
+  if (credentials) {
+    if (!origins.length) {
+      configurationError('CORS_ALLOW_CREDENTIALS requires CORS_ALLOWED_ORIGINS.')
+    }
+    if (origins.includes('*')) {
+      configurationError('CORS_ALLOW_CREDENTIALS cannot be used with wildcard origins.')
+    }
+    for (const origin of origins) {
+      if (!/^https?:\/\/[^\s/]+$/i.test(origin) || origin.includes('*')) {
+        configurationError('CORS_ALLOWED_ORIGINS contains an invalid origin.')
+      }
+    }
+  }
+}
+
+function validateProxyConfiguration() {
+  const raw = String(process.env.TRUST_PROXY || '').trim()
+  if (!raw) return
+  try {
+    parseTrustProxy(raw)
+  } catch (error) {
+    throw new Error(`Invalid secret configuration: ${error.message}`)
+  }
+}
+
+function validateCookieConfiguration() {
+  const production = process.env.NODE_ENV === 'production'
+  const secureRaw = String(process.env.COOKIE_SECURE ?? process.env.ADMIN_COOKIE_SECURE ?? '').trim()
+  const secure = secureRaw ? parseBoolean(secureRaw, false) : production
+  const adminSameSite = parseCookieSameSite(process.env.ADMIN_COOKIE_SAMESITE, 'Strict')
+  const csrfSameSite = parseCookieSameSite(process.env.CSRF_COOKIE_SAMESITE, 'Strict')
+
+  if (production && !secure) {
+    throw new Error('Invalid secret configuration: COOKIE_SECURE must be true in production.')
+  }
+  if ((adminSameSite === 'None' || csrfSameSite === 'None') && !secure) {
+    throw new Error('Invalid secret configuration: SameSite=None requires Secure cookies.')
+  }
 }
 
 function validateSecurityEndpoints() {
@@ -238,13 +267,13 @@ function validateSecurityEndpoints() {
 }
 
 function validateSecretConfiguration() {
-  validateMongoConfiguration()
-  validateAdminConfiguration()
-  validateSupabaseConfiguration()
+  validateMfaEncryptionKeyConfiguration()
   validateFirebaseConfiguration()
   validateTurnstileConfiguration()
   validatePasswordResetConfiguration()
   validateCorsConfiguration()
+  validateProxyConfiguration()
+  validateCookieConfiguration()
   validateSecurityEndpoints()
 }
 
@@ -252,8 +281,8 @@ validateSecretConfiguration()
 
 const defaultCspSources = {
   script: ["'self'", 'https://challenges.cloudflare.com', 'https://www.googletagmanager.com', 'https://apis.google.com'],
-  style: ["'self'", "'unsafe-inline'"],
-  img: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://*.supabase.co'],
+  style: ["'self'"],
+  img: ["'self'", 'data:', 'blob:', 'https://*.s3.amazonaws.com', 'https://*.cloudfront.net'],
   font: ["'self'", 'data:'],
   connect: [
     "'self'",
@@ -261,27 +290,28 @@ const defaultCspSources = {
     'https://identitytoolkit.googleapis.com',
     'https://securetoken.googleapis.com',
     'https://firebaseinstallations.googleapis.com',
+    'https://firebase.googleapis.com',
     'https://www.googleapis.com',
     'https://www.google-analytics.com',
     'https://region1.google-analytics.com',
   ],
-  frame: ['https://challenges.cloudflare.com', 'https://www.google.com'],
+  frame: ['https://challenges.cloudflare.com', 'https://www.google.com', 'https://*.firebaseapp.com', 'https://apis.google.com'],
 }
 
 export const config = {
   port: Number(process.env.PORT) || 4000,
-  mongoUri: process.env.MONGODB_URI,
-  mongoDb: process.env.MONGODB_DB,
-  cloudName: process.env.CLOUDINARY_CLOUD_NAME,
-  cloudApiKey: process.env.CLOUDINARY_API_KEY,
-  cloudApiSecret: process.env.CLOUDINARY_API_SECRET,
-  cloudFolder: process.env.CLOUDINARY_FOLDER || '',
-  supabaseUrl: process.env.SUPABASE_URL || '',
-  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  supabaseBucket: process.env.SUPABASE_STORAGE_BUCKET || '',
+  awsRegion: String(process.env.AWS_REGION || 'ap-southeast-2').trim(),
+  dynamoTableName: String(process.env.DYNAMODB_TABLE_NAME || 'ProAzureAcademy').trim(),
+  dynamoTablePrefix: String(process.env.DYNAMODB_TABLE_PREFIX || '').trim(),
+  s3Bucket: String(process.env.S3_BUCKET || '').trim(),
   // Password reset (SMTP + reset links). Optional until the feature is used.
   smtpEmail: String(process.env.SMTP_EMAIL || '').trim(),
   smtpPassword: String(process.env.SMTP_PASSWORD || ''),
+  smtpVerificationEmail: String(process.env.SMTP_VERIFICATION_EMAIL || '').trim(),
+  smtpVerificationPassword: String(process.env.SMTP_VERIFICATION_PASSWORD || ''),
+  // Dedicated mailbox for support-ticket mail so the main SMTP account is untouched.
+  smtpSupportEmail: String(process.env.SMTP_SUPPORT_EMAIL || '').trim(),
+  smtpSupportPassword: String(process.env.SMTP_SUPPORT_PASSWORD || '').replace(/\s+/g, ''),
   smtpHost: String(process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
   smtpPort: parsePositiveInt(process.env.SMTP_PORT, 465),
   frontendUrl: String(process.env.FRONTEND_URL || 'http://localhost:3000').trim().replace(/\/+$/, ''),
@@ -291,10 +321,6 @@ export const config = {
     .split(',')
     .map((hostname) => hostname.trim().toLowerCase())
     .filter(Boolean),
-  // Legacy bootstrap only. These values are read once to create an individual
-  // administrator account, then should be removed from the environment.
-  adminEmail: String(process.env.ADMIN_EMAIL || '').trim(),
-  adminPassword: String(process.env.ADMIN_PASSWORD || ''),
   adminSessionTtlMs: parsePositiveInt(process.env.ADMIN_SESSION_TTL_MS, 8 * 60 * 60 * 1000),
   adminLoginWindowMs: parsePositiveInt(process.env.ADMIN_LOGIN_WINDOW_MS, 15 * 60 * 1000),
   adminLoginMaxAttempts: parsePositiveInt(process.env.ADMIN_LOGIN_MAX_ATTEMPTS, 5),
@@ -311,8 +337,15 @@ export const config = {
   corsAllowedOrigins: parseOrigins(process.env.CORS_ALLOWED_ORIGINS),
   corsAllowCredentials: parseBoolean(process.env.CORS_ALLOW_CREDENTIALS, false),
   corsMaxAge: parsePositiveInt(process.env.CORS_MAX_AGE, 600),
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  cookieSecure: parseBoolean(
+    process.env.COOKIE_SECURE ?? process.env.ADMIN_COOKIE_SECURE,
+    process.env.NODE_ENV === 'production',
+  ),
+  adminCookieSameSite: parseCookieSameSite(process.env.ADMIN_COOKIE_SAMESITE, 'Strict'),
+  csrfCookieSameSite: parseCookieSameSite(process.env.CSRF_COOKIE_SAMESITE, 'Strict'),
   cspEnabled: parseBoolean(process.env.CSP_ENABLED, true),
-  cspEnforce: parseBoolean(process.env.CSP_ENFORCE, false),
+  cspEnforce: parseBoolean(process.env.CSP_ENFORCE, true),
   cspSources: {
     script: parseSources(process.env.CSP_SCRIPT_SOURCES, defaultCspSources.script),
     style: parseSources(process.env.CSP_STYLE_SOURCES, defaultCspSources.style),
@@ -335,8 +368,11 @@ export const config = {
   documentServingMode: String(process.env.DOCUMENT_SERVING_MODE || 'proxied').trim() === 'direct'
     ? 'direct'
     : 'proxied',
-  dataLifecycleWorkerEnabled: parseBoolean(process.env.DATA_LIFECYCLE_WORKER_ENABLED, false),
+  dataLifecycleWorkerEnabled: parseBoolean(process.env.DATA_LIFECYCLE_WORKER_ENABLED, true),
   dataLifecycleMaxAttempts: parsePositiveInt(process.env.DATA_LIFECYCLE_MAX_ATTEMPTS, 5),
+  studentGraduationDeletionDelayMs: parsePositiveInt(process.env.STUDENT_GRADUATION_DELETION_DELAY_MS, 365 * 24 * 60 * 60 * 1000),
+  studentGraduationWorkerEnabled: parseBoolean(process.env.STUDENT_GRADUATION_WORKER_ENABLED, true),
+  studentGraduationWorkerIntervalMs: parsePositiveInt(process.env.STUDENT_GRADUATION_WORKER_INTERVAL_MS, 24 * 60 * 60 * 1000),
   securityAuditEnabled: parseBoolean(process.env.SECURITY_AUDIT_ENABLED, true),
   securityTelemetryEnabled: parseBoolean(process.env.SECURITY_TELEMETRY_ENABLED, true),
   securityAlertEnabled: parseBoolean(process.env.SECURITY_ALERT_ENABLED, true),

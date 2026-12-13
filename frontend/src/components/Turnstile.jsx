@@ -58,6 +58,7 @@ if (siteKey && typeof window !== 'undefined') {
 const Turnstile = forwardRef(function Turnstile({ onTokenChange, action }, ref) {
   const containerRef = useRef(null)
   const widgetIdRef = useRef(null)
+  const pendingTokenResolverRef = useRef(null)
   const onTokenChangeRef = useRef(onTokenChange)
   const activeRef = useRef(true)
   const [loading, setLoading] = useState(
@@ -96,15 +97,30 @@ const Turnstile = forwardRef(function Turnstile({ onTokenChange, action }, ref) 
           callback: (token) => {
             setMessage('')
             onTokenChangeRef.current?.(token)
+            if (pendingTokenResolverRef.current) {
+              const resolve = pendingTokenResolverRef.current
+              pendingTokenResolverRef.current = null
+              resolve(token)
+            }
           },
           'expired-callback': () => {
             setMessage('CAPTCHA expired. Please complete it again.')
             onTokenChangeRef.current?.('')
+            if (pendingTokenResolverRef.current) {
+              const reject = pendingTokenResolverRef.current
+              pendingTokenResolverRef.current = null
+              reject(new Error('CAPTCHA expired. Please complete the security check again.'))
+            }
           },
           'error-callback': () => {
             setFailed(true)
             setMessage('CAPTCHA failed to load. Try again.')
             onTokenChangeRef.current?.('')
+            if (pendingTokenResolverRef.current) {
+              const reject = pendingTokenResolverRef.current
+              pendingTokenResolverRef.current = null
+              reject(new Error('CAPTCHA failed to load. Please try again.'))
+            }
           },
         })
         setLoading(false)
@@ -140,6 +156,38 @@ const Turnstile = forwardRef(function Turnstile({ onTokenChange, action }, ref) 
         return
       }
       startLoad()
+    },
+    getToken() {
+      return new Promise((resolve, reject) => {
+        if (pendingTokenResolverRef.current) {
+          reject(new Error('CAPTCHA is already being refreshed. Please wait.'))
+          return
+        }
+
+        const timeoutId = window.setTimeout(() => {
+          pendingTokenResolverRef.current = null
+          reject(new Error('CAPTCHA verification timed out. Please try again.'))
+        }, 15000)
+
+        pendingTokenResolverRef.current = (token) => {
+          window.clearTimeout(timeoutId)
+          pendingTokenResolverRef.current = null
+          if (token) resolve(token)
+          else reject(new Error('CAPTCHA token was not generated. Please complete the security check again.'))
+        }
+
+        setMessage('')
+        onTokenChangeRef.current?.('')
+        if (widgetIdRef.current !== null && window.turnstile?.reset) {
+          window.turnstile.reset(widgetIdRef.current)
+        } else {
+          if (widgetIdRef.current !== null && window.turnstile?.remove) {
+            window.turnstile.remove(widgetIdRef.current)
+            widgetIdRef.current = null
+          }
+          startLoad()
+        }
+      })
     },
   }))
 

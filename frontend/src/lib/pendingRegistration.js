@@ -34,7 +34,7 @@ function storageKeys(user) {
 }
 
 // Registration details are held on the device until the email is verified, so
-// they are not written to MongoDB or the Firebase profile before activation.
+// they are not written to the database or the Firebase profile before activation.
 export function savePendingRegistration(payload, user = firebaseAuth.currentUser) {
   const email = normalizeEmail(payload?.email || user?.email)
   if (!payload || !email) return

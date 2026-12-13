@@ -3,23 +3,25 @@ import { firebaseAuth } from '../../lib/firebase.js'
 import { showToast } from '../../lib/toast.js'
 import { getScopedStorageKey } from '../../lib/userData.js'
 
-const API_BASE = '/api'
+import { API_BASE } from '@/lib/apiConfig.js'
 const TOKEN_KEY = 'proazure-admin-token'
 
 export function getAdminToken() {
-  return sessionStorage.getItem(TOKEN_KEY)
+  return null
 }
 
-export function setAdminToken(token) {
-  sessionStorage.setItem(TOKEN_KEY, token)
-}
+export function setAdminToken() {}
 
 export function clearAdminToken() {
-  sessionStorage.removeItem(TOKEN_KEY)
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage access errors.
+  }
 }
 
 export function isAdminAuthenticated() {
-  return Boolean(getAdminToken())
+  return typeof document !== 'undefined' && /(?:^|;\s*)csrf_token=/.test(document.cookie || '')
 }
 
 const apiClient = createApiClient({
@@ -970,7 +972,7 @@ export function documentRequestUrl(fileUrl) {
 }
 
 export async function fetchDocumentBlob(record, options = {}) {
-  let token = options.admin ? getAdminToken() : null
+  let token = null
   if (!token) {
     try {
       token = await getFirebaseAuthToken(options.user)

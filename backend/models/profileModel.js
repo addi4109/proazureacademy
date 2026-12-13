@@ -1,4 +1,4 @@
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 
 export const profilesModel = database.collection('user-profiles')
 
@@ -26,6 +26,7 @@ export function publicProfile(profile) {
     instituteName: String(profile.instituteName || ''),
     role: normalizedRole,
     active: profile.active !== false,
+    accountExpiryAt: profile.accountExpiryAt ? new Date(profile.accountExpiryAt).toISOString() : null,
     updatedAt: profile.updatedAt || null,
   }
 }

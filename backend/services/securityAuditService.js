@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { config } from '../config.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { securityAuditEvents } from '../models/securityAuditEventModel.js'
 
 const defaultAuditCollection = {
@@ -50,7 +50,6 @@ const EVENT_TYPE_NAMES = [
   'admin_mfa_enrollment_started',
   'admin_mfa_enrolled',
   'admin_mfa_disabled',
-  'admin_legacy_migrated',
   'registration_created',
   'registration_approved',
   'registration_rejected',

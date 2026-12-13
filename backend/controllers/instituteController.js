@@ -1,50 +1,10 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { institutesModel, publicInstitute } from '../models/instituteModel.js'
-import { instituteProfilesModel } from '../models/instituteProfileModel.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { ensureInstituteIds, generateNextInstituteId } from '../services/instituteIdService.js'
 
 const text = (value) => String(value || '').trim()
 const escapeRegExp = (value) => String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const profileDetailFields = [
-  'instituteType',
-  'instituteCode',
-  'establishedYear',
-  'affiliatedUniversityBoard',
-  'location',
-  'departments',
-  'coursesOffered',
-]
-
-function isLegacyNameOnlyProfile(profile) {
-  return (
-    !profile.source &&
-    profile.instituteName &&
-    !profile.logoUrl &&
-    profileDetailFields.every((field) => !profile[field])
-  )
-}
-
-export async function migrateLegacyNameOnlyProfiles() {
-  const profiles = await instituteProfilesModel.find({ hiddenFromProfiles: { $ne: true } }).toArray()
-  const legacyProfiles = profiles.filter(isLegacyNameOnlyProfile)
-
-  for (const profile of legacyProfiles) {
-    const existing = await institutesModel.findOne({ instituteName: profile.instituteName })
-    if (!existing) {
-      await institutesModel.insertOne({
-        instituteName: profile.instituteName,
-        createdAt: profile.createdAt || new Date(),
-        legacyProfileId: profile._id,
-      })
-    }
-    await instituteProfilesModel.updateOne(
-      { _id: profile._id },
-      { $set: { hiddenFromProfiles: true } },
-    )
-  }
-}
-
 export const listInstitutes = asyncHandler(async (req, res) => {
   const institutes = await institutesModel.find({}).sort({ createdAt: 1 }).toArray()
   res.json({ institutes: institutes.map(publicInstitute) })

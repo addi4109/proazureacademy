@@ -2,12 +2,13 @@ import { config } from '../config.js'
 
 const warnings = []
 
-if (Boolean(config.adminEmail) !== Boolean(config.adminPassword)) {
-  warnings.push('ADMIN_EMAIL and ADMIN_PASSWORD must both be set for legacy account migration.')
-}
-
 if (!config.adminMfaEncryptionKey) {
-  warnings.push('ADMIN_MFA_ENCRYPTION_KEY is not set; MFA enrollment is disabled.')
+  if (process.env.NODE_ENV === 'production') {
+    console.error('[security] ADMIN_MFA_ENCRYPTION_KEY is required in production.')
+    process.exitCode = 1
+  } else {
+    warnings.push('ADMIN_MFA_ENCRYPTION_KEY is not set; MFA enrollment is disabled.')
+  }
 }
 
 if (warnings.length) {

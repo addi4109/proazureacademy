@@ -12,19 +12,42 @@ import { getAdminSession } from '../services/authService.js'
 
 const router = Router()
 
+function readCookie(req, name) {
+  const raw = req.get('cookie') || ''
+  const match = raw.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name}=`))
+  if (!match) return ''
+  try {
+    return decodeURIComponent(match.slice(name.length + 1))
+  } catch {
+    return match.slice(name.length + 1)
+  }
+}
+
+// Admin downloads rely on the admin_session cookie, while portal users send a
+// Firebase ID token. Accept either before rejecting the request.
 async function authorizeDocumentDownload(req, res, next) {
   const header = req.get('authorization') || ''
-  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
-  if (!token) return requireFirebaseUser(req, res, next)
+  const bearerToken = header.startsWith('Bearer ') ? header.slice(7) : ''
+  const cookieToken = readCookie(req, 'admin_session')
+  const adminToken = cookieToken || bearerToken
 
-  try {
-    const session = await getAdminSession(token)
-    if (session) {
-      req.admin = session
-      req.adminToken = token
-      return next()
-    }
-  } catch {}
+  if (adminToken) {
+    try {
+      const session = await getAdminSession(adminToken)
+      if (session) {
+        req.admin = session
+        req.adminToken = adminToken
+        return next()
+      }
+    } catch {}
+  }
+
+  if (!bearerToken) {
+    return res.status(401).json({
+      error: 'Login session is required.',
+      requestId: req.requestId,
+    })
+  }
 
   return requireFirebaseUser(req, res, next)
 }

@@ -1,6 +1,6 @@
 import { createApiClient } from '../vendor/proazure/api-client'
 
-const API_BASE = '/api'
+import { API_BASE } from './apiConfig.js'
 
 const client = createApiClient({ baseUrl: API_BASE })
 

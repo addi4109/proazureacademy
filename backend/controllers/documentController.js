@@ -1,11 +1,11 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { config } from '../config.js'
 import { getAuthorizedInstitute } from './registrationApprovalController.js'
 import { buildDocumentDownloadUrl, documentsModel, publicDocument } from '../models/documentModel.js'
-import { deleteFileFromSupabase, fetchPdfFromSupabase, uploadPdfToSupabase } from '../services/supabaseStorageService.js'
+import { deleteFile, fetchPdf, uploadPdf } from '../services/storageService.js'
 import { validateUploadedFile } from '../services/fileValidationService.js'
 import { recordFileAudit } from '../services/fileAuditService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
@@ -160,19 +160,13 @@ export async function createDocument(req, res) {
   const fileUrl = buildDocumentDownloadUrl(_id.toHexString())
 
   let storedObjectPath = objectPath
-  let storageProvider = 'supabase'
+  let storageProvider = 's3'
   let visibility = 'private'
-  let pdfData = null
 
-  try {
-    const stored = await uploadPdfToSupabase(req.file.buffer, objectPath)
-    storageProvider = stored.storageProvider || 'supabase'
-    visibility = stored.visibility || 'private'
-  } catch {
-    storedObjectPath = ''
-    storageProvider = 'mongodb'
-    pdfData = req.file.buffer
-  }
+  const stored = await uploadPdf(req.file.buffer, objectPath)
+  storageProvider = stored.storageProvider || 's3'
+  visibility = stored.visibility || 'private'
+  storedObjectPath = stored.key || stored.objectPath || storedObjectPath
 
   try {
     await documentsModel.insertOne({
@@ -183,7 +177,6 @@ export async function createDocument(req, res) {
       fileName: normalizeText(req.file.originalname) || fileName,
       fileUrl,
       objectPath: storedObjectPath,
-      ...(pdfData ? { data: pdfData } : {}),
       sha256: scan.sha256,
       scanStatus: scan.scanStatus,
       contentTypeDetected: scan.detectedType,
@@ -222,7 +215,12 @@ export async function deleteDocument(req, res) {
 
   try {
     if (document.objectPath) {
-      await deleteFileFromSupabase(document.objectPath)
+      try {
+        await deleteFile(document.objectPath)
+      } catch {
+        // Remote storage may be unavailable or already removed. The database
+        // record is still deleted so admins are not blocked by storage errors.
+      }
     }
 
     await documentsModel.deleteOne({ _id: document._id })
@@ -257,9 +255,28 @@ export async function downloadDocument(req, res) {
   }
 
   try {
-    const buffer = document.objectPath
-      ? await fetchPdfFromSupabase(document.objectPath)
-      : storedPdfBuffer(document)
+    let buffer
+    if (document.objectPath) {
+      try {
+        buffer = await fetchPdf(document.objectPath)
+      } catch {
+        if (document.data) {
+          buffer = storedPdfBuffer(document)
+        } else {
+          await auditDocumentEvent(req, 'document_download_failed', 'denied', {
+            document,
+            publicId: document._id.toString(),
+          })
+          return res.status(404).json({
+            error:
+              'Document is not available. Its file is stored in unavailable remote storage.',
+          })
+        }
+      }
+    } else {
+      buffer = storedPdfBuffer(document)
+    }
+
     const headers = downloadResponseHeaders(document.fileName)
     Object.entries(headers).forEach(([name, value]) => res.setHeader(name, value))
 

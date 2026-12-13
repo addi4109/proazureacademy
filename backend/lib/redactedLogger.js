@@ -1,4 +1,4 @@
-const SENSITIVE_PATTERN = /([A-Za-z0-9_-]*(?:password|secret|token|api[_-]?key|apikey|credential|private[_-]?key|mongo(?:db)?[_-]?uri|service[_-]?role)[A-Za-z0-9_-]*\s*[:=]\s*)([^\s,;]+)/gi
+const SENSITIVE_PATTERN = /([A-Za-z0-9_-]*(?:password|secret|token|api[_-]?key|apikey|credential|private[_-]?key|service[_-]?role|cookie|session|otp|mfa|reset)[A-Za-z0-9_-]*\s*[:=]\s*)([^\s,;]+)/gi
 
 function truncate(value) {
   const text = String(value || '')

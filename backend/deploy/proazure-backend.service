@@ -1,0 +1,17 @@
+[Unit]
+Description=ProAzure backend
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/proazure/backend
+EnvironmentFile=/opt/proazure/backend/.env
+ExecStart=/usr/bin/node /opt/proazure/backend/index.js
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/proazure/backend.log
+StandardError=append:/var/log/proazure/backend.log
+
+[Install]
+WantedBy=multi-user.target

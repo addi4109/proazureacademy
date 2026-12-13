@@ -1,5 +1,5 @@
-import { ObjectId } from 'mongodb'
-import { database } from '../mongo.js'
+import { ObjectId } from '../lib/objectId.js'
+import { database } from '../database.js'
 import { issueCertificate } from './certificatesController.js'
 
 // Learning store for course enrollments, chapter progress and quiz results.
@@ -60,13 +60,38 @@ function buildProgress(enrollment, chapterCount) {
   return { completedChapters, quizResults, percentage, completion: percentage }
 }
 
-function quizQuestionsForChapter(course, chapterIndex) {
-  const chapter = courseChapters(course)[chapterIndex]
-  const source = Array.isArray(chapter?.quiz) ? chapter.quiz : chapter?.quiz?.questions
+function filterQuizQuestions(source) {
   if (!Array.isArray(source)) return []
   return source.filter(
     (question) => question?.question && Array.isArray(question.options) && question.options.length > 1,
   )
+}
+
+function quizQuestionsForChapter(course, chapterIndex) {
+  const chapter = courseChapters(course)[chapterIndex]
+  const source = Array.isArray(chapter?.quiz) ? chapter.quiz : chapter?.quiz?.questions
+  return filterQuizQuestions(source)
+}
+
+// Quiz blocks can sit anywhere in a chapter (directly or inside a section), so
+// the assessment endpoint resolves them by block id instead of chapter index.
+function quizQuestionsForBlock(chapter, quizId) {
+  const id = String(quizId || '').trim()
+  if (!id) return []
+
+  const blockLists = [
+    ...(Array.isArray(chapter?.blocks) ? [chapter.blocks] : []),
+    ...(Array.isArray(chapter?.sections)
+      ? chapter.sections.map((section) => section?.blocks || [])
+      : []),
+  ]
+
+  for (const blocks of blockLists) {
+    const block = blocks.find((item) => item?.type === 'quiz' && String(item?.id || '') === id)
+    if (block) return filterQuizQuestions(block.questions)
+  }
+
+  return []
 }
 
 async function findCourse(courseId) {
@@ -224,6 +249,7 @@ export async function submitAssessment(req, res) {
   const accountId = accountIdFor(req)
   const courseId = String(req.params?.courseId || '').trim()
   const chapterIndex = Number(req.body?.chapterIndex)
+  const quizId = String(req.body?.quizId || '').trim()
   const answers = req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {}
 
   if (!accountId) return res.status(401).json({ error: 'Login session is required.' })
@@ -231,12 +257,21 @@ export async function submitAssessment(req, res) {
   if (!Number.isInteger(chapterIndex) || chapterIndex < 0) {
     return res.status(400).json({ error: 'chapterIndex must be a non-negative integer.' })
   }
+  if (quizId.length > 200) {
+    return res.status(400).json({ error: 'quizId is invalid.' })
+  }
 
   const course = await findCourse(courseId)
   if (!course) return res.status(404).json({ error: 'Course not found.' })
 
-  const questions = quizQuestionsForChapter(course, chapterIndex)
-  if (!questions.length) return res.status(404).json({ error: 'This chapter has no quiz.' })
+  const questions = quizId
+    ? quizQuestionsForBlock(courseChapters(course)[chapterIndex], quizId)
+    : quizQuestionsForChapter(course, chapterIndex)
+  if (!questions.length) {
+    return res
+      .status(404)
+      .json({ error: quizId ? 'This quiz was not found in this chapter.' : 'This chapter has no quiz.' })
+  }
 
   let score = 0
   questions.forEach((question, index) => {
@@ -258,7 +293,8 @@ export async function submitAssessment(req, res) {
   }
 
   const existing = await findEnrollment(accountId, courseId)
-  const quizResults = { ...normalizeQuizResults(existing?.quizResults), [chapterIndex]: result }
+  const resultKey = quizId ? `q:${quizId}` : String(chapterIndex)
+  const quizResults = { ...normalizeQuizResults(existing?.quizResults), [resultKey]: result }
   await saveEnrollmentFields(accountId, courseId, { quizResults })
 
   const enrollment = await findEnrollment(accountId, courseId)

@@ -35,7 +35,7 @@ const EVENT_TYPES = new Set([
   'JOB_RETRY_SCHEDULED',
   'COMPENSATION_STARTED',
   'JOB_COMPENSATED',
-  'MONGO_CLEANUP_FAILED',
+  'CLEANUP_FAILED',
   'JOB_NEEDS_ATTENTION',
   'JOB_COMPLETED',
   'JOB_CREATE_FAILED',
@@ -51,7 +51,7 @@ const EVENT_CODES = new Set([
   'PREPARE_FAILED',
   'JOB_CREATE_FAILED',
   'JOB_RUN_FAILED',
-  'MONGO_CLEANUP_FAILED',
+  'CLEANUP_FAILED',
   'DUPLICATE_KEY',
   'UNEXPECTED_ERROR',
 ])
@@ -259,7 +259,7 @@ function errorCode(error, fallback = 'UNEXPECTED_ERROR') {
     not_found: 'FIREBASE_NOT_FOUND',
     failed: 'FIREBASE_FAILED',
     prepare_failed: 'PREPARE_FAILED',
-    mongo_cleanup_failed: 'MONGO_CLEANUP_FAILED',
+    cleanup_failed: 'CLEANUP_FAILED',
   }
   if (mapped[raw]) return mapped[raw]
   if (EVENT_CODES.has(String(error?.code))) return String(error.code)
@@ -370,7 +370,7 @@ async function cleanupAndFinalize(job, deps) {
     deleted.approvals = Number(result?.deletedCount) || 0
   } catch {
     failed = true
-    await appendEvent(deps, job, 'MONGO_CLEANUP_FAILED', 'MONGO_CLEANUP_FAILED')
+    await appendEvent(deps, job, 'CLEANUP_FAILED', 'CLEANUP_FAILED')
   }
 
   try {
@@ -378,7 +378,7 @@ async function cleanupAndFinalize(job, deps) {
     deleted.profiles = Number(result?.deletedCount) || 0
   } catch {
     failed = true
-    await appendEvent(deps, job, 'MONGO_CLEANUP_FAILED', 'MONGO_CLEANUP_FAILED')
+    await appendEvent(deps, job, 'CLEANUP_FAILED', 'CLEANUP_FAILED')
   }
 
   if (failed) {
@@ -386,9 +386,9 @@ async function cleanupAndFinalize(job, deps) {
       status: 'needs_attention',
       deleted,
       nextAttemptAt: nextAttemptAt(deps, Number(job.attempts) || 1),
-      lastErrorCode: 'MONGO_CLEANUP_FAILED',
+      lastErrorCode: 'CLEANUP_FAILED',
     })
-    await appendEvent(deps, job, 'JOB_NEEDS_ATTENTION', 'MONGO_CLEANUP_FAILED')
+    await appendEvent(deps, job, 'JOB_NEEDS_ATTENTION', 'CLEANUP_FAILED')
     return resultFromJob(job)
   }
 

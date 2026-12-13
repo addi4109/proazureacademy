@@ -394,6 +394,8 @@ export default function UserDashboard() {
   const profileCompletion = Math.round(
     (profileSteps.filter(Boolean).length / profileSteps.length) * 100,
   )
+  const isFirstLogin = Boolean(user) && !hasShownProfilePrompt(user)
+  const profileGateActive = isFirstLogin && profileCompletion < 100 && !profileLoading
   const dashboardCards = [
     { id: 'my-learnings', label: 'My Learning', count: enrolledCourseIds.length, Icon: LearningsIcon },
     { id: 'training-programs', label: 'Training Programs', count: 0, Icon: TrainingIcon },
@@ -402,16 +404,20 @@ export default function UserDashboard() {
   ]
 
   useEffect(() => {
-    if (profileCompletion < 100 && !profileLoading && user && !hasShownProfilePrompt(user)) {
+    if (isFirstLogin && profileCompletion >= 100 && !profileLoading && user) {
       markProfilePromptShown(user)
-      setActiveTab('profile')
-      setTabInUrl('profile')
-      saveUserActiveTab('profile', user)
     }
-  }, [profileCompletion, profileLoading, user])
+  }, [isFirstLogin, profileCompletion, profileLoading, user])
+
+  useEffect(() => {
+    if (!profileGateActive) return
+    setActiveTab('profile')
+    setTabInUrl('profile')
+    saveUserActiveTab('profile', user)
+  }, [profileGateActive, user])
 
   function handleTabClick(id) {
-    if (profileCompletion < 100 && !profileLoading && user && !hasShownProfilePrompt(user) && id !== 'profile') {
+    if (profileGateActive && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       saveUserActiveTab('profile', user)
@@ -484,6 +490,8 @@ export default function UserDashboard() {
               className={`student-nav-item${activeTab === id ? ' student-nav-item--active' : ''}`}
               key={id}
               type="button"
+              disabled={profileGateActive && id !== 'profile'}
+              title={profileGateActive && id !== 'profile' ? 'Complete your profile to 100% to access the dashboard.' : undefined}
               onClick={() => handleTabClick(id)}
             >
               <Icon />
@@ -492,6 +500,11 @@ export default function UserDashboard() {
           ))}
         </nav>
 
+        {profileGateActive && (
+          <p className="student-sidebar__note" style={{ margin: '0 1rem 0.75rem', fontSize: '0.82rem', color: '#b91c1c', lineHeight: 1.4 }}>
+            Complete your profile to 100% to access the dashboard.
+          </p>
+        )}
         <div className="student-sidebar__footer">
           <span>{user?.email}</span>
           <button type="button" onClick={handleSignOut}>
@@ -536,7 +549,32 @@ export default function UserDashboard() {
             />
           ) : activeTab === 'dashboard' ? (
             <>
-              <section className="student-page-card student-profile-card">
+              <section className="student-page-card student-profile-card" style={{ position: 'relative' }}>
+                {profile?.accountExpiryAt && (
+                  <span
+                    className="student-profile-card__expiry"
+                    style={{
+                      position: 'absolute',
+                      top: '1rem',
+                      right: '1rem',
+                      margin: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.3rem 0.75rem',
+                      borderRadius: '999px',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      lineHeight: 1,
+                      color: '#92400e',
+                      background: '#fef3c7',
+                      border: '1px solid #fcd34d',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Expires at: {new Date(profile.accountExpiryAt).toLocaleDateString()}
+                  </span>
+                )}
                 <img
                   className="student-profile-card__image"
                   src={profile.image || defaultProfileImage}

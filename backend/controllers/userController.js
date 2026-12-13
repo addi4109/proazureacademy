@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { profilesModel } from '../models/profileModel.js'
 import {
@@ -7,7 +7,7 @@ import {
 } from '../models/registrationApprovalModel.js'
 import { institutesModel } from '../models/instituteModel.js'
 import { instituteProfilesModel } from '../models/instituteProfileModel.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { createDeleteJob } from '../services/dataLifecycleService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
 
@@ -150,6 +150,14 @@ export const listUsers = asyncHandler(async (req, res) => {
         String(approval.instituteName || '') || existing.instituteName || ''
       existing.status = approval.status || 'pending'
       existing.active = existing.active !== false && approval.active !== false
+      // Approved accounts come from profiles, which have no createdAt. The
+      // registration approval keeps the actual sign-up date, so reuse it.
+      if (!existing.createdAt && approval.createdAt) {
+        existing.createdAt = new Date(approval.createdAt).toISOString()
+      }
+      if (!existing.updatedAt && approval.reviewedAt) {
+        existing.updatedAt = new Date(approval.reviewedAt).toISOString()
+      }
       if (!existing._roleSynced) existing.role = approval.role
       usersByKey.set(key, existing)
       return
@@ -161,7 +169,11 @@ export const listUsers = asyncHandler(async (req, res) => {
     })
   })
 
-  const users = Array.from(usersByKey.values()).map(({ _roleSynced, ...user }) => publicUser(user))
+  const users = Array.from(usersByKey.values()).map(({ _roleSynced, ...user }) => {
+    const resolved = { ...user }
+    if (!resolved.createdAt && resolved.updatedAt) resolved.createdAt = resolved.updatedAt
+    return publicUser(resolved)
+  })
 
   const filteredUsers = users.filter((user) => {
     const matchesRole = !roleFilter || user.role === roleFilter

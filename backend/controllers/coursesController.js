@@ -1,13 +1,13 @@
 import crypto from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../lib/objectId.js'
 import { coursesModel, publicCourse } from '../models/coursesModel.js'
-import { deleteImage, uploadAsset, uploadImage } from '../services/cloudinaryService.js'
+import { deleteImage, uploadAsset, uploadImage } from '../services/storageService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { logServerError } from '../lib/redactedLogger.js'
 import { getAdminSession } from '../services/authService.js'
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
-const blockTypes = new Set(['heading', 'subheading', 'description', 'list', 'table', 'upload', 'code-practice'])
+const blockTypes = new Set(['heading', 'subheading', 'description', 'list', 'table', 'upload', 'code-practice', 'quiz', 'code'])
 
 function isValidDate(value) {
   return datePattern.test(value) && !Number.isNaN(Date.parse(value))
@@ -40,7 +40,6 @@ function getMissingFields(values, { requireBanner = false, hasBanner = true } = 
   if (!values.title) missing.push('title')
   if (!values.description) missing.push('description')
   if (!values.domain) missing.push('domain')
-  if (!values.targetRole) missing.push('target role')
   if (!Number.isInteger(values.chapters) || values.chapters < 1) missing.push('chapters')
   if (!values.time) missing.push('time')
   if (values.startDate && !isValidDate(values.startDate)) missing.push('a valid start date')
@@ -96,6 +95,7 @@ function sanitizeBlocks(blocks) {
   return blocks.slice(0, 50).map((block) => {
     const rows = sanitizeTableRows(readTableRows(block))
     const type = rows.length ? 'table' : blockTypes.has(block?.type) ? block.type : 'description'
+    const quiz = type === 'quiz' ? sanitizeQuiz({ questions: block?.questions }) : null
 
     const sanitized = {
       id: String(block?.id || ''),
@@ -111,6 +111,15 @@ function sanitizeBlocks(blocks) {
       publicId: String(block?.publicId || '').slice(0, 300),
       mimeType: String(block?.mimeType || '').slice(0, 120),
       resourceType: String(block?.resourceType || '').slice(0, 120),
+      ...(quiz
+        ? {
+            title: String(block?.title || '').slice(0, 300),
+            questions: quiz.questions,
+          }
+        : {}),
+      ...(type === 'code'
+        ? { questionId: String(block?.questionId || '').slice(0, 120) }
+        : {}),
     }
 
     if (type === 'code-practice') {
@@ -245,7 +254,7 @@ async function removeImages(publicIds, req) {
         status: error?.status,
         message: String(error?.message || '').replace(/\?[^\s]*/g, ''),
       }
-      logServerError('cloudinary_delete_failed', error, req)
+      logServerError('storage_delete_failed', error, req)
     }
   }
 }

@@ -10,7 +10,7 @@ import { passwordResetTokenModel, ensurePasswordResetIndexes } from '../models/p
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 import { sendPasswordResetEmail } from './mailService.js'
 
-export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MIN_LENGTH = 12
 export const PASSWORD_MAX_LENGTH = 128
 
 const RESET_PATH = '/reset-password'

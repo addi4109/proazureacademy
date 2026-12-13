@@ -318,6 +318,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const profileComplete = isInstitutionDashboard
     ? instituteProfileSteps.every(Boolean)
     : profileCompletion >= 100
+  const isFirstLogin = Boolean(user) && !hasShownProfilePrompt(user)
+  const profileGateActive = isFirstLogin && !profileComplete && !instituteProfileLoading
   const enrolledCourses = enrolledCourseIds
     .map((id) => userCourses.find((course) => course.id === id))
     .filter(Boolean)
@@ -775,13 +777,17 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   }
 
   useEffect(() => {
-    if (!profileComplete && !instituteProfileLoading && user && !hasShownProfilePrompt(user)) {
+    if (isFirstLogin && profileComplete && !instituteProfileLoading && user) {
       markProfilePromptShown(user)
-      setActiveTab('profile')
-      setTabInUrl('profile')
-      window.localStorage.setItem(tabStorageKey, 'profile')
     }
-  }, [profileComplete, instituteProfileLoading, user])
+  }, [isFirstLogin, profileComplete, instituteProfileLoading, user])
+
+  useEffect(() => {
+    if (!profileGateActive) return
+    setActiveTab('profile')
+    setTabInUrl('profile')
+    window.localStorage.setItem(tabStorageKey, 'profile')
+  }, [profileGateActive, user, tabStorageKey])
 
   async function handleSignOut() {
     try {
@@ -812,7 +818,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
       return
     }
 
-    if (!profileComplete && !instituteProfileLoading && user && !hasShownProfilePrompt(user) && id !== 'profile') {
+    if (profileGateActive && id !== 'profile') {
       setActiveTab('profile')
       setTabInUrl('profile')
       window.localStorage.setItem(tabStorageKey, 'profile')
@@ -939,6 +945,8 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
               className={`student-nav-item${activeTab === id ? ' student-nav-item--active' : ''}`}
               key={id}
               type="button"
+              disabled={profileGateActive && id !== 'profile'}
+              title={profileGateActive && id !== 'profile' ? 'Complete your profile to 100% to access the dashboard.' : undefined}
               onClick={() => handleTabClick(id)}
             >
               {Icon ? <Icon /> : null}
@@ -947,6 +955,11 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
           ))}
         </nav>
 
+        {profileGateActive && (
+          <p style={{ margin: '0 1rem 0.75rem', fontSize: '0.82rem', color: '#b91c1c', lineHeight: 1.4 }}>
+            Complete your profile to 100% to access the dashboard.
+          </p>
+        )}
         <div className="student-sidebar__footer">
           <span>{user?.email}</span>
           <button type="button" onClick={handleSignOut}>

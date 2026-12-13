@@ -12,6 +12,7 @@ import aboutImage from './assets/about-img.jpg'
 import centerOfExcellenceImage from './assets/center-of-excellance.png'
 import studentImage from './assets/student.png'
 import NavBar from './components/NavBar.jsx'
+import { API_BASE } from './lib/apiConfig.js'
 import AdminLoginPage from './admin/components/AdminLoginPage.jsx'
 import AdminDashboard from './admin/components/AdminDashboard.jsx'
 import AdminChoicePage from './AdminChoicePage.jsx'
@@ -685,10 +686,29 @@ export default function App() {
     return () => window.removeEventListener('resize', updateArrowPosition)
   }, [activeServiceSlug])
 
-  function handleContactSubmit(event) {
+  async function handleContactSubmit(event) {
     event.preventDefault()
-    setContactSubmitted(true)
-    event.currentTarget.reset()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    try {
+      const response = await fetch(`${API_BASE}/enquiries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'),
+          email: data.get('email'),
+          organization: data.get('organization'),
+          interestedIn: data.get('interestedIn'),
+          requirement: data.get('requirement'),
+          source: 'Contact Us',
+        }),
+      })
+      if (!response.ok) throw new Error('Failed to submit enquiry')
+      setContactSubmitted(true)
+      form.reset()
+    } catch {
+      setContactSubmitted(false)
+    }
   }
 
   if (window.location.pathname.startsWith('/admin')) {
@@ -707,7 +727,7 @@ export default function App() {
 
   return (
     <>
-      <NavBar />
+      {!isVerifyEmailPage && <NavBar />}
       {pathname === '/login' && <LoginPage />}
       {pathname === '/register' && <RegisterPage />}
       {isForgotPasswordPage && <ForgotPasswordPage />}
@@ -1067,17 +1087,15 @@ export default function App() {
                   const card = whatWeDoCards.find((item) => item.slug === service.slug)
                   return (
                     <article className="what-we-do__mobile-card" key={service.slug}>
-                      <span className="what-we-do__card-icon" aria-hidden="true">
-                        <ServiceIcon name={card?.icon} />
-                      </span>
+                      {service.image && (
+                        <img
+                          className="what-we-do__mobile-card-image"
+                          src={service.image}
+                          alt={service.title}
+                        />
+                      )}
                       <h3>{service.title}</h3>
                       <p>{service.description}</p>
-                      <p>{service.details}</p>
-                      <ul className="what-we-do__detail-list">
-                        {service.highlights.map((highlight) => (
-                          <li key={highlight}>{highlight}</li>
-                        ))}
-                      </ul>
                       <a className="what-we-do__detail-link" href={serviceHref(service.slug)}>
                         {card?.linkLabel || 'Learn more'}
                       </a>
