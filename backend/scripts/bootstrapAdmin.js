@@ -15,9 +15,22 @@ if (!email || !password) {
 await connectDatabase()
 
 const existing = await adminAccounts.findOne({ email })
-if (existing) {
-  console.error(`Admin account already exists for ${email}`)
+const reset = process.env.RESET_PASSWORD === '1' || process.argv.includes('--reset')
+
+if (existing && !reset) {
+  console.error(`Admin account already exists for ${email}. Re-run with RESET_PASSWORD=1 to reset its password.`)
   process.exit(1)
+}
+
+if (existing && reset) {
+  const passwordHash = await hashAdminPassword(password)
+  await adminAccounts.updateOne(
+    { _id: existing._id },
+    { $set: { passwordHash, passwordUpdatedAt: new Date(), status: 'active', failedLoginCount: 0, lockedUntil: null, updatedAt: new Date() } },
+  )
+  console.log(`Reset password for admin account: ${email}`)
+  console.log('Login at /admin/login (website) or /admin/portal/login (portal).')
+  process.exit(0)
 }
 
 const now = new Date()
