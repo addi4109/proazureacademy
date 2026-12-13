@@ -1,5 +1,5 @@
 import { ObjectId } from '../lib/objectId.js'
-import { database } from '../mongo.js'
+import { database } from '../database.js'
 import { requireFirebaseUser } from '../middlewares/authMiddleware.js'
 import { executeCode } from '../services/codeExecutionService.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
