@@ -21,10 +21,25 @@ function isSameCollection(item, name) {
   return pk === `${name}#${item._id}` || pk.startsWith(`${name}#`)
 }
 
+function normalizeValue(value) {
+  if (value instanceof ObjectId) return value.toString()
+  if (value && typeof value === 'object' && value._bsontype === 'ObjectId') return String(value)
+  if (value instanceof Date) return value.toISOString()
+  if (Array.isArray(value)) return value.map(normalizeValue)
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    const out = {}
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = normalizeValue(v)
+    }
+    return out
+  }
+  return value
+}
+
 function normalizeDoc(doc, name) {
-  const out = { ...doc }
-  if (out._id != null) out._id = toPlain(out._id)
-  else out._id = crypto.randomBytes(12).toString('hex')
+  const out = normalizeValue({ ...doc })
+  if (out._id == null) out._id = crypto.randomBytes(12).toString('hex')
+  else out._id = String(out._id)
   if (out.id == null) out.id = out._id
   if (out.PK == null) out.PK = `${name || 'item'}#${out._id}`
   else out.PK = String(out.PK)
@@ -33,10 +48,6 @@ function normalizeDoc(doc, name) {
   out._collection = String(name || 'item')
   out.collection = String(name || 'item')
   out.entityType = String(name || 'item')
-  for (const k of Object.keys(out)) {
-    if (out[k] instanceof ObjectId) out[k] = out[k].toString()
-    if (out[k] instanceof Date) out[k] = out[k].toISOString()
-  }
   return out
 }
 
