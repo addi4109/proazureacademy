@@ -95,24 +95,84 @@ function sanitizeUpdate(update) {
   return out
 }
 
+function setNestedPath(root, path, value) {
+  const parts = String(path).split('.')
+  let cur = root
+  for (let i = 0; i < parts.length - 1; i++) {
+    const key = parts[i]
+    if (!cur[key] || typeof cur[key] !== 'object' || Array.isArray(cur[key])) {
+      cur[key] = {}
+    }
+    cur = cur[key]
+  }
+  cur[parts[parts.length - 1]] = value
+}
+
+function deleteNestedPath(root, path) {
+  const parts = String(path).split('.')
+  let cur = root
+  for (let i = 0; i < parts.length - 1; i++) {
+    const key = parts[i]
+    if (!cur[key] || typeof cur[key] !== 'object') return
+    cur = cur[key]
+  }
+  delete cur[parts[parts.length - 1]]
+}
+
+function getNestedPath(root, path) {
+  const parts = String(path).split('.')
+  let cur = root
+  for (const key of parts) {
+    if (!cur || typeof cur !== 'object') return undefined
+    cur = cur[key]
+  }
+  return cur
+}
+
 function applyUpdate(doc, update) {
   const out = { ...doc }
   const safeUpdate = sanitizeUpdate(update)
   if (safeUpdate && typeof safeUpdate === 'object' && ('$set' in safeUpdate || '$unset' in safeUpdate || '$inc' in safeUpdate || '$push' in safeUpdate || '$pull' in safeUpdate || '$addToSet' in safeUpdate)) {
-    if (safeUpdate.$set) Object.assign(out, safeUpdate.$set)
-    if (safeUpdate.$unset) for (const k of Object.keys(safeUpdate.$unset)) delete out[k]
-    if (safeUpdate.$inc) for (const [k, v] of Object.entries(safeUpdate.$inc)) out[k] = (Number(out[k]) || 0) + v
-    if (safeUpdate.$push) for (const [k, v] of Object.entries(safeUpdate.$push)) {
-      if (!Array.isArray(out[k])) out[k] = []
-      out[k].push(toPlain(v))
+    if (safeUpdate.$set) {
+      for (const [k, v] of Object.entries(safeUpdate.$set)) {
+        setNestedPath(out, k, toPlain(v))
+      }
     }
-    if (safeUpdate.$pull) for (const [k, v] of Object.entries(safeUpdate.$pull)) {
-      if (Array.isArray(out[k])) out[k] = out[k].filter((x) => x !== toPlain(v))
+    if (safeUpdate.$unset) {
+      for (const k of Object.keys(safeUpdate.$unset)) {
+        deleteNestedPath(out, k)
+      }
     }
-    if (safeUpdate.$addToSet) for (const [k, v] of Object.entries(safeUpdate.$addToSet)) {
-      if (!Array.isArray(out[k])) out[k] = []
-      const pv = toPlain(v)
-      if (!out[k].includes(pv)) out[k].push(pv)
+    if (safeUpdate.$inc) {
+      for (const [k, v] of Object.entries(safeUpdate.$inc)) {
+        const current = getNestedPath(out, k)
+        setNestedPath(out, k, (Number(current) || 0) + v)
+      }
+    }
+    if (safeUpdate.$push) {
+      for (const [k, v] of Object.entries(safeUpdate.$push)) {
+        const current = getNestedPath(out, k)
+        const arr = Array.isArray(current) ? current : []
+        arr.push(toPlain(v))
+        setNestedPath(out, k, arr)
+      }
+    }
+    if (safeUpdate.$pull) {
+      for (const [k, v] of Object.entries(safeUpdate.$pull)) {
+        const current = getNestedPath(out, k)
+        if (Array.isArray(current)) {
+          setNestedPath(out, k, current.filter((x) => x !== toPlain(v)))
+        }
+      }
+    }
+    if (safeUpdate.$addToSet) {
+      for (const [k, v] of Object.entries(safeUpdate.$addToSet)) {
+        const current = getNestedPath(out, k)
+        const arr = Array.isArray(current) ? current : []
+        const pv = toPlain(v)
+        if (!arr.includes(pv)) arr.push(pv)
+        setNestedPath(out, k, arr)
+      }
     }
   } else if (safeUpdate && typeof safeUpdate === 'object') {
     Object.assign(out, safeUpdate)
