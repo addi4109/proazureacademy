@@ -31,6 +31,12 @@
     "/technology-ecosystem": { "status": 200, "to": "/index.html" },
     "/news": { "status": 200, "to": "/index.html" },
     "/initiatives/*": { "status": 200, "to": "/index.html" },
+    "/faculty-development": { "status": 200, "to": "/index.html" },
+    "/entrepreneurship-development": { "status": 200, "to": "/index.html" },
+    "/research-and-publications": { "status": 200, "to": "/index.html" },
+    "/digital-empowerment": { "status": 200, "to": "/index.html" },
+    "/industry-institute-interaction": { "status": 200, "to": "/index.html" },
+    "/about-proazureacademy": { "status": 200, "to": "/index.html" },
     "/admin": { "status": 200, "to": "/index.html" },
     "/admin/*": { "status": 200, "to": "/index.html" }
   }
