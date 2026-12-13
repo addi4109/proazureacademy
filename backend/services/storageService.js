@@ -4,14 +4,35 @@ export function getStorageProvider() {
   return 's3'
 }
 
+async function withLegacyFields(result) {
+  const key = result?.key
+  const bucket = result?.bucket
+  let secureUrl = ''
+  if (key) {
+    try {
+      secureUrl = await s3.getPresignedDownloadUrl({ key, expiresIn: 604800 })
+    } catch {
+      secureUrl = ''
+    }
+  }
+  return {
+    ...result,
+    secure_url: secureUrl,
+    public_id: key,
+    url: secureUrl,
+  }
+}
+
 export async function uploadImage(buffer, publicId) {
   const key = s3.buildObjectKey({ category: 'images', ownerId: publicId, originalName: `${publicId}.png` })
-  return s3.uploadBufferToS3({ key, buffer, contentType: 'image/png' })
+  const result = await s3.uploadBufferToS3({ key, buffer, contentType: 'image/png' })
+  return withLegacyFields(result)
 }
 
 export async function uploadAsset(buffer, publicId, resourceType = 'image') {
   const key = s3.buildObjectKey({ category: 'assets', ownerId: publicId, originalName: String(publicId || 'asset') })
-  return s3.uploadBufferToS3({ key, buffer, contentType: resourceType === 'video' ? 'video/mp4' : 'image/png' })
+  const result = await s3.uploadBufferToS3({ key, buffer, contentType: resourceType === 'video' ? 'video/mp4' : 'image/png' })
+  return withLegacyFields(result)
 }
 
 export async function deleteImage(keyOrId) {
