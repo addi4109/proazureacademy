@@ -105,10 +105,10 @@ function matchFilter(item, filter) {
 
 function sanitizeUpdate(update) {
   if (!update || typeof update !== 'object') return update
-  const hasOperators = ['$set', '$unset', '$inc', '$push', '$pull', '$addToSet'].some((k) => k in update)
+  const hasOperators = ['$set', '$unset', '$inc', '$push', '$pull', '$addToSet', '$setOnInsert'].some((k) => k in update)
   if (hasOperators) {
     const out = { ...update }
-    for (const op of ['$set', '$unset', '$inc', '$push', '$pull', '$addToSet']) {
+    for (const op of ['$set', '$unset', '$inc', '$push', '$pull', '$addToSet', '$setOnInsert']) {
       if (out[op] && typeof out[op] === 'object') {
         const next = { ...out[op] }
         for (const key of PROTECTED_KEYS) delete next[key]
@@ -156,10 +156,11 @@ function getNestedPath(root, path) {
   return cur
 }
 
-function applyUpdate(doc, update) {
+function applyUpdate(doc, update, options = {}) {
   const out = { ...doc }
   const safeUpdate = sanitizeUpdate(update)
-  if (safeUpdate && typeof safeUpdate === 'object' && ('$set' in safeUpdate || '$unset' in safeUpdate || '$inc' in safeUpdate || '$push' in safeUpdate || '$pull' in safeUpdate || '$addToSet' in safeUpdate)) {
+  const isInsert = Boolean(options?.isInsert)
+  if (safeUpdate && typeof safeUpdate === 'object' && ('$set' in safeUpdate || '$unset' in safeUpdate || '$inc' in safeUpdate || '$push' in safeUpdate || '$pull' in safeUpdate || '$addToSet' in safeUpdate || '$setOnInsert' in safeUpdate)) {
     if (safeUpdate.$set) {
       for (const [k, v] of Object.entries(safeUpdate.$set)) {
         setNestedPath(out, k, toPlain(v))
@@ -199,6 +200,11 @@ function applyUpdate(doc, update) {
         const pv = toPlain(v)
         if (!arr.includes(pv)) arr.push(pv)
         setNestedPath(out, k, arr)
+      }
+    }
+    if (isInsert && safeUpdate.$setOnInsert) {
+      for (const [k, v] of Object.entries(safeUpdate.$setOnInsert)) {
+        setNestedPath(out, k, toPlain(v))
       }
     }
   } else if (safeUpdate && typeof safeUpdate === 'object') {
@@ -331,28 +337,67 @@ export function createDynamoCollection(name) {
       }
       return { insertedIds: ids, acknowledged: true }
     },
-    async updateOne(filter, update) {
+    async updateOne(filter, update, options = {}) {
       const items = await scanAll(collectionName)
       const target = items.find((it) => matchFilter(it, filter))
-      if (!target || !isSameCollection(target, collectionName)) {
+      if (target && isSameCollection(target, collectionName)) {
+        const updated = applyUpdate(target, update, { isInsert: false })
+        const normalized = normalizeDoc(updated, collectionName)
+        normalized.PK = target.PK
+        normalized.SK = target.SK
+        normalized._id = target._id
+        normalized.id = target.id
+        if (!hasAwsCredentials()) {
+          const store = memoryItems()
+          const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
+          if (idx >= 0) store[idx] = normalized
+          return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
+        }
+        const client = getDynamoClient()
+        const table = getDynamoTableName(collectionName)
+        await client.send(new PutCommand({ TableName: table, Item: normalized }))
+        return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
+      }
+
+      if (!options?.upsert) {
         return { matchedCount: 0, modifiedCount: 0, acknowledged: true }
       }
-      const updated = applyUpdate(target, update)
-      const normalized = normalizeDoc(updated, collectionName)
-      normalized.PK = target.PK
-      normalized.SK = target.SK
-      normalized._id = target._id
-      normalized.id = target.id
+
+      // Upsert: build a new document from the (equality) filter plus the update.
+      const base = {}
+      if (filter && typeof filter === 'object' && !Array.isArray(filter)) {
+        for (const [key, value] of Object.entries(filter)) {
+          if (key === '$or' || key === '$and') continue
+          if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date) && !(value instanceof ObjectId) && (value._bsontype !== 'ObjectId')) {
+            if ('$in' in value || '$nin' in value || '$ne' in value || '$gt' in value || '$gte' in value || '$lt' in value || '$lte' in value || '$exists' in value || '$regex' in value) {
+              continue
+            }
+          }
+          if (PROTECTED_KEYS.has(key) && key !== '_id') continue
+          base[key] = toPlain(value)
+        }
+      }
+
+      const safeUpdate = sanitizeUpdate(update)
+      const hasOps = safeUpdate && typeof safeUpdate === 'object' && ('$set' in safeUpdate || '$unset' in safeUpdate || '$inc' in safeUpdate || '$push' in safeUpdate || '$pull' in safeUpdate || '$addToSet' in safeUpdate || '$setOnInsert' in safeUpdate)
+      const insertedBase = { ...base }
+      if (hasOps) {
+        const updated = applyUpdate(insertedBase, update, { isInsert: true })
+        Object.assign(insertedBase, updated)
+      } else if (safeUpdate && typeof safeUpdate === 'object') {
+        Object.assign(insertedBase, safeUpdate)
+      }
+
+      const normalized = normalizeDoc(insertedBase, collectionName)
       if (!hasAwsCredentials()) {
         const store = memoryItems()
-        const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
-        if (idx >= 0) store[idx] = normalized
-        return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
+        store.push(normalized)
+        return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1, upsertedId: normalized._id, acknowledged: true }
       }
       const client = getDynamoClient()
       const table = getDynamoTableName(collectionName)
       await client.send(new PutCommand({ TableName: table, Item: normalized }))
-      return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
+      return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1, upsertedId: normalized._id, acknowledged: true }
     },
     async updateMany(filter, update) {
       const items = await scanAll(collectionName)
@@ -430,23 +475,61 @@ export function createDynamoCollection(name) {
     async findOneAndUpdate(filter, update, options = {}) {
       const items = await scanAll(collectionName)
       const target = items.find((it) => matchFilter(it, filter))
-      if (!target || !isSameCollection(target, collectionName)) return null
-      const updated = applyUpdate(target, update)
-      const normalized = normalizeDoc(updated, collectionName)
-      normalized.PK = target.PK
-      normalized.SK = target.SK
-      normalized._id = target._id
-      normalized.id = target.id
+      if (target && isSameCollection(target, collectionName)) {
+        const updated = applyUpdate(target, update, { isInsert: false })
+        const normalized = normalizeDoc(updated, collectionName)
+        normalized.PK = target.PK
+        normalized.SK = target.SK
+        normalized._id = target._id
+        normalized.id = target.id
+        if (!hasAwsCredentials()) {
+          const store = memoryItems()
+          const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
+          if (idx >= 0) store[idx] = normalized
+        } else {
+          const client = getDynamoClient()
+          const table = getDynamoTableName(collectionName)
+          await client.send(new PutCommand({ TableName: table, Item: normalized }))
+        }
+        return options.returnDocument === 'after' ? normalized : target
+      }
+
+      if (!options?.upsert) return null
+
+      const base = {}
+      if (filter && typeof filter === 'object' && !Array.isArray(filter)) {
+        for (const [key, value] of Object.entries(filter)) {
+          if (key === '$or' || key === '$and') continue
+          if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date) && !(value instanceof ObjectId) && (value._bsontype !== 'ObjectId')) {
+            if ('$in' in value || '$nin' in value || '$ne' in value || '$gt' in value || '$gte' in value || '$lt' in value || '$lte' in value || '$exists' in value || '$regex' in value) {
+              continue
+            }
+          }
+          if (PROTECTED_KEYS.has(key) && key !== '_id') continue
+          base[key] = toPlain(value)
+        }
+      }
+
+      const safeUpdate = sanitizeUpdate(update)
+      const hasOps = safeUpdate && typeof safeUpdate === 'object' && ('$set' in safeUpdate || '$unset' in safeUpdate || '$inc' in safeUpdate || '$push' in safeUpdate || '$pull' in safeUpdate || '$addToSet' in safeUpdate || '$setOnInsert' in safeUpdate)
+      const insertedBase = { ...base }
+      if (hasOps) {
+        const updated = applyUpdate(insertedBase, update, { isInsert: true })
+        Object.assign(insertedBase, updated)
+      } else if (safeUpdate && typeof safeUpdate === 'object') {
+        Object.assign(insertedBase, safeUpdate)
+      }
+
+      const normalized = normalizeDoc(insertedBase, collectionName)
       if (!hasAwsCredentials()) {
         const store = memoryItems()
-        const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
-        if (idx >= 0) store[idx] = normalized
+        store.push(normalized)
       } else {
         const client = getDynamoClient()
         const table = getDynamoTableName(collectionName)
         await client.send(new PutCommand({ TableName: table, Item: normalized }))
       }
-      return options.returnDocument === 'after' ? normalized : target
+      return options.returnDocument === 'after' ? normalized : null
     },
     async findOneAndDelete(filter) {
       const items = await scanAll(collectionName)
