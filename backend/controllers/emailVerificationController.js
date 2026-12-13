@@ -11,6 +11,44 @@ function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase()
 }
 
+// Firebase limits generateEmailVerificationLink to roughly one call per minute
+// per email address. Cache the last generated link so a quick "resend" reuses
+// it instead of hitting that limit (which surfaces as auth/internal-error).
+const verificationLinkCache = new Map()
+const VERIFICATION_LINK_TTL_MS = 90_000
+
+function getCachedVerificationLink(email) {
+  const entry = verificationLinkCache.get(email)
+  if (!entry) return ''
+  if (Date.now() - entry.createdAt > VERIFICATION_LINK_TTL_MS) {
+    verificationLinkCache.delete(email)
+    return ''
+  }
+  return entry.url
+}
+
+function setCachedVerificationLink(email, url) {
+  verificationLinkCache.set(email, { url, createdAt: Date.now() })
+  setTimeout(() => {
+    const entry = verificationLinkCache.get(email)
+    if (entry && entry.url === url) verificationLinkCache.delete(email)
+  }, VERIFICATION_LINK_TTL_MS)
+}
+
+// Firebase returns a handler URL on its own domain. Extract the oobCode and
+// build a direct link to the frontend so the email button opens our domain.
+function buildDirectVerificationUrl(firebaseUrl) {
+  try {
+    const parsed = new URL(String(firebaseUrl || '').trim())
+    const oobCode = parsed.searchParams.get('oobCode')
+    if (!oobCode) return String(firebaseUrl || '').trim()
+    const frontendBase = String(config.frontendUrl || '').trim().replace(/\/+$/, '')
+    return `${frontendBase}/verify-email?mode=verifyEmail&oobCode=${encodeURIComponent(oobCode)}`
+  } catch {
+    return String(firebaseUrl || '').trim()
+  }
+}
+
 export async function sendVerificationEmail(req, res) {
   const email = normalizeEmail(req.firebaseUser?.email)
   const uid = String(req.firebaseUser?.uid || '').trim()
@@ -39,7 +77,19 @@ export async function sendVerificationEmail(req, res) {
       handleCodeInApp: false,
     }
 
-    const verificationUrl = await generateFirebaseEmailVerificationLink(email, actionCodeSettings)
+    let verificationUrl = ''
+    try {
+      const firebaseUrl = await generateFirebaseEmailVerificationLink(email, actionCodeSettings)
+      verificationUrl = buildDirectVerificationUrl(firebaseUrl)
+      setCachedVerificationLink(email, verificationUrl)
+    } catch (error) {
+      const cached = getCachedVerificationLink(email)
+      if (cached) {
+        verificationUrl = cached
+      } else {
+        throw error
+      }
+    }
 
     await sendEmailVerificationEmail({ to: email, verificationUrl, name })
 
