@@ -451,15 +451,15 @@ function buildVerificationEmail({ verificationUrl, name }) {
             <tr>
               <td style="background:#102B50;padding:28px 32px;">
                 <p style="margin:0;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#9fc0ea;">ProAzure Academy</p>
-                <h1 style="margin:8px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">Verify your email address</h1>
+                <h1 style="margin:8px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">Email Verification</h1>
+                <p style="margin:8px 0 0;font-size:14px;color:#cfe0f7;">Securely confirm your ProAzure Academy account.</p>
               </td>
             </tr>
             <tr>
               <td style="padding:32px;">
                 <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Hi${greetingName ? ` ${greetingName}` : ''},</p>
                 <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#3d4a63;">
-                  Welcome to ProAzure Academy. Please confirm your email address to activate your account.
-                  Click the button below to verify your email.
+                  Thank you for registering with ProAzure Academy. Verify your email address to activate your account.
                 </p>
                 <p style="margin:0 0 28px;text-align:center;">
                   <a href="${safeUrl}" style="display:inline-block;background:#102B50;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 28px;border-radius:10px;">Verify my email</a>
