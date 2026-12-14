@@ -323,142 +323,35 @@ export default function ContentBlockEditor({
 
               {block.type === 'code-practice' && (
                 <div className="content-editor__code-practice">
-                  {Array.isArray(programmingQuestions) && programmingQuestions.length > 0 && (
-                    <div className="contact-field">
-                      <label>Programming Question</label>
-                      <select
-                        value={block.programmingQuestionId || ''}
-                        onChange={(event) => {
-                          const selectedId = event.target.value
-                          const selected = programmingQuestions.find((q) => String(q.id) === String(selectedId))
-                          updateBlock(block.id, (current) => ({
-                            ...current,
-                            programmingQuestionId: selectedId,
-                            ...(selected
-                              ? {
-                                  title: selected.title || current.title,
-                                  language: selected.language || current.language,
-                                  description: selected.statement || current.description,
-                                  difficulty: selected.difficulty || current.difficulty,
-                                  maxMarks: Number.isFinite(Number(selected.marks)) ? Number(selected.marks) : current.maxMarks,
-                                }
-                              : {}),
-                          }))
-                        }}
-                      >
-                        <option value="">Select a programming question</option>
-                        {programmingQuestions.map((q) => (
-                          <option key={q.id} value={q.id}>
-                            {q.title || q.statement?.slice(0, 60) || q.id}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
                   <div className="contact-field">
-                    <label>Question Title</label>
-                    <input
-                      type="text"
-                      value={block.title || ''}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, title: event.target.value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Programming Language</label>
+                    <label>Programming Question</label>
                     <select
-                      value={block.language || 'Python'}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, language: event.target.value }))}
+                      value={block.programmingQuestionId || ''}
+                      onChange={(event) => {
+                        const selectedId = event.target.value
+                        const selected = programmingQuestions.find((q) => String(q.id) === String(selectedId))
+                        updateBlock(block.id, (current) => ({
+                          ...current,
+                          programmingQuestionId: selectedId,
+                          ...(selected
+                            ? {
+                                title: selected.title || current.title,
+                                language: selected.language || current.language,
+                                description: selected.statement || current.description,
+                                difficulty: selected.difficulty || current.difficulty,
+                                maxMarks: Number.isFinite(Number(selected.marks)) ? Number(selected.marks) : current.maxMarks,
+                              }
+                            : {}),
+                        }))
+                      }}
                     >
-                      {['C', 'C++', 'Java', 'Python', 'JavaScript'].map((lang) => (
-                        <option key={lang} value={lang}>{lang}</option>
+                      <option value="">Select a programming question</option>
+                      {programmingQuestions.map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {q.title || q.statement?.slice(0, 60) || q.id}
+                        </option>
                       ))}
                     </select>
-                  </div>
-                  <div className="contact-field">
-                    <label>Problem Description (Main Question)</label>
-                    <ReactQuill
-                      theme="snow"
-                      value={block.description || ''}
-                      onChange={(value) => updateBlock(block.id, (current) => ({ ...current, description: value }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Difficulty Level</label>
-                    <select
-                      value={block.difficulty || 'Easy'}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, difficulty: event.target.value }))}
-                    >
-                      {['Easy', 'Medium', 'Hard'].map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="contact-field">
-                    <label>Maximum Marks</label>
-                    <input
-                      type="number"
-                      value={block.maxMarks ?? 10}
-                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, maxMarks: Number(event.target.value) }))}
-                    />
-                  </div>
-                  <div className="contact-field">
-                    <label>Expected Test Cases</label>
-                    <div className="code-practice-testcases">
-                      {(block.testCases || []).map((tc, index) => (
-                        <div className="code-practice-testcase" key={index}>
-                          <textarea
-                            rows="2"
-                            placeholder="Input"
-                            value={tc.input || ''}
-                            onChange={(event) => {
-                              const next = [...(block.testCases || [])]
-                              next[index] = { ...next[index], input: event.target.value }
-                              updateBlock(block.id, (current) => ({ ...current, testCases: next }))
-                            }}
-                          />
-                          <textarea
-                            rows="2"
-                            placeholder="Expected Output"
-                            value={tc.expectedOutput || ''}
-                            onChange={(event) => {
-                              const next = [...(block.testCases || [])]
-                              next[index] = { ...next[index], expectedOutput: event.target.value }
-                              updateBlock(block.id, (current) => ({ ...current, testCases: next }))
-                            }}
-                          />
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(tc.hidden)}
-                              onChange={(event) => {
-                                const next = [...(block.testCases || [])]
-                                next[index] = { ...next[index], hidden: event.target.checked }
-                                updateBlock(block.id, (current) => ({ ...current, testCases: next }))
-                              }}
-                            />
-                            Hidden
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = (block.testCases || []).filter((_, i) => i !== index)
-                              updateBlock(block.id, (current) => ({ ...current, testCases: next }))
-                            }}
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = [...(block.testCases || []), { input: '', expectedOutput: '', hidden: true }]
-                          updateBlock(block.id, (current) => ({ ...current, testCases: next }))
-                        }}
-                      >
-                        Add Test Case
-                      </button>
-                    </div>
                   </div>
                 </div>
               )}
