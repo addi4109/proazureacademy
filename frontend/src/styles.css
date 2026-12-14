@@ -6655,8 +6655,9 @@ body:has(.auth-page) {
   justify-content: space-between;
   gap: 1rem;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 78px;
+  z-index: 15;
+  align-self: start;
   background: var(--light-bg, #fff);
   padding-top: 0.5rem;
 }
@@ -20437,8 +20438,9 @@ body:has(.auth-page) {
   justify-content: space-between;
   gap: 1rem;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 78px;
+  z-index: 15;
+  align-self: start;
   background: var(--light-bg, #fff);
   padding-top: 0.5rem;
 }
@@ -33832,8 +33834,9 @@ body:has(.auth-page) {
   justify-content: space-between;
   gap: 1rem;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 78px;
+  z-index: 15;
+  align-self: start;
   background: var(--light-bg, #fff);
   padding-top: 0.5rem;
 }
@@ -49826,8 +49829,9 @@ body:has(.auth-page) {
   justify-content: space-between;
   gap: 1rem;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 78px;
+  z-index: 15;
+  align-self: start;
   background: var(--light-bg, #fff);
   padding-top: 0.5rem;
 }
@@ -63414,8 +63418,9 @@ body:has(.auth-page) {
   justify-content: space-between;
   gap: 1rem;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 78px;
+  z-index: 15;
+  align-self: start;
   background: var(--light-bg, #fff);
   padding-top: 0.5rem;
 }
@@ -77905,8 +77910,9 @@ body:has(.auth-page) {
   justify-content: space-between;
   gap: 1rem;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 78px;
+  z-index: 15;
+  align-self: start;
   background: var(--light-bg, #fff);
   padding-top: 0.5rem;
 }
