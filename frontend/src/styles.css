@@ -86870,10 +86870,11 @@ textarea:focus {
   flex-wrap: wrap;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--light-bg);
+  box-shadow: 0 4px 12px rgba(var(--navy-rgb), 0.04);
 }
 
 .content-editor__menu--inline .content-editor__menu-item {
