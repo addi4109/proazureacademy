@@ -86869,7 +86869,9 @@ textarea:focus {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: 10px;
