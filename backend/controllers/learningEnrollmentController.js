@@ -6,7 +6,7 @@ import { issueCertificate } from './certificatesController.js'
 const enrollments = database.collection('learningEnrollments')
 const courses = database.collection('courses')
 
-const QUIZ_PASS_PERCENTAGE = 70
+const QUIZ_PASS_PERCENTAGE = 80
 
 function identity(req) {
   return {

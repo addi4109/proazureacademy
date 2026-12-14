@@ -227,7 +227,7 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
             className="course-page__quiz-next"
             type="button"
             onClick={onNext}
-            disabled={!hasNext}
+            disabled={!passed || !hasNext}
           >
             Next
           </button>
@@ -270,6 +270,240 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
                 <input
                   type="radio"
                   name={`quiz-${courseId}-${chapterIndex}-${currentIndex}`}
+                  checked={answers[currentIndex] === optionIndex}
+                  onChange={() => selectOption(optionIndex)}
+                  disabled={readOnly}
+                />
+                <span>{renderFormattedText(option)}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {error && <p className="course-page__quiz-error">{error}</p>}
+
+        <div className="course-page__quiz-actions">
+          <button
+            className="course-page__quiz-secondary"
+            type="button"
+            disabled={currentIndex === 0}
+            onClick={() => goToQuestion(currentIndex - 1)}
+          >
+            Previous
+          </button>
+          <button
+            className="course-page__quiz-secondary"
+            type="button"
+            disabled={isLastQuestion}
+            onClick={() => goToQuestion(currentIndex + 1)}
+          >
+            Next
+          </button>
+          <button className="course-page__quiz-submit" type="submit" disabled={submitting || readOnly}>
+            {readOnly ? 'Read only' : submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
+function loadBlockQuizProgress(courseId, chapterIndex, quizId, user = firebaseAuth.currentUser) {
+  const stored = readScopedJson(QUIZ_PROGRESS_KEY, {}, user)
+  return stored[`${courseId}:${chapterIndex}:q:${quizId}`] || { answers: {} }
+}
+
+function saveBlockQuizProgress(courseId, chapterIndex, quizId, answers, user = firebaseAuth.currentUser) {
+  const stored = readScopedJson(QUIZ_PROGRESS_KEY, {}, user)
+  stored[`${courseId}:${chapterIndex}:q:${quizId}`] = { answers, updatedAt: new Date().toISOString() }
+  writeScopedJson(QUIZ_PROGRESS_KEY, stored, user)
+}
+
+function clearBlockQuizProgress(courseId, chapterIndex, quizId, user = firebaseAuth.currentUser) {
+  const stored = readScopedJson(QUIZ_PROGRESS_KEY, {}, user)
+  delete stored[`${courseId}:${chapterIndex}:q:${quizId}`]
+  writeScopedJson(QUIZ_PROGRESS_KEY, stored, user)
+}
+
+function getBlockQuizQuestions(block) {
+  const source = Array.isArray(block?.questions) ? block.questions : []
+  return source.filter(
+    (question) => question?.question && Array.isArray(question.options) && question.options.length > 1,
+  )
+}
+
+function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNext, hasNext, readOnly = false }) {
+  const quizId = String(block?.id || '').trim()
+  const questions = getBlockQuizQuestions(block)
+
+  const [answers, setAnswers] = useState(() => loadBlockQuizProgress(courseId, chapterIndex, quizId, user).answers || {})
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  if (!questions.length) return null
+
+  const question = questions[currentIndex]
+  const questionNumber = currentIndex + 1
+  const isLastQuestion = currentIndex === questions.length - 1
+
+  function selectOption(optionIndex) {
+    setAnswers((currentAnswers) => {
+      const nextAnswers = { ...currentAnswers, [currentIndex]: optionIndex }
+      saveBlockQuizProgress(courseId, chapterIndex, quizId, nextAnswers, user)
+      return nextAnswers
+    })
+    setError('')
+  }
+
+  function goToQuestion(index) {
+    if (index < 0 || index >= questions.length) return
+    setCurrentIndex(index)
+    setError('')
+  }
+
+  async function submitQuiz() {
+    const unansweredIndex = questions.findIndex((_, index) => answers[index] === undefined)
+    if (unansweredIndex !== -1) {
+      goToQuestion(unansweredIndex)
+      setError(`Please answer question ${unansweredIndex + 1} before submitting.`)
+      return
+    }
+
+    setSubmitting(true)
+    setError('')
+
+    try {
+      const progress = await submitQuizAttempt(courseId, chapterIndex, answers, user, quizId)
+      const submittedResult = (progress?.quizResults && (progress.quizResults[`q:${quizId}`] || progress.quizResults[quizId])) || null
+      if (!submittedResult) throw new Error('The quiz result was not returned by the server.')
+      onResult(chapterIndex, submittedResult, progress, quizId)
+    } catch (requestError) {
+      setError(requestError?.message || 'Could not submit this quiz.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function handleSaveAndNext() {
+    if (answers[currentIndex] === undefined) {
+      setError('Please select an option before saving.')
+      return
+    }
+
+    saveBlockQuizProgress(courseId, chapterIndex, quizId, answers, user)
+    setError('')
+
+    if (isLastQuestion) {
+      submitQuiz()
+      return
+    }
+
+    goToQuestion(currentIndex + 1)
+  }
+
+  function handleRetake() {
+    setAnswers({})
+    setCurrentIndex(0)
+    setError('')
+    clearBlockQuizProgress(courseId, chapterIndex, quizId, user)
+    onResult(chapterIndex, null, undefined, quizId)
+  }
+
+  if (result) {
+    const passed = Number(result.percentage) >= 80
+    const selectedAnswers =
+      result.answers && typeof result.answers === 'object' && !Array.isArray(result.answers)
+        ? result.answers
+        : {}
+
+    return (
+      <section className="course-page__quiz course-page__quiz--result">
+        <div className="course-page__quiz-header">
+          <span className="course-page__quiz-kicker">Quiz</span>
+          <h3>{passed ? 'Quiz passed' : 'Keep practicing'}</h3>
+          <p>{passed ? 'Passed' : 'Not passed'}</p>
+        </div>
+        <div className={`course-page__quiz-score${passed ? ' course-page__quiz-score--passed' : ''}`}>
+          <strong>{result.percentage}%</strong>
+          <span>
+            {result.score} of {result.total} correct
+          </span>
+        </div>
+        <div className="course-page__quiz-review">
+          {questions.map((item, index) => {
+            const selected = Number(selectedAnswers[String(index)] ?? selectedAnswers[index])
+            const selectedOption =
+              Number.isInteger(selected) && selected >= 0 ? item.options[selected] : ''
+
+            return (
+              <div className="course-page__quiz-review-item" key={`review-${index}`}>
+                <strong>
+                  Q{index + 1}. {selectedOption ? 'Answered' : 'No answer'}
+                </strong>
+                {selectedOption && (
+                  <span>Your answer: {renderFormattedText(selectedOption)}</span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <div className="course-page__quiz-actions">
+          <button
+            className="course-page__quiz-retake"
+            type="button"
+            onClick={handleRetake}
+            disabled={submitting || readOnly}
+          >
+            Retake quiz
+          </button>
+          <button
+            className="course-page__quiz-next"
+            type="button"
+            onClick={onNext}
+            disabled={!passed || !hasNext}
+          >
+            Next
+          </button>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section className="course-page__quiz">
+      <div className="course-page__quiz-header">
+        <span className="course-page__quiz-kicker">Quiz</span>
+        <h3>Question {questionNumber} of {questions.length}</h3>
+        <p>Select one option, then use Save &amp; Next to continue.</p>
+      </div>
+
+      <div className="course-page__quiz-progress" aria-label={`Question ${questionNumber} of ${questions.length}`}>
+        {questions.map((_, index) => (
+          <span
+            className={`course-page__quiz-progress-dot${index === currentIndex ? ' course-page__quiz-progress-dot--active' : ''}${answers[index] !== undefined ? ' course-page__quiz-progress-dot--answered' : ''}`}
+            key={`progress-${index}`}
+          />
+        ))}
+      </div>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          handleSaveAndNext()
+        }}
+      >
+        <div className="course-page__quiz-question">
+          <strong>{renderFormattedText(question.question)}</strong>
+          <div className="course-page__quiz-options">
+            {question.options.map((option, optionIndex) => (
+              <label
+                className={`course-page__quiz-option${answers[currentIndex] === optionIndex ? ' course-page__quiz-option--selected' : ''}`}
+                key={`option-${optionIndex}`}
+              >
+                <input
+                  type="radio"
+                  name={`quiz-${courseId}-${chapterIndex}-${quizId}-${currentIndex}`}
                   checked={answers[currentIndex] === optionIndex}
                   onChange={() => selectOption(optionIndex)}
                   disabled={readOnly}
@@ -528,13 +762,14 @@ export default function CoursePage({ courseId }) {
     }
   }
 
-  function handleQuizResult(chapterIndex, result, progress) {
+  function handleQuizResult(chapterIndex, result, progress, quizId = '') {
+    const resultKey = quizId ? `q:${quizId}` : String(chapterIndex)
     if (result) {
-      setQuizResults((current) => ({ ...current, [String(chapterIndex)]: result }))
+      setQuizResults((current) => ({ ...current, [resultKey]: result }))
     } else {
       setQuizResults((current) => {
         const next = { ...current }
-        delete next[String(chapterIndex)]
+        delete next[resultKey]
         return next
       })
     }
@@ -586,6 +821,33 @@ export default function CoursePage({ courseId }) {
   }
 
   function hasNextAfterQuiz() {
+    const chapters = getChapters()
+    const sectionCount = getSections(activeChapter).length
+
+    if (sectionCount > 0 && activeSection < sectionCount - 1) return true
+    return activeChapter < chapters.length - 1
+  }
+
+  function advanceAfterQuizBlock() {
+    const chapters = getChapters()
+    const sectionCount = getSections(activeChapter).length
+
+    if (sectionCount > 0 && activeSection < sectionCount - 1) {
+      setActiveSection(activeSection + 1)
+      setActiveTab('content')
+      scrollToContent()
+      return
+    }
+
+    if (activeChapter < chapters.length - 1) {
+      setActiveChapter(activeChapter + 1)
+      setActiveSection(0)
+      setActiveTab('content')
+      scrollToContent()
+    }
+  }
+
+  function hasNextAfterQuizBlock() {
     const chapters = getChapters()
     const sectionCount = getSections(activeChapter).length
 
@@ -922,6 +1184,19 @@ export default function CoursePage({ courseId }) {
                             question={block}
                             user={authUser}
                           />
+                        ) : block?.type === 'quiz' ? (
+                          <QuizBlock
+                            key={`${block.id || 'block'}-${blockIndex}`}
+                            courseId={courseId}
+                            chapterIndex={activeChapter}
+                            block={block}
+                            user={authUser}
+                            result={quizResults[`q:${block.id}`] || null}
+                            onResult={handleQuizResult}
+                            onNext={advanceAfterQuizBlock}
+                            hasNext={hasNextAfterQuizBlock()}
+                            readOnly={readOnly}
+                          />
                         ) : (
                           <CourseBlock block={block} key={`${block.id || 'block'}-${blockIndex}`} />
                         ),
@@ -937,6 +1212,19 @@ export default function CoursePage({ courseId }) {
                           courseId={courseId}
                           question={block}
                           user={authUser}
+                        />
+                      ) : block?.type === 'quiz' ? (
+                        <QuizBlock
+                          key={`${block.id || 'block'}-${index}`}
+                          courseId={courseId}
+                          chapterIndex={activeChapter}
+                          block={block}
+                          user={authUser}
+                          result={quizResults[`q:${block.id}`] || null}
+                          onResult={handleQuizResult}
+                          onNext={advanceAfterQuizBlock}
+                          hasNext={hasNextAfterQuizBlock()}
+                          readOnly={readOnly}
                         />
                       ) : (
                         <CourseBlock block={block} key={`${block.id || 'block'}-${index}`} />

@@ -55,6 +55,7 @@ export default function ContentBlockEditor({
   onSectionsChange,
   compact = false,
   sectionsOnly = false,
+  programmingQuestions = [],
 }) {
   function updateBlock(id, updater) {
     onBlocksChange(blocks.map((block) => (block.id === id ? updater(block) : block)))
@@ -322,6 +323,38 @@ export default function ContentBlockEditor({
 
               {block.type === 'code-practice' && (
                 <div className="content-editor__code-practice">
+                  {Array.isArray(programmingQuestions) && programmingQuestions.length > 0 && (
+                    <div className="contact-field">
+                      <label>Programming Question</label>
+                      <select
+                        value={block.programmingQuestionId || ''}
+                        onChange={(event) => {
+                          const selectedId = event.target.value
+                          const selected = programmingQuestions.find((q) => String(q.id) === String(selectedId))
+                          updateBlock(block.id, (current) => ({
+                            ...current,
+                            programmingQuestionId: selectedId,
+                            ...(selected
+                              ? {
+                                  title: selected.title || current.title,
+                                  language: selected.language || current.language,
+                                  description: selected.statement || current.description,
+                                  difficulty: selected.difficulty || current.difficulty,
+                                  maxMarks: Number.isFinite(Number(selected.marks)) ? Number(selected.marks) : current.maxMarks,
+                                }
+                              : {}),
+                          }))
+                        }}
+                      >
+                        <option value="">Select a programming question</option>
+                        {programmingQuestions.map((q) => (
+                          <option key={q.id} value={q.id}>
+                            {q.title || q.statement?.slice(0, 60) || q.id}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="contact-field">
                     <label>Question Title</label>
                     <input

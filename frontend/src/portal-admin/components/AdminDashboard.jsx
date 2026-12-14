@@ -491,6 +491,19 @@ export default function AdminDashboard() {
   const [programmingQuestions, setProgrammingQuestions] = useState([])
   const [programmingQuestionsLoading, setProgrammingQuestionsLoading] = useState(false)
   const [programmingQuestionsError, setProgrammingQuestionsError] = useState('')
+
+  useEffect(() => {
+    if (!isAdminAuthenticated()) return
+    let active = true
+    fetchProgrammingQuestions({})
+      .then((data) => {
+        if (active) setProgrammingQuestions(data.questions || [])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
   const [programmingSearch, setProgrammingSearch] = useState('')
   const [programmingDifficultyFilter, setProgrammingDifficultyFilter] = useState('all')
   const [programmingLanguageFilter, setProgrammingLanguageFilter] = useState('all')
@@ -4799,6 +4812,7 @@ export default function AdminDashboard() {
                     sections={chapterDrafts[activeChapter - 1]?.sections || []}
                     onSectionsChange={handleChapterSectionsChange}
                     sectionsOnly
+                    programmingQuestions={programmingQuestions}
                     leadingAction={
                       <button
                         className="admin-button admin-button--secondary"
@@ -5105,9 +5119,10 @@ export default function AdminDashboard() {
                   <ContentBlockEditor
                     blocks={chapterContentBlocks[activeChapter - 1] || []}
                     onBlocksChange={handleCourseChapterBlocksChange}
-                    sections={chapterSections[activeChapter - 1] || []}
+                                        sections={chapterSections[activeChapter - 1] || []}
                     onSectionsChange={handleCourseChapterSectionsChange}
                     sectionsOnly
+                    programmingQuestions={programmingQuestions}
                     leadingAction={
                       <button
                         className="admin-button admin-button--secondary"
