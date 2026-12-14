@@ -343,8 +343,8 @@ export default function ContentBlockEditor({
 
               {block.type === 'code-practice' && (
                 <div className="content-editor__code-practice">
-                  <div className="contact-field">
-                    <label>Programming Question</label>
+                                    <div className="contact-field">
+                    <label>Programming Question ({programmingQuestions.length})</label>
                     <select
                       value={block.programmingQuestionId || ''}
                       onChange={(event) => {
