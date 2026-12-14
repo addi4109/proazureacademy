@@ -504,6 +504,20 @@ export default function AdminDashboard() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!isAdminAuthenticated()) return
+    if (!courseModalOpen && !editingChaptersCourse && activeTab !== 'courses') return
+    let active = true
+    fetchProgrammingQuestions({})
+      .then((data) => {
+        if (active) setProgrammingQuestions(data.questions || [])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [courseModalOpen, editingChaptersCourse, activeTab])
   const [programmingSearch, setProgrammingSearch] = useState('')
   const [programmingDifficultyFilter, setProgrammingDifficultyFilter] = useState('all')
   const [programmingLanguageFilter, setProgrammingLanguageFilter] = useState('all')
