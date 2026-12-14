@@ -479,6 +479,20 @@ export default function AdminDashboard() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!isAdminAuthenticated()) return
+    if (!courseModalOpen && !editingChaptersCourse) return
+    let active = true
+    fetchProgrammingQuestions({})
+      .then((data) => {
+        if (active) setProgrammingQuestions(data.questions || [])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [courseModalOpen, editingChaptersCourse])
 
   const [coursesLoadError, setCoursesLoadError] = useState('')
   const [courseSaving, setCourseSaving] = useState(false)
