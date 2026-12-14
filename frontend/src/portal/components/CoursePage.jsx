@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import welcomeImage from '../../assets/about-img.jpg'
+import welcomeImage2 from '../../assets/slide1.jpg'
+import welcomeImage3 from '../../assets/slide2.jpg'
+import welcomeImage4 from '../../assets/slide3.jpg'
+import welcomeImage5 from '../../assets/slide4.jpg'
 import {
   fetchLearningCourse,
   fetchLearningProgress,
@@ -400,6 +404,8 @@ function CourseBlock({ block }) {
   return null
 }
 
+const welcomeImages = [welcomeImage, welcomeImage2, welcomeImage3, welcomeImage4, welcomeImage5]
+
 export default function CoursePage({ courseId }) {
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -411,6 +417,7 @@ export default function CoursePage({ courseId }) {
   const [quizResults, setQuizResults] = useState({})
   const [certificateReady, setCertificateReady] = useState(false)
   const [showWelcome, setShowWelcome] = useState(false)
+  const [welcomeImageIndex, setWelcomeImageIndex] = useState(0)
   const [authUser, setAuthUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
@@ -709,8 +716,11 @@ export default function CoursePage({ courseId }) {
   if (showWelcome) {
     return (
       <main className="course-welcome">
-        <img className="course-welcome__bg" src={welcomeImage} alt="" />
+        <img className="course-welcome__bg" src={welcomeImages[welcomeImageIndex]} alt="" />
         <div className="course-welcome__overlay" aria-hidden="true" />
+        <header className="course-welcome__topbar">
+          <span className="course-welcome__brand">ProAzure Academy</span>
+        </header>
         <div className="course-welcome__content">
           <p className="course-welcome__eyebrow">ProAzure Academy</p>
           <h1>Welcome to ProAzure Academy</h1>
@@ -719,6 +729,21 @@ export default function CoursePage({ courseId }) {
             real-world opportunities.
           </p>
           {course.time ? <p className="course-welcome__duration">Duration: {course.time}</p> : null}
+        </div>
+        <footer className="course-welcome__bottombar">
+          <div className="course-welcome__thumbs" aria-label="Change welcome image">
+            {welcomeImages.map((image, index) => (
+              <button
+                key={index}
+                type="button"
+                className={`course-welcome__thumb${index === welcomeImageIndex ? ' is-active' : ''}`}
+                onClick={() => setWelcomeImageIndex(index)}
+                aria-label={`Show image ${index + 1}`}
+              >
+                <img src={image} alt="" />
+              </button>
+            ))}
+          </div>
           <button
             className="course-welcome__button"
             type="button"
@@ -730,7 +755,7 @@ export default function CoursePage({ courseId }) {
           >
             Start Learning
           </button>
-        </div>
+        </footer>
       </main>
     )
   }
@@ -848,7 +873,7 @@ export default function CoursePage({ courseId }) {
               {activeTab === 'content' && (
               <article className="course-page__content" ref={contentRef}>
                 <div className="course-page__chapter-heading">
-                  <h2>Chapter {activeChapter + 1}</h2>
+                  <h2>{chapter?.title || `Chapter ${activeChapter + 1}`}</h2>
                   {chapter?.time && <span className="course-page__chapter-time">{chapter.time}</span>}
                 </div>
                 {chapter?.description && (
@@ -930,7 +955,7 @@ export default function CoursePage({ courseId }) {
               {activeTab === 'quiz' && (
                 <article className="course-page__content course-page__quiz-section quiz-protected">
                   <div className="course-page__chapter-heading">
-                    <h2>Chapter {activeChapter + 1} quiz</h2>
+                    <h2>{chapter?.title ? `${chapter.title} quiz` : `Chapter ${activeChapter + 1} quiz`}</h2>
                     <span className="course-page__chapter-time">
                       {currentQuizQuestions.length} questions
                     </span>
