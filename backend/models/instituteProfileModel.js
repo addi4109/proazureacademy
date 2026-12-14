@@ -1,4 +1,5 @@
 import { database } from '../database.js'
+import { imageUrlForKey } from '../services/storageService.js'
 
 export const instituteProfilesModel = database.collection('instituteProfiles')
 
@@ -19,7 +20,7 @@ export function publicInstituteProfile(profile) {
     location: String(profile.location || ''),
     departments: String(profile.departments || ''),
     coursesOffered: String(profile.coursesOffered || ''),
-    logoUrl: String(profile.logoUrl || ''),
+    logoUrl: imageUrlForKey(profile.publicId) || String(profile.logoUrl || ''),
     createdAt: profile.createdAt || null,
   }
 }

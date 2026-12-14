@@ -10,6 +10,7 @@ import {
   fetchLearningProgress,
   saveLearningProgress,
   submitQuizAttempt,
+  fetchCodePracticeSubmissions,
 } from '../lib/executiveTeam.js'
 import { firebaseAuth } from '../../lib/firebase.js'
 import { fetchServerCertificate, issueServerCertificateForCourse } from '../lib/certificates.js'
@@ -787,8 +788,52 @@ export default function CoursePage({ courseId }) {
     }
   }
 
+  function collectChapterBlocks(chapter) {
+    const blocks = [...(Array.isArray(chapter?.blocks) ? chapter.blocks : [])]
+    for (const section of Array.isArray(chapter?.sections) ? chapter.sections : []) {
+      blocks.push(...(Array.isArray(section?.blocks) ? section.blocks : []))
+    }
+    return blocks
+  }
+
   async function markCurrentComplete() {
     if (completedChapters.includes(activeChapter) || savingProgress) return
+
+    const chapter = getChapters()[activeChapter]
+    const blocks = collectChapterBlocks(chapter)
+
+    if (getQuizQuestions(chapter).length) {
+      const result = getQuizResult(quizResults, activeChapter)
+      const passed = Boolean(result?.passed) || Number(result?.percentage || 0) >= 80
+      if (!passed) {
+        window.alert('Please complete the quiz or the coding question in this course to continue.')
+        return
+      }
+    }
+
+    const quizBlocks = blocks.filter((block) => block?.type === 'quiz' && getBlockQuizQuestions(block).length)
+    for (const quizBlock of quizBlocks) {
+      const result = quizResults?.[`q:${quizBlock.id}`] || null
+      if (!(Number(result?.percentage || 0) >= 80)) {
+        window.alert('Please complete the quiz or the coding question in this course to continue.')
+        return
+      }
+    }
+
+    const codeBlocks = blocks.filter((block) => block?.type === 'code-practice')
+    for (const codeBlock of codeBlocks) {
+      try {
+        const data = await fetchCodePracticeSubmissions(courseId, codeBlock.id, authUser)
+        const bestScore = Number(data?.bestScore || 0)
+        if (bestScore < 80) {
+          window.alert('Please complete the quiz or the coding question in this course to continue.')
+          return
+        }
+      } catch {
+        window.alert('Please complete the quiz or the coding question in this course to continue.')
+        return
+      }
+    }
 
     const nextCompleted = [...new Set([...completedChapters, activeChapter])].sort(
       (first, second) => first - second,

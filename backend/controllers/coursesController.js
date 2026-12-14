@@ -281,7 +281,7 @@ export const listCourses = asyncHandler(async (req, res) => {
     : { programType: { $ne: 'faculty-program' } }
   const includeAnswers = await requestIncludesAdminAnswers(req)
   const courses = await coursesModel
-    .find(filter, { projection: { publicId: 0, assetPublicIds: 0 } })
+    .find(filter, { projection: { assetPublicIds: 0 } })
     .sort({ createdAt: -1 })
     .toArray()
 

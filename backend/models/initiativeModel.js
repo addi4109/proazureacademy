@@ -1,4 +1,5 @@
 import { database } from '../database.js'
+import { imageUrlForKey } from '../services/storageService.js'
 
 export const initiativesModel = database.collection('initiatives')
 
@@ -18,7 +19,7 @@ export function publicInitiative(initiative) {
   return {
     slug: initiative.slug,
     title: initiative.title,
-    frameworkImageUrl: initiative.frameworkImageUrl || '',
+    frameworkImageUrl: imageUrlForKey(initiative.frameworkPublicId) || initiative.frameworkImageUrl || '',
     programs: (initiative.programs || []).map((program) => ({
       id: program._id.toString(),
       name: program.name,

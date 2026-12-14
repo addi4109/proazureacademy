@@ -1,6 +1,33 @@
 import { database } from '../database.js'
+import { imageUrlForKey } from '../services/storageService.js'
 
 export const coursesModel = database.collection('courses')
+
+function rewriteCourseBlocks(blocks) {
+  if (!Array.isArray(blocks)) return blocks
+  return blocks.map((block) => {
+    if (!block || typeof block !== 'object') return block
+    const url = block.publicId ? imageUrlForKey(block.publicId) : (block.url || '')
+    return { ...block, url }
+  })
+}
+
+function rewriteCourseImageUrls(chapterDetails) {
+  if (!Array.isArray(chapterDetails)) return chapterDetails
+  return chapterDetails.map((chapter) => {
+    if (!chapter || typeof chapter !== 'object') return chapter
+    return {
+      ...chapter,
+      blocks: rewriteCourseBlocks(chapter.blocks),
+      sections: Array.isArray(chapter.sections)
+        ? chapter.sections.map((section) => ({
+            ...section,
+            blocks: rewriteCourseBlocks(section?.blocks),
+          }))
+        : chapter.sections,
+    }
+  })
+}
 
 const answerKeys = new Set(['answerIndex', 'correct', 'correctAnswer', 'testCases'])
 
@@ -30,7 +57,9 @@ export function publicCourse(course, options = {}) {
     time: course.time,
     startDate: course.startDate,
     endDate: course.endDate || '',
-    imageUrl: course.imageUrl,
-    chapterDetails: includeAnswers ? chapterDetails : stripAnswerFields(chapterDetails),
+    imageUrl: imageUrlForKey(course.publicId) || course.imageUrl || '',
+    chapterDetails: includeAnswers
+      ? rewriteCourseImageUrls(chapterDetails)
+      : stripAnswerFields(rewriteCourseImageUrls(chapterDetails)),
   }
 }

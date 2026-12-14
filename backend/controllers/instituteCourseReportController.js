@@ -9,6 +9,7 @@ import { instituteProfilesModel } from '../models/instituteProfileModel.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 import { database } from '../database.js'
 import { getAuthorizedInstitute, getAuthorizedInstituteApproval } from './registrationApprovalController.js'
+import { fetchObjectFromS3 } from '../services/s3StorageService.js'
 
 const enrollments = database.collection('learningEnrollments')
 
@@ -150,7 +151,25 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
   const instituteAddress = String(profile?.location || '—')
   const instituteEmail = String(profile?.accountEmail || '—')
   const institutePhone = '—'
-  const logoBuffer = await fetchImageBuffer(profile?.logoUrl)
+  let logoBuffer = null
+  if (profile?.publicId) {
+    try {
+      logoBuffer = await fetchObjectFromS3(profile.publicId)
+    } catch {
+      logoBuffer = null
+    }
+  } else {
+    const logoUrl = String(profile?.logoUrl || '')
+    if (logoUrl.startsWith('/api/images/')) {
+      try {
+        logoBuffer = await fetchObjectFromS3(logoUrl.slice('/api/images/'.length))
+      } catch {
+        logoBuffer = null
+      }
+    } else {
+      logoBuffer = await fetchImageBuffer(logoUrl)
+    }
+  }
   const generatedDate = new Date().toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'long',

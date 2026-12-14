@@ -4,17 +4,14 @@ export function getStorageProvider() {
   return 's3'
 }
 
+export function imageUrlForKey(key) {
+  const normalizedKey = String(key || '').trim()
+  return normalizedKey ? `/api/images/${normalizedKey}` : ''
+}
+
 async function withLegacyFields(result) {
   const key = result?.key
-  const bucket = result?.bucket
-  let secureUrl = ''
-  if (key) {
-    try {
-      secureUrl = await s3.getPresignedDownloadUrl({ key, expiresIn: 604800 })
-    } catch {
-      secureUrl = ''
-    }
-  }
+  const secureUrl = imageUrlForKey(key)
   return {
     ...result,
     secure_url: secureUrl,
@@ -63,4 +60,4 @@ export async function getUploadUrl(params) {
 }
 
 export { s3 as s3Storage }
-export default { uploadImage, uploadAsset, deleteImage, uploadPdf, fetchPdf, deleteFile, getDownloadUrl, getUploadUrl }
+export default { uploadImage, uploadAsset, deleteImage, uploadPdf, fetchPdf, deleteFile, getDownloadUrl, getUploadUrl, imageUrlForKey }

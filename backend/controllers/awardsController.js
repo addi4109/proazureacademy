@@ -7,7 +7,7 @@ import { logServerError } from '../lib/redactedLogger.js'
 
 export const listAwards = asyncHandler(async (req, res) => {
   const awards = await awardsCertificatesModel
-    .find({}, { projection: { title: 1, imageUrl: 1 } })
+    .find({}, { projection: { title: 1, imageUrl: 1, publicId: 1 } })
     .sort({ createdAt: 1 })
     .toArray()
   res.json({ awards: awards.map(publicAward) })

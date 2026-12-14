@@ -16,7 +16,7 @@ function slugify(value) {
 
 export const listNews = asyncHandler(async (req, res) => {
   const newsItems = await newsModel
-    .find({}, { projection: { title: 1, slug: 1, summary: 1, imageUrl: 1, createdAt: 1 } })
+    .find({}, { projection: { title: 1, slug: 1, summary: 1, imageUrl: 1, publicId: 1, createdAt: 1 } })
     .sort({ createdAt: -1 })
     .toArray()
   res.json({ news: newsItems.map(publicNews) })

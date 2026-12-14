@@ -9,6 +9,7 @@ import certificatesRoutes from './v1CertificateRoutes.js'
 import courseAssignmentRoutes from './courseAssignmentRoutes.js'
 import documentRoutes from './documentRoutes.js'
 import enquiryRoutes from './enquiryRoutes.js'
+import imageRoutes from './imageRoutes.js'
 import executiveTeamRoutes from './executiveTeamRoutes.js'
 import initiativesRoutes from './initiativesRoutes.js'
 import instituteProfileRoutes from './instituteProfileRoutes.js'
@@ -40,6 +41,7 @@ router.use('/corporate-partners', partnersRoutes)
 router.use('/placements', placementsRoutes)
 router.use('/documents', documentRoutes)
 router.use('/enquiries', enquiryRoutes)
+router.use('/images', imageRoutes)
 router.use('/nodal-universities', universitiesRoutes)
 router.use('/online-sessions', onlineSessionsRoutes)
 router.use('/initiatives', initiativesRoutes)

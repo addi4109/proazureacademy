@@ -7,7 +7,7 @@ import { logServerError } from '../lib/redactedLogger.js'
 
 export const listMembers = asyncHandler(async (req, res) => {
   const members = await executiveTeamModel
-    .find({}, { projection: { name: 1, designation: 1, about: 1, imageUrl: 1 } })
+    .find({}, { projection: { name: 1, designation: 1, about: 1, imageUrl: 1, publicId: 1 } })
     .sort({ createdAt: 1 })
     .toArray()
   res.json({ members: members.map(publicMember) })
