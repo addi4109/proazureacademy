@@ -5139,6 +5139,8 @@ export default function AdminDashboard() {
                     onSectionsChange={handleCourseChapterSectionsChange}
                     sectionsOnly
                     programmingQuestions={programmingQuestions}
+                    fetchProgrammingQuestions={fetchProgrammingQuestions}
+                    onProgrammingQuestionsLoaded={setProgrammingQuestions}
                     leadingAction={
                       <button
                         className="admin-button admin-button--secondary"
