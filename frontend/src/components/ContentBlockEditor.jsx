@@ -56,16 +56,12 @@ export default function ContentBlockEditor({
   compact = false,
   sectionsOnly = false,
 }) {
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [selectedType, setSelectedType] = useState('heading')
-
   function updateBlock(id, updater) {
     onBlocksChange(blocks.map((block) => (block.id === id ? updater(block) : block)))
   }
 
-  function addBlock() {
-    onBlocksChange([...blocks, createBlock(selectedType)])
-    setIsMenuOpen(false)
+  function addBlock(type) {
+    onBlocksChange([...blocks, createBlock(type)])
   }
 
   function removeBlock(id) {
@@ -160,8 +156,6 @@ export default function ContentBlockEditor({
     onSectionsChange?.(nextSections)
   }
 
-  const selectedLabel = COMPONENT_TYPES.find((type) => type.value === selectedType)?.label || 'Heading'
-
   return (
     <div className={`content-editor${compact ? ' content-editor--compact' : ''}`}>
       <div className="content-editor__toolbar">
@@ -175,37 +169,19 @@ export default function ContentBlockEditor({
           {leadingAction && <div className="content-editor__leading-action">{leadingAction}</div>}
           {!sectionsOnly && (
             <>
-              <div className="content-editor__menu-wrap">
-                <button
-                  className="admin-button admin-button--secondary"
-                  type="button"
-                  aria-expanded={isMenuOpen}
-                  onClick={() => setIsMenuOpen((currentValue) => !currentValue)}
-                >
-                  {selectedLabel} ▾
-                </button>
-                {isMenuOpen && (
-                  <div className="content-editor__menu" role="menu">
-                    {COMPONENT_TYPES.map((type) => (
-                      <button
-                        key={type.value}
-                        className={`content-editor__menu-item${selectedType === type.value ? ' content-editor__menu-item--active' : ''}`}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setSelectedType(type.value)
-                          setIsMenuOpen(false)
-                        }}
-                      >
-                        {type.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="content-editor__menu content-editor__menu--inline" role="menu">
+                {COMPONENT_TYPES.map((type) => (
+                  <button
+                    key={type.value}
+                    className="content-editor__menu-item"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => addBlock(type.value)}
+                  >
+                    {type.label}
+                  </button>
+                ))}
               </div>
-              <button className="admin-button" type="button" onClick={addBlock}>
-                Add
-              </button>
             </>
           )}
         </div>

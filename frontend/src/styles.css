@@ -86863,3 +86863,27 @@ textarea:focus {
     width: 100% !important;
   }
 }
+
+.content-editor__menu--inline {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.content-editor__menu--inline .content-editor__menu-item {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.content-editor__menu--inline .content-editor__menu-item:hover {
+  background: var(--light-bg);
+}
