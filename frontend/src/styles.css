@@ -13680,7 +13680,7 @@ html, body { overflow-x: clip; }
 .auth-page--login .auth-layout {
   width: 100%;
   max-width: 1360px;
-  height: 100%;
+  height: auto;
   max-height: 900px;
   overflow: hidden;
   border: 1px solid rgba(16, 43, 80, 0.08);
@@ -13955,10 +13955,18 @@ html, body { overflow-x: clip; }
 
   .auth-page--login .auth-card {
     width: min(460px, 100%);
+    height: auto;
     max-height: 100%;
+    min-height: 0;
     margin: 0 auto;
     padding: 1.5rem;
     border-radius: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .auth-page--login .auth-visual {
+    overflow: hidden;
   }
 }
 
@@ -13981,6 +13989,12 @@ html, body { overflow-x: clip; }
 
   .auth-page--login .auth-card {
     padding: 1.2rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .auth-page--login .auth-visual {
+    overflow: hidden;
   }
 
   .auth-page--login .auth-card__header h1 {
