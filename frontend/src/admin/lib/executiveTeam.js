@@ -518,6 +518,15 @@ export function fetchCourses() {
   return request('/courses')
 }
 
+export function fetchProgrammingQuestions({ q = '', difficulty = '', language = '' } = {}) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (difficulty) params.set('difficulty', difficulty)
+  if (language) params.set('language', language)
+  const query = params.toString()
+  return request(`/programming-questions${query ? `?${query}` : ''}`)
+}
+
 export function fetchCourseAssignments() {
   return request('/course-assignments').then((data) => data.assignments || [])
 }
