@@ -216,14 +216,16 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
           })}
         </div>
         <div className="course-page__quiz-actions">
-          <button
-            className="course-page__quiz-retake"
-            type="button"
-            onClick={handleRetake}
-            disabled={submitting || readOnly}
-          >
-            Retake quiz
-          </button>
+          {!passed && (
+            <button
+              className="course-page__quiz-retake"
+              type="button"
+              onClick={handleRetake}
+              disabled={submitting || readOnly}
+            >
+              Retake quiz
+            </button>
+          )}
           <button
             className="course-page__quiz-next"
             type="button"
@@ -450,14 +452,16 @@ function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNe
           })}
         </div>
         <div className="course-page__quiz-actions">
-          <button
-            className="course-page__quiz-retake"
-            type="button"
-            onClick={handleRetake}
-            disabled={submitting || readOnly}
-          >
-            Retake quiz
-          </button>
+          {!passed && (
+            <button
+              className="course-page__quiz-retake"
+              type="button"
+              onClick={handleRetake}
+              disabled={submitting || readOnly}
+            >
+              Retake quiz
+            </button>
+          )}
           <button
             className="course-page__quiz-next"
             type="button"
