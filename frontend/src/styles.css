@@ -6654,6 +6654,11 @@ body:has(.auth-page) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--light-bg, #fff);
+  padding-top: 0.5rem;
 }
 
 .content-editor--compact .content-editor__toolbar {
@@ -20431,6 +20436,11 @@ body:has(.auth-page) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--light-bg, #fff);
+  padding-top: 0.5rem;
 }
 
 .content-editor--compact .content-editor__toolbar {
@@ -33821,6 +33831,11 @@ body:has(.auth-page) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--light-bg, #fff);
+  padding-top: 0.5rem;
 }
 
 .content-editor--compact .content-editor__toolbar {
@@ -49810,6 +49825,11 @@ body:has(.auth-page) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--light-bg, #fff);
+  padding-top: 0.5rem;
 }
 
 .content-editor--compact .content-editor__toolbar {
@@ -63393,6 +63413,11 @@ body:has(.auth-page) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--light-bg, #fff);
+  padding-top: 0.5rem;
 }
 
 .content-editor--compact .content-editor__toolbar {
@@ -77879,6 +77904,11 @@ body:has(.auth-page) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--light-bg, #fff);
+  padding-top: 0.5rem;
 }
 
 .content-editor--compact .content-editor__toolbar {

@@ -10,6 +10,7 @@ const COMPONENT_TYPES = [
   { value: 'table', label: 'Table' },
   { value: 'upload', label: 'Upload' },
   { value: 'code-practice', label: 'Code Practice' },
+  { value: 'quiz', label: 'Quiz' },
 ]
 
 function createId() {
@@ -32,8 +33,9 @@ function createBlock(type) {
     file: null,
     items: type === 'list' ? [''] : [],
     rows: type === 'table' ? createTableRows() : [],
-    title: type === 'code-practice' ? '' : undefined,
+    title: type === 'code-practice' || type === 'quiz' ? '' : undefined,
     language: type === 'code-practice' ? 'Python' : undefined,
+    questions: type === 'quiz' ? [{ id: createId(), question: '', options: ['', ''], answerIndex: 0 }] : undefined,
     description: type === 'code-practice' ? '' : undefined,
     testCases: type === 'code-practice' ? [{ input: '', expectedOutput: '', hidden: true }] : undefined,
     difficulty: type === 'code-practice' ? 'Easy' : undefined,
@@ -449,6 +451,108 @@ export default function ContentBlockEditor({
                       </button>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {block.type === 'quiz' && (
+                <div className="content-editor__quiz">
+                  <div className="contact-field">
+                    <label>Quiz Title</label>
+                    <input
+                      type="text"
+                      value={block.title || ''}
+                      onChange={(event) => updateBlock(block.id, (current) => ({ ...current, title: event.target.value }))}
+                    />
+                  </div>
+                  {(block.questions || []).map((question, questionIndex) => (
+                    <div className="content-editor__quiz-question" key={question.id || questionIndex}>
+                      <div className="contact-field">
+                        <label>Question {questionIndex + 1}</label>
+                        <input
+                          type="text"
+                          value={question.question || ''}
+                          onChange={(event) => {
+                            const next = [...(block.questions || [])]
+                            next[questionIndex] = { ...next[questionIndex], question: event.target.value }
+                            updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                          }}
+                        />
+                      </div>
+                      {(question.options || []).map((option, optionIndex) => (
+                        <div className="content-editor__quiz-option" key={optionIndex}>
+                          <input
+                            type="text"
+                            value={option}
+                            placeholder={`Option ${optionIndex + 1}`}
+                            onChange={(event) => {
+                              const next = [...(block.questions || [])]
+                              const options = [...(next[questionIndex].options || [])]
+                              options[optionIndex] = event.target.value
+                              next[questionIndex] = { ...next[questionIndex], options }
+                              updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                            }}
+                          />
+                          <label>
+                            <input
+                              type="radio"
+                              name={`answer-${block.id}-${questionIndex}`}
+                              checked={Number(question.answerIndex) === optionIndex}
+                              onChange={() => {
+                                const next = [...(block.questions || [])]
+                                next[questionIndex] = { ...next[questionIndex], answerIndex: optionIndex }
+                                updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                              }}
+                            />
+                            Correct
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [...(block.questions || [])]
+                              const options = (next[questionIndex].options || []).filter((_, index) => index !== optionIndex)
+                              next[questionIndex] = { ...next[questionIndex], options }
+                              updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      <div className="content-editor__quiz-actions">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...(block.questions || [])]
+                            next[questionIndex] = {
+                              ...next[questionIndex],
+                              options: [...(next[questionIndex].options || []), ''],
+                            }
+                            updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                          }}
+                        >
+                          Add Option
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = (block.questions || []).filter((_, index) => index !== questionIndex)
+                            updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                          }}
+                        >
+                          Remove Question
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...(block.questions || []), { id: createId(), question: '', options: ['', ''], answerIndex: 0 }]
+                      updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                    }}
+                  >
+                    Add Question
+                  </button>
                 </div>
               )}
             </div>

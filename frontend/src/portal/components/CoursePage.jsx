@@ -376,6 +376,36 @@ function CourseBlock({ block }) {
     )
   }
 
+  if (block.type === 'quiz') {
+    const questions = Array.isArray(block.questions)
+      ? block.questions
+      : Array.isArray(block.quiz?.questions)
+        ? block.quiz.questions
+        : []
+    return (
+      <section className="course-page__quiz-block">
+        {block.title && <h4>{renderFormattedText(block.title)}</h4>}
+        {questions.map((question, questionIndex) => (
+          <div className="course-page__quiz-block-question" key={question.id || questionIndex}>
+            <p>
+              <strong>
+                Q{questionIndex + 1}. {renderFormattedText(question.question)}
+              </strong>
+            </p>
+            <ul>
+              {(question.options || []).map((option, optionIndex) => (
+                <li key={optionIndex}>
+                  {renderFormattedText(option)}
+                  {optionIndex === Number(question.answerIndex) ? ' (Correct)' : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    )
+  }
+
   if (block.type === 'upload' && block.url) {
     const label = block.fileName || block.value || 'Course material'
     const kind = getAssetKind(block)
