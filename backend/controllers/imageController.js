@@ -40,6 +40,7 @@ export async function serveImage(req, res) {
     const contentType = inferContentType(key, response?.ContentType)
     res.setHeader('Content-Type', contentType)
     res.setHeader('Cache-Control', 'public, max-age=3600')
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     if (response?.ContentLength) res.setHeader('Content-Length', String(response.ContentLength))
     if (response?.ETag) res.setHeader('ETag', response.ETag)
