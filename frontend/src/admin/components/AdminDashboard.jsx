@@ -465,6 +465,7 @@ export default function AdminDashboard() {
   const [courseModalOpen, setCourseModalOpen] = useState(false)
   const [courses, setCourses] = useState([])
   const [coursesLoading, setCoursesLoading] = useState(true)
+  const [editingChaptersCourse, setEditingChaptersCourse] = useState(null)
     const [programmingQuestions, setProgrammingQuestions] = useState([])
 
   useEffect(() => {
@@ -508,7 +509,7 @@ export default function AdminDashboard() {
   const [newChapterDrafts, setNewChapterDrafts] = useState([])
   const [editingCourse, setEditingCourse] = useState(null)
   const [courseDeletingId, setCourseDeletingId] = useState(null)
-  const [editingChaptersCourse, setEditingChaptersCourse] = useState(null)
+
   const [chapterDrafts, setChapterDrafts] = useState([])
   const [savedChapterDetails, setSavedChapterDetails] = useState({})
   const [registrations, setRegistrations] = useState([])
