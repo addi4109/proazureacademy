@@ -94,7 +94,7 @@ function sanitizeBlocks(blocks) {
 
   return blocks.slice(0, 50).map((block) => {
     const rows = sanitizeTableRows(readTableRows(block))
-    const type = rows.length ? 'table' : blockTypes.has(block?.type) ? block.type : 'description'
+    const type = blockTypes.has(block?.type) ? block.type : rows.length ? 'table' : 'description'
     const quiz = type === 'quiz' ? sanitizeQuiz({ questions: block?.questions }) : null
 
     const sanitized = {
@@ -169,7 +169,7 @@ function sanitizeQuiz(quiz) {
           answerIndex: answerIndex >= 0 && answerIndex < options.length ? answerIndex : 0,
         }
       })
-      .filter((question) => question.question && question.options.filter(Boolean).length > 1)
+      // Keep partially entered questions so admin edits are not silently dropped.
     : []
 
   return { questions }
