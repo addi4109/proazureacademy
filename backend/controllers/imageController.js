@@ -1,4 +1,5 @@
 import { getObjectFromS3 } from '../services/s3StorageService.js'
+import { logServerError } from '../lib/redactedLogger.js'
 
 const CONTENT_TYPE_BY_EXT = {
   png: 'image/png',
@@ -30,6 +31,7 @@ export async function serveImage(req, res) {
   }
 
   if (!key) {
+    res.setHeader('Cache-Control', 'no-store')
     return res.status(400).end()
   }
 
@@ -45,15 +47,22 @@ export async function serveImage(req, res) {
 
     const body = response?.Body
     if (!body) {
+      res.setHeader('Cache-Control', 'no-store')
       return res.status(404).end()
     }
 
     body.on('error', () => {
-      if (!res.headersSent) res.status(404).end()
-      else res.end()
+      if (!res.headersSent) {
+        res.setHeader('Cache-Control', 'no-store')
+        res.status(404).end()
+      } else {
+        res.end()
+      }
     })
     return body.pipe(res)
-  } catch {
+  } catch (error) {
+    logServerError('image_serve_failed', error, null)
+    res.setHeader('Cache-Control', 'no-store')
     return res.status(404).end()
   }
 }

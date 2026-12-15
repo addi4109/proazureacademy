@@ -7,12 +7,48 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { config } from '../config.js'
+import { fromInstanceMetadataSource } from '@smithy/credential-provider-imds'
 import crypto from 'node:crypto'
 
 let cachedClient = null
+let cachedCredentials = null
+
+async function instanceMetadataCredentials() {
+  const now = Date.now()
+  if (
+    cachedCredentials &&
+    cachedCredentials.expiration &&
+    cachedCredentials.expiration.getTime() - now > 60_000
+  ) {
+    return cachedCredentials
+  }
+
+  const rawProvider = fromInstanceMetadataSource({ logger: console })
+  try {
+    const fresh = await rawProvider()
+    cachedCredentials = fresh
+    return fresh
+  } catch (error) {
+    if (cachedCredentials) return cachedCredentials
+    throw error
+  }
+}
+
 function s3Client() {
   if (cachedClient) return cachedClient
-  cachedClient = new S3Client({ region: process.env.AWS_REGION || 'ap-southeast-2' })
+
+  const clientConfig = { region: process.env.AWS_REGION || 'ap-southeast-2' }
+  const useEc2Role =
+    String(process.env.USE_EC2_IAM_ROLE || '').toLowerCase() === 'true' ||
+    (!process.env.AWS_ACCESS_KEY_ID &&
+      !process.env.AWS_SECRET_ACCESS_KEY &&
+      !process.env.AWS_PROFILE)
+
+  if (useEc2Role) {
+    clientConfig.credentials = instanceMetadataCredentials
+  }
+
+  cachedClient = new S3Client(clientConfig)
   return cachedClient
 }
 
