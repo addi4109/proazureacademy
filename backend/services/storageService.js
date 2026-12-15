@@ -1,12 +1,76 @@
 import * as s3 from './s3StorageService.js'
+import { getRequestBaseUrl } from '../lib/requestContext.js'
 
 export function getStorageProvider() {
   return 's3'
 }
 
-export function imageUrlForKey(key) {
-  const normalizedKey = String(key || '').trim()
-  return normalizedKey ? `/api/images/${normalizedKey}` : ''
+function configuredBaseUrl() {
+  return String(
+    process.env.API_BASE_URL ||
+      process.env.BACKEND_URL ||
+      process.env.PUBLIC_API_URL ||
+      '',
+  )
+    .trim()
+    .replace(/\/+$/, '')
+}
+
+function resolveBaseUrl() {
+  const fromRequest = getRequestBaseUrl()
+  if (fromRequest) return fromRequest
+  return configuredBaseUrl()
+}
+
+function toAbsolute(pathname) {
+  const base = resolveBaseUrl()
+  return base ? `${base}${pathname}` : pathname
+}
+
+function isPresignedS3Url(value) {
+  try {
+    const parsed = new URL(value)
+    const host = String(parsed.hostname || '').toLowerCase()
+    const search = String(parsed.search || '').toLowerCase()
+    if (search.includes('x-amz-algorithm') || search.includes('x-amz-signature')) return true
+    if (host.includes('s3') || host.includes('amazonaws.com')) return true
+    return false
+  } catch {
+    return false
+  }
+}
+
+function extractKeyFromUrl(value) {
+  try {
+    const parsed = new URL(value)
+    const pathname = String(parsed.pathname || '').replace(/^\/+/, '')
+    if (!pathname) return ''
+    return decodeURIComponent(pathname)
+  } catch {
+    return ''
+  }
+}
+
+export function imageUrlForKey(keyOrUrl) {
+  const value = String(keyOrUrl || '').trim()
+  if (!value) return ''
+
+  if (value.startsWith('/api/images/')) {
+    return toAbsolute(value)
+  }
+
+  if (/^https?:\/\//i.test(value)) {
+    if (isPresignedS3Url(value)) {
+      const key = extractKeyFromUrl(value)
+      if (key && !key.includes('..')) {
+        return toAbsolute(`/api/images/${key}`)
+      }
+    }
+    return value
+  }
+
+  if (value.includes('..')) return ''
+  return toAbsolute(`/api/images/${value}`)
 }
 
 async function withLegacyFields(result) {

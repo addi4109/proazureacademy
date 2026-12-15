@@ -7,7 +7,7 @@ function rewriteCourseBlocks(blocks) {
   if (!Array.isArray(blocks)) return blocks
   return blocks.map((block) => {
     if (!block || typeof block !== 'object') return block
-    const url = block.publicId ? imageUrlForKey(block.publicId) : (block.url || '')
+    const url = imageUrlForKey(block.publicId || block.url)
     return { ...block, url }
   })
 }
@@ -57,7 +57,7 @@ export function publicCourse(course, options = {}) {
     time: course.time,
     startDate: course.startDate,
     endDate: course.endDate || '',
-    imageUrl: imageUrlForKey(course.publicId) || course.imageUrl || '',
+    imageUrl: imageUrlForKey(course.publicId || course.imageUrl),
     chapterDetails: includeAnswers
       ? rewriteCourseImageUrls(chapterDetails)
       : stripAnswerFields(rewriteCourseImageUrls(chapterDetails)),

@@ -1,4 +1,4 @@
-import { fetchObjectFromS3, headObjectFromS3 } from '../services/s3StorageService.js'
+import { getObjectFromS3 } from '../services/s3StorageService.js'
 
 const CONTENT_TYPE_BY_EXT = {
   png: 'image/png',
@@ -34,19 +34,25 @@ export async function serveImage(req, res) {
   }
 
   try {
-    let contentType = ''
-    try {
-      const head = await headObjectFromS3(key)
-      contentType = head?.ContentType || ''
-    } catch {
-      // Fall back to extension-based content type below.
+    const response = await getObjectFromS3(key)
+    const contentType = inferContentType(key, response?.ContentType)
+    res.setHeader('Content-Type', contentType)
+    res.setHeader('Cache-Control', 'public, max-age=3600')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (response?.ContentLength) res.setHeader('Content-Length', String(response.ContentLength))
+    if (response?.ETag) res.setHeader('ETag', response.ETag)
+    if (response?.LastModified) res.setHeader('Last-Modified', new Date(response.LastModified).toUTCString())
+
+    const body = response?.Body
+    if (!body) {
+      return res.status(404).end()
     }
 
-    const buffer = await fetchObjectFromS3(key)
-    res.setHeader('Content-Type', inferContentType(key, contentType))
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    return res.status(200).send(buffer)
+    body.on('error', () => {
+      if (!res.headersSent) res.status(404).end()
+      else res.end()
+    })
+    return body.pipe(res)
   } catch {
     return res.status(404).end()
   }

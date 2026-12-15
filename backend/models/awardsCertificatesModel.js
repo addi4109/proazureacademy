@@ -7,6 +7,6 @@ export function publicAward(award) {
   return {
     id: award._id.toString(),
     title: award.title,
-    imageUrl: imageUrlForKey(award.publicId) || award.imageUrl || '',
+    imageUrl: imageUrlForKey(award.publicId || award.imageUrl),
   }
 }

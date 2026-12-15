@@ -7,6 +7,6 @@ export function publicPlacement(placement) {
   return {
     id: placement._id.toString(),
     name: placement.name,
-    imageUrl: imageUrlForKey(placement.publicId) || placement.imageUrl || '',
+    imageUrl: imageUrlForKey(placement.publicId || placement.imageUrl),
   }
 }

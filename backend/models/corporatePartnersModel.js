@@ -7,6 +7,6 @@ export function publicPartner(partner) {
   return {
     id: partner._id.toString(),
     name: partner.name,
-    imageUrl: imageUrlForKey(partner.publicId) || partner.imageUrl || '',
+    imageUrl: imageUrlForKey(partner.publicId || partner.imageUrl),
   }
 }

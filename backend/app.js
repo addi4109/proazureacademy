@@ -14,12 +14,14 @@ import { corsMiddleware } from './middlewares/cors.middleware.js'
 import { contentSecurityPolicy } from './middlewares/csp.middleware.js'
 import { csrfProtection } from './middlewares/csrf.middleware.js'
 import { apiRateLimit } from './middlewares/rateLimit.middleware.js'
+import { runWithRequestContext } from './lib/requestContext.js'
 
 export function createApp() {
   const app = express()
 
   app.disable('x-powered-by')
   app.set('trust proxy', config.trustProxy)
+  app.use((req, res, next) => runWithRequestContext(req, next))
   app.use(requestIdMiddleware)
   app.use(securityHeaders)
   app.use(corsMiddleware)

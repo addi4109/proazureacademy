@@ -7,6 +7,6 @@ export function publicUniversity(university) {
   return {
     id: university._id.toString(),
     name: university.name,
-    imageUrl: imageUrlForKey(university.publicId) || university.imageUrl || '',
+    imageUrl: imageUrlForKey(university.publicId || university.imageUrl),
   }
 }

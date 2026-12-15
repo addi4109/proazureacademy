@@ -19,7 +19,7 @@ export function publicInitiative(initiative) {
   return {
     slug: initiative.slug,
     title: initiative.title,
-    frameworkImageUrl: imageUrlForKey(initiative.frameworkPublicId) || initiative.frameworkImageUrl || '',
+    frameworkImageUrl: imageUrlForKey(initiative.frameworkPublicId || initiative.frameworkImageUrl),
     programs: (initiative.programs || []).map((program) => ({
       id: program._id.toString(),
       name: program.name,

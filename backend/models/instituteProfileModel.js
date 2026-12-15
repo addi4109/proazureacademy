@@ -20,7 +20,7 @@ export function publicInstituteProfile(profile) {
     location: String(profile.location || ''),
     departments: String(profile.departments || ''),
     coursesOffered: String(profile.coursesOffered || ''),
-    logoUrl: imageUrlForKey(profile.publicId) || String(profile.logoUrl || ''),
+    logoUrl: imageUrlForKey(profile.publicId || profile.logoUrl),
     createdAt: profile.createdAt || null,
   }
 }

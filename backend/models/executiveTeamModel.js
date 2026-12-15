@@ -9,6 +9,6 @@ export function publicMember(member) {
     name: member.name,
     designation: member.designation,
     about: String(member.about || ''),
-    imageUrl: imageUrlForKey(member.publicId) || member.imageUrl || '',
+    imageUrl: imageUrlForKey(member.publicId || member.imageUrl),
   }
 }
