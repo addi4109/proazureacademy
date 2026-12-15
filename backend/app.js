@@ -13,7 +13,7 @@ import { requestIdMiddleware, securityHeaders } from './middlewares/securityHead
 import { corsMiddleware } from './middlewares/cors.middleware.js'
 import { contentSecurityPolicy } from './middlewares/csp.middleware.js'
 import { csrfProtection } from './middlewares/csrf.middleware.js'
-import { apiRateLimit } from './middlewares/rateLimit.middleware.js'
+import { apiRateLimit, imageRateLimit } from './middlewares/rateLimit.middleware.js'
 import { runWithRequestContext } from './lib/requestContext.js'
 
 export function createApp() {
@@ -28,7 +28,11 @@ export function createApp() {
   app.use(contentSecurityPolicy)
   app.use(requestLogger)
   app.use(securityTelemetryMiddleware)
-  app.use('/api', apiRateLimit)
+  app.use('/api', (req, res, next) => {
+    if (req.path === '/images' || req.path.startsWith('/images/')) return next()
+    return apiRateLimit(req, res, next)
+  })
+  app.use('/api/images', imageRateLimit)
   app.use(csrfProtection)
   app.use(express.json({ limit: '10mb' }))
   app.use('/api', apiRoutes)

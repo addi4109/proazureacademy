@@ -2,6 +2,16 @@ import { config } from '../config.js'
 import { rateLimitBuckets } from '../models/rateLimitModel.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
 
+function getClientIp(req) {
+  const cf = req.headers?.['cf-connecting-ip']
+  if (cf) return String(cf).trim()
+  const real = req.headers?.['x-real-ip']
+  if (real) return String(real).trim()
+  const forwarded = req.headers?.['x-forwarded-for']
+  if (forwarded) return String(forwarded).split(',')[0].trim()
+  return String(req.ip || req.socket?.remoteAddress || 'unknown')
+}
+
 function positiveNumber(value, fallback) {
   const parsed = Number(value)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
@@ -22,7 +32,7 @@ export function createRateLimit({
 
   return async function rateLimit(req, res, next) {
     const now = Date.now()
-    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown')
+    const ip = getClientIp(req)
     const windowStart = Math.floor(now / limitWindow) * limitWindow
     const resetAt = windowStart + limitWindow
     const bucketId = `${limitName}:${ip}:${windowStart}`
@@ -73,10 +83,17 @@ export function createRateLimit({
 }
 
 export const apiRateLimit = createRateLimit({
-  name: 'api',
+  name: 'api-v2',
   windowMs: 15 * 60_000,
   max: 1200,
   message: 'Too many requests. Please try again later.',
+})
+
+export const imageRateLimit = createRateLimit({
+  name: 'image',
+  windowMs: 15 * 60_000,
+  max: 10000,
+  message: 'Too many image requests. Please try again later.',
 })
 
 export const authRateLimit = createRateLimit({
