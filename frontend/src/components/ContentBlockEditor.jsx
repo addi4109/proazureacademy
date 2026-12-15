@@ -65,15 +65,21 @@ export default function ContentBlockEditor({
   useEffect(() => { sectionsRef.current = sections }, [sections])
 
     function updateBlock(id, updater) {
-    onBlocksChange(blocksRef.current.map((block) => (block.id === id ? updater(block) : block)))
+    const nextBlocks = blocksRef.current.map((block) => (block.id === id ? updater(block) : block))
+    blocksRef.current = nextBlocks
+    onBlocksChange(nextBlocks)
   }
 
   function addBlock(type) {
-    onBlocksChange([...blocksRef.current, createBlock(type)])
+    const nextBlocks = [...blocksRef.current, createBlock(type)]
+    blocksRef.current = nextBlocks
+    onBlocksChange(nextBlocks)
   }
 
   function removeBlock(id) {
-    onBlocksChange(blocksRef.current.filter((block) => block.id !== id))
+    const nextBlocks = blocksRef.current.filter((block) => block.id !== id)
+    blocksRef.current = nextBlocks
+    onBlocksChange(nextBlocks)
   }
 
   function moveBlock(index, direction) {
@@ -83,6 +89,7 @@ export default function ContentBlockEditor({
     const nextBlocks = [...blocksRef.current]
     const [moved] = nextBlocks.splice(index, 1)
     nextBlocks.splice(targetIndex, 0, moved)
+    blocksRef.current = nextBlocks
     onBlocksChange(nextBlocks)
   }
 
@@ -147,11 +154,15 @@ export default function ContentBlockEditor({
   }
 
   function updateSection(id, updater) {
-    onSectionsChange?.(sectionsRef.current.map((section) => (section.id === id ? updater(section) : section)))
+    const nextSections = sectionsRef.current.map((section) => (section.id === id ? updater(section) : section))
+    sectionsRef.current = nextSections
+    onSectionsChange?.(nextSections)
   }
 
   function removeSection(id) {
-    onSectionsChange?.(sectionsRef.current.filter((section) => section.id !== id))
+    const nextSections = sectionsRef.current.filter((section) => section.id !== id)
+    sectionsRef.current = nextSections
+    onSectionsChange?.(nextSections)
   }
 
   function moveSection(index, direction) {
@@ -161,6 +172,7 @@ export default function ContentBlockEditor({
     const nextSections = [...sectionsRef.current]
     const [moved] = nextSections.splice(index, 1)
     nextSections.splice(targetIndex, 0, moved)
+    sectionsRef.current = nextSections
     onSectionsChange?.(nextSections)
   }
 
@@ -399,9 +411,13 @@ export default function ContentBlockEditor({
                           type="text"
                           value={question.question || ''}
                           onChange={(event) => {
-                            const next = [...(block.questions || [])]
-                            next[questionIndex] = { ...next[questionIndex], question: event.target.value }
-                            updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                            const value = event.target.value
+                            updateBlock(block.id, (current) => {
+                              const next = [...(current.questions || [])]
+                              if (!next[questionIndex]) return current
+                              next[questionIndex] = { ...next[questionIndex], question: value }
+                              return { ...current, questions: next }
+                            })
                           }}
                         />
                       </div>
@@ -412,11 +428,16 @@ export default function ContentBlockEditor({
                             value={option}
                             placeholder={`Option ${optionIndex + 1}`}
                             onChange={(event) => {
-                              const next = [...(block.questions || [])]
-                              const options = [...(next[questionIndex].options || [])]
-                              options[optionIndex] = event.target.value
-                              next[questionIndex] = { ...next[questionIndex], options }
-                              updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                              const value = event.target.value
+                              updateBlock(block.id, (current) => {
+                                const next = [...(current.questions || [])]
+                                const q = next[questionIndex]
+                                if (!q) return current
+                                const options = [...(q.options || [])]
+                                options[optionIndex] = value
+                                next[questionIndex] = { ...q, options }
+                                return { ...current, questions: next }
+                              })
                             }}
                           />
                           <label>
@@ -425,9 +446,12 @@ export default function ContentBlockEditor({
                               name={`answer-${block.id}-${questionIndex}`}
                               checked={Number(question.answerIndex) === optionIndex}
                               onChange={() => {
-                                const next = [...(block.questions || [])]
-                                next[questionIndex] = { ...next[questionIndex], answerIndex: optionIndex }
-                                updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                                updateBlock(block.id, (current) => {
+                                  const next = [...(current.questions || [])]
+                                  if (!next[questionIndex]) return current
+                                  next[questionIndex] = { ...next[questionIndex], answerIndex: optionIndex }
+                                  return { ...current, questions: next }
+                                })
                               }}
                             />
                             Correct
@@ -435,10 +459,14 @@ export default function ContentBlockEditor({
                           <button
                             type="button"
                             onClick={() => {
-                              const next = [...(block.questions || [])]
-                              const options = (next[questionIndex].options || []).filter((_, index) => index !== optionIndex)
-                              next[questionIndex] = { ...next[questionIndex], options }
-                              updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                              updateBlock(block.id, (current) => {
+                                const next = [...(current.questions || [])]
+                                const q = next[questionIndex]
+                                if (!q) return current
+                                const options = (q.options || []).filter((_, index) => index !== optionIndex)
+                                next[questionIndex] = { ...q, options }
+                                return { ...current, questions: next }
+                              })
                             }}
                           >
                             ×
@@ -449,12 +477,16 @@ export default function ContentBlockEditor({
                         <button
                           type="button"
                           onClick={() => {
-                            const next = [...(block.questions || [])]
-                            next[questionIndex] = {
-                              ...next[questionIndex],
-                              options: [...(next[questionIndex].options || []), ''],
-                            }
-                            updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                            updateBlock(block.id, (current) => {
+                              const next = [...(current.questions || [])]
+                              const q = next[questionIndex]
+                              if (!q) return current
+                              next[questionIndex] = {
+                                ...q,
+                                options: [...(q.options || []), ''],
+                              }
+                              return { ...current, questions: next }
+                            })
                           }}
                         >
                           Add Option
@@ -462,8 +494,10 @@ export default function ContentBlockEditor({
                         <button
                           type="button"
                           onClick={() => {
-                            const next = (block.questions || []).filter((_, index) => index !== questionIndex)
-                            updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                            updateBlock(block.id, (current) => ({
+                              ...current,
+                              questions: (current.questions || []).filter((_, index) => index !== questionIndex),
+                            }))
                           }}
                         >
                           Remove Question
@@ -474,8 +508,10 @@ export default function ContentBlockEditor({
                   <button
                     type="button"
                     onClick={() => {
-                      const next = [...(block.questions || []), { id: createId(), question: '', options: ['', ''], answerIndex: 0 }]
-                      updateBlock(block.id, (current) => ({ ...current, questions: next }))
+                      updateBlock(block.id, (current) => ({
+                        ...current,
+                        questions: [...(current.questions || []), { id: createId(), question: '', options: ['', ''], answerIndex: 0 }],
+                      }))
                     }}
                   >
                     Add Question
