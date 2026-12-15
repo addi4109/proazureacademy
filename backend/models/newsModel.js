@@ -9,7 +9,7 @@ export function publicNews(news) {
     slug: news.slug || news._id.toString(),
     title: news.title,
     summary: news.summary || '',
-    imageUrl: imageUrlForKey(news.publicId) || news.imageUrl || '',
+    imageUrl: imageUrlForKey(news.publicId || news.imageUrl),
     content: news.content || '',
     createdAt: news.createdAt ? news.createdAt.toISOString() : '',
   }

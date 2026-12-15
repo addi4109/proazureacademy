@@ -53,6 +53,11 @@ export async function uploadBufferToS3({ key, buffer, contentType }) {
   return { storageProvider: 's3', bucket: targetBucket, key, visibility: 'private' }
 }
 
+export async function getObjectFromS3(key) {
+  const client = s3Client()
+  return client.send(new GetObjectCommand({ Bucket: activeBucket(), Key: key }))
+}
+
 export async function fetchObjectFromS3(key) {
   const client = s3Client()
   const response = await client.send(new GetObjectCommand({ Bucket: activeBucket(), Key: key }))
