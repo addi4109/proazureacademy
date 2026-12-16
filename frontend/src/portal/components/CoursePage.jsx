@@ -795,19 +795,27 @@ export default function CoursePage({ courseId }) {
     }
   }
 
-  function collectChapterBlocks(chapter) {
+  function collectChapterBlockEntries(chapter) {
     const sections = Array.isArray(chapter?.sections) ? chapter.sections : []
-    const blockLists = sections.length
-      ? sections.map((section) => (Array.isArray(section?.blocks) ? section.blocks : []))
-      : [Array.isArray(chapter?.blocks) ? chapter.blocks : []]
-    return blockLists.flat()
+    if (sections.length) {
+      return sections.flatMap((section, sectionIndex) => {
+        const label = section?.title
+          ? `Section ${sectionIndex + 1} (${section.title})`
+          : `Section ${sectionIndex + 1}`
+        return (Array.isArray(section?.blocks) ? section.blocks : []).map((block) => ({ block, label }))
+      })
+    }
+    return (Array.isArray(chapter?.blocks) ? chapter.blocks : []).map((block) => ({
+      block,
+      label: 'the chapter content',
+    }))
   }
 
   async function markCurrentComplete() {
     if (completedChapters.includes(activeChapter) || savingProgress) return
 
     const chapter = getChapters()[activeChapter]
-    const blocks = collectChapterBlocks(chapter)
+    const entries = collectChapterBlockEntries(chapter)
 
     if (getQuizQuestions(chapter).length) {
       const result = getQuizResult(quizResults, activeChapter)
@@ -823,41 +831,49 @@ export default function CoursePage({ courseId }) {
       }
     }
 
-    const quizBlocks = blocks.filter(
-      (block) =>
+    const quizEntries = entries.filter(
+      ({ block }) =>
         block?.type === 'quiz' &&
         String(block?.id || '').trim() &&
         getBlockQuizQuestions(block).length,
     )
-    for (const quizBlock of quizBlocks) {
+    for (const { block: quizBlock, label } of quizEntries) {
       const result = quizResults?.[`q:${quizBlock.id}`] || null
       const percentage = Number(result?.percentage || 0)
       if (!(Boolean(result?.passed) || percentage >= QUIZ_PASS_PERCENTAGE)) {
+        const name = quizBlock.title
+          ? `Quiz "${quizBlock.title}"`
+          : `Quiz (${getBlockQuizQuestions(quizBlock).length} questions)`
         window.alert(
           result
-            ? `You scored ${percentage}% on "${quizBlock.title || 'the quiz'}". Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this chapter complete.`
-            : `Complete "${quizBlock.title || 'the quiz'}" before you mark this chapter complete.`,
+            ? `You scored ${percentage}% on ${name} in ${label}. Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this chapter complete.`
+            : `Complete ${name} in ${label} before you mark this chapter complete.`,
         )
         return
       }
     }
 
-    const codeBlocks = blocks.filter((block) => block?.type === 'code-practice' && String(block?.id || '').trim())
-    for (const codeBlock of codeBlocks) {
+    const codeEntries = entries.filter(
+      ({ block }) => block?.type === 'code-practice' && String(block?.id || '').trim(),
+    )
+    for (const { block: codeBlock, label } of codeEntries) {
+      const name = codeBlock.title
+        ? `Coding question "${codeBlock.title}"`
+        : 'Coding question'
       try {
         const data = await fetchCodePracticeSubmissions(courseId, codeBlock.id, authUser)
         const bestScore = Number(data?.bestScore || 0)
         if (bestScore < CODE_PRACTICE_PASS_PERCENTAGE) {
           window.alert(
             bestScore > 0
-              ? `Your best score for "${codeBlock.title || 'the coding question'}" is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this chapter complete.`
-              : `Submit a solution for "${codeBlock.title || 'the coding question'}" before you mark this chapter complete.`,
+              ? `Your best score for ${name} in ${label} is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this chapter complete.`
+              : `Submit a solution for ${name} in ${label} before you mark this chapter complete.`,
           )
           return
         }
       } catch {
         window.alert(
-          `Could not check your submission for "${codeBlock.title || 'the coding question'}". Check your connection and try again.`,
+          `Could not check your submission for ${name} in ${label}. Check your connection and try again.`,
         )
         return
       }
