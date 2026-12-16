@@ -17,6 +17,14 @@ import {
 const APPROVAL_IN_PROGRESS_MESSAGE =
   'Your account approval is still in process. You will be able to log in once an administrator activates your account.'
 
+function getApprovalCheckMessage(error) {
+  const reason = String(error?.message || '').trim()
+  if (/too many requests/i.test(reason)) {
+    return 'Too many requests right now. Please wait a few minutes and try again.'
+  }
+  return 'We could not confirm your account approval status. Please try again.'
+}
+
 function getLoginErrorMessage(error) {
   if (error?.code === 'auth/invalid-email' || error?.code === 'auth/invalid-credential') {
     return 'Invalid email or password.'
@@ -86,11 +94,11 @@ export default function LoginPage() {
           name: user.displayName || '',
           firebaseUid: user.uid,
         })
-      } catch {
+      } catch (statusError) {
         await signOut(firebaseAuth).catch(() => undefined)
         setNotice({
           title: 'Could not verify your account',
-          message: 'We could not confirm your account approval status. Please try again.',
+          message: getApprovalCheckMessage(statusError),
         })
         return
       }
@@ -151,11 +159,11 @@ export default function LoginPage() {
         name: user.displayName || '',
         firebaseUid: user.uid,
       })
-    } catch {
+    } catch (statusError) {
       await signOut(firebaseAuth).catch(() => undefined)
       setNotice({
         title: 'Could not verify your account',
-        message: 'We could not confirm your account approval status. Please try again.',
+        message: getApprovalCheckMessage(statusError),
       })
       return false
     }

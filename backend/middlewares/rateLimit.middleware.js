@@ -85,7 +85,7 @@ export function createRateLimit({
 export const apiRateLimit = createRateLimit({
   name: 'api-v2',
   windowMs: 15 * 60_000,
-  max: 1200,
+  max: 6000,
   message: 'Too many requests. Please try again later.',
 })
 
