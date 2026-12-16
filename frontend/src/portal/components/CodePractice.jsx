@@ -4,6 +4,7 @@ import {
   runCodePractice,
   submitCodePractice,
   fetchCodePracticeSubmissions,
+  fetchProgrammingQuestion,
 } from '../lib/executiveTeam.js'
 
 const MONACO_LANGUAGE = {
@@ -25,6 +26,10 @@ function getLanguageDefault(language) {
   return map[language] || ''
 }
 
+function hasText(value) {
+  return String(value ?? '').trim().length > 0
+}
+
 export default function CodePractice({ courseId, question, user }) {
   const configuredLanguage = question?.language || 'Python'
   const [language, setLanguage] = useState(configuredLanguage)
@@ -38,6 +43,7 @@ export default function CodePractice({ courseId, question, user }) {
   const [error, setError] = useState('')
   const [submissions, setSubmissions] = useState([])
   const [bestScore, setBestScore] = useState(0)
+  const [questionDetails, setQuestionDetails] = useState(null)
 
   useEffect(() => {
     if (!user || !courseId || !question?.id) return
@@ -48,6 +54,31 @@ export default function CodePractice({ courseId, question, user }) {
       })
       .catch(() => {})
   }, [courseId, question?.id, user])
+
+  useEffect(() => {
+    const programmingQuestionId = question?.programmingQuestionId
+    if (!programmingQuestionId || !user) {
+      setQuestionDetails(null)
+      return undefined
+    }
+    let active = true
+    fetchProgrammingQuestion(programmingQuestionId, user)
+      .then((data) => {
+        if (active) setQuestionDetails(data?.question || null)
+      })
+      .catch(() => {
+        if (active) setQuestionDetails(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [question?.programmingQuestionId, user])
+
+  const sampleInput = String(questionDetails ? (questionDetails.sampleInput ?? '') : (question?.sampleInput ?? '')).trim()
+  const sampleOutput = String(questionDetails ? (questionDetails.sampleOutput ?? '') : (question?.sampleOutput ?? '')).trim()
+  const explanation = String(questionDetails ? (questionDetails.explanation ?? '') : (question?.explanation ?? '')).trim()
+  const hasSampleInput = hasText(sampleInput)
+  const hasSampleOutput = hasText(sampleOutput)
 
   async function handleRun() {
     const textarea = document.getElementById('code-practice-stdin')
@@ -104,6 +135,30 @@ export default function CodePractice({ courseId, question, user }) {
           style={{ whiteSpace: 'pre-wrap' }}
           dangerouslySetInnerHTML={{ __html: question.description }}
         />
+      )}
+
+      {hasSampleInput || hasSampleOutput ? (
+        <div className={`code-practice__sample${hasSampleInput && hasSampleOutput ? '' : ' code-practice__sample--single'}`}>
+          {hasSampleInput && (
+            <div>
+              <strong>Sample input</strong>
+              <pre>{sampleInput}</pre>
+            </div>
+          )}
+          {hasSampleOutput && (
+            <div>
+              <strong>Sample output</strong>
+              <pre>{sampleOutput}</pre>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {hasText(explanation) && (
+        <details className="code-practice__explanation">
+          <summary>Explanation</summary>
+          <p>{explanation}</p>
+        </details>
       )}
 
       <div className="code-practice__controls">

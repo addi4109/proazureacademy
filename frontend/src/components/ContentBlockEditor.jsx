@@ -421,6 +421,9 @@ export default function ContentBlockEditor({
                                 description: selected.statement || current.description,
                                 difficulty: selected.difficulty || current.difficulty,
                                 maxMarks: Number.isFinite(Number(selected.marks)) ? Number(selected.marks) : current.maxMarks,
+                                sampleInput: selected.sampleInput || '',
+                                sampleOutput: selected.sampleOutput || '',
+                                explanation: selected.explanation || '',
                               }
                             : {}),
                         }))

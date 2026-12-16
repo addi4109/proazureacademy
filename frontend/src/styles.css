@@ -87335,3 +87335,28 @@ textarea:focus {
     min-width: 100%;
   }
 }
+
+.code-practice__sample--single {
+  grid-template-columns: 1fr;
+}
+
+.code-practice__explanation {
+  margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  padding: 0.85rem 1rem;
+}
+
+.code-practice__explanation summary {
+  cursor: pointer;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.code-practice__explanation p {
+  margin: 0.75rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
