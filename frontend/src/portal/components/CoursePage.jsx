@@ -21,6 +21,9 @@ import EmptyState from './EmptyState.jsx'
 import { CourseDetailSkeleton } from './PortalSkeleton.jsx'
 import { QUIZ_PROGRESS_KEY, getScopedStorageKey, loadJson, saveJson } from '../../lib/userData.js'
 
+const QUIZ_PASS_PERCENTAGE = 80
+const CODE_PRACTICE_PASS_PERCENTAGE = 70
+
 function readScopedJson(baseKey, fallback, user = firebaseAuth.currentUser) {
   return loadJson(getScopedStorageKey(baseKey, user), fallback)
 }
@@ -414,7 +417,7 @@ function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNe
   }
 
   if (result) {
-    const passed = Number(result.percentage) >= 80
+    const passed = Number(result.percentage) >= QUIZ_PASS_PERCENTAGE
     const selectedAnswers =
       result.answers && typeof result.answers === 'object' && !Array.isArray(result.answers)
         ? result.answers
@@ -793,11 +796,11 @@ export default function CoursePage({ courseId }) {
   }
 
   function collectChapterBlocks(chapter) {
-    const blocks = [...(Array.isArray(chapter?.blocks) ? chapter.blocks : [])]
-    for (const section of Array.isArray(chapter?.sections) ? chapter.sections : []) {
-      blocks.push(...(Array.isArray(section?.blocks) ? section.blocks : []))
-    }
-    return blocks
+    const sections = Array.isArray(chapter?.sections) ? chapter.sections : []
+    const blockLists = sections.length
+      ? sections.map((section) => (Array.isArray(section?.blocks) ? section.blocks : []))
+      : [Array.isArray(chapter?.blocks) ? chapter.blocks : []]
+    return blockLists.flat()
   }
 
   async function markCurrentComplete() {
@@ -808,33 +811,54 @@ export default function CoursePage({ courseId }) {
 
     if (getQuizQuestions(chapter).length) {
       const result = getQuizResult(quizResults, activeChapter)
-      const passed = Boolean(result?.passed) || Number(result?.percentage || 0) >= 80
+      const percentage = Number(result?.percentage || 0)
+      const passed = Boolean(result?.passed) || percentage >= QUIZ_PASS_PERCENTAGE
       if (!passed) {
-        window.alert('Please complete the quiz or the coding question in this course to continue.')
+        window.alert(
+          result
+            ? `You scored ${percentage}% on the chapter quiz. Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this chapter complete.`
+            : 'Take the chapter quiz before you mark this chapter complete.',
+        )
         return
       }
     }
 
-    const quizBlocks = blocks.filter((block) => block?.type === 'quiz' && getBlockQuizQuestions(block).length)
+    const quizBlocks = blocks.filter(
+      (block) =>
+        block?.type === 'quiz' &&
+        String(block?.id || '').trim() &&
+        getBlockQuizQuestions(block).length,
+    )
     for (const quizBlock of quizBlocks) {
       const result = quizResults?.[`q:${quizBlock.id}`] || null
-      if (!(Number(result?.percentage || 0) >= 80)) {
-        window.alert('Please complete the quiz or the coding question in this course to continue.')
+      const percentage = Number(result?.percentage || 0)
+      if (!(Boolean(result?.passed) || percentage >= QUIZ_PASS_PERCENTAGE)) {
+        window.alert(
+          result
+            ? `You scored ${percentage}% on "${quizBlock.title || 'the quiz'}". Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this chapter complete.`
+            : `Complete "${quizBlock.title || 'the quiz'}" before you mark this chapter complete.`,
+        )
         return
       }
     }
 
-    const codeBlocks = blocks.filter((block) => block?.type === 'code-practice')
+    const codeBlocks = blocks.filter((block) => block?.type === 'code-practice' && String(block?.id || '').trim())
     for (const codeBlock of codeBlocks) {
       try {
         const data = await fetchCodePracticeSubmissions(courseId, codeBlock.id, authUser)
         const bestScore = Number(data?.bestScore || 0)
-        if (bestScore < 80) {
-          window.alert('Please complete the quiz or the coding question in this course to continue.')
+        if (bestScore < CODE_PRACTICE_PASS_PERCENTAGE) {
+          window.alert(
+            bestScore > 0
+              ? `Your best score for "${codeBlock.title || 'the coding question'}" is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this chapter complete.`
+              : `Submit a solution for "${codeBlock.title || 'the coding question'}" before you mark this chapter complete.`,
+          )
           return
         }
       } catch {
-        window.alert('Please complete the quiz or the coding question in this course to continue.')
+        window.alert(
+          `Could not check your submission for "${codeBlock.title || 'the coding question'}". Check your connection and try again.`,
+        )
         return
       }
     }

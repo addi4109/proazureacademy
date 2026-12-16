@@ -47,6 +47,36 @@ export function createSection() {
   return { id: createId(), title: '', blocks: [] }
 }
 
+// Old saved posts can miss ids or share the same id. Give every section and
+// block a unique id so updates and React keys target the right item.
+export function ensureUniqueSectionIds(sections) {
+  const usedSectionIds = new Set()
+  const uniqueId = (value, used) => {
+    const id = String(value || '').trim()
+    if (id && !used.has(id)) {
+      used.add(id)
+      return id
+    }
+    let nextId = createId()
+    while (used.has(nextId)) nextId = createId()
+    used.add(nextId)
+    return nextId
+  }
+
+  return (Array.isArray(sections) ? sections : []).map((section) => {
+    const id = uniqueId(section?.id, usedSectionIds)
+    const usedBlockIds = new Set()
+    const blocks = (Array.isArray(section?.blocks) ? section.blocks : []).map((block) => {
+      const blockId = uniqueId(block?.id, usedBlockIds)
+      return blockId === block?.id ? block : { ...block, id: blockId }
+    })
+    if (id === section?.id && blocks.every((block, index) => block === section.blocks[index])) {
+      return section
+    }
+    return { ...section, id, blocks }
+  })
+}
+
 export default function ContentBlockEditor({
   blocks,
   onBlocksChange,
@@ -64,8 +94,13 @@ export default function ContentBlockEditor({
   useEffect(() => { blocksRef.current = blocks }, [blocks])
   useEffect(() => { sectionsRef.current = sections }, [sections])
 
-    function updateBlock(id, updater) {
-    const nextBlocks = blocksRef.current.map((block) => (block.id === id ? updater(block) : block))
+  function updateBlock(id, updater) {
+    let matched = false
+    const nextBlocks = blocksRef.current.map((block) => {
+      if (matched || block.id !== id) return block
+      matched = true
+      return updater(block)
+    })
     blocksRef.current = nextBlocks
     onBlocksChange(nextBlocks)
   }
@@ -153,14 +188,16 @@ export default function ContentBlockEditor({
     }))
   }
 
-  function updateSection(id, updater) {
-    const nextSections = sectionsRef.current.map((section) => (section.id === id ? updater(section) : section))
+  function updateSectionAt(index, updater) {
+    const nextSections = sectionsRef.current.map((section, sectionIndex) =>
+      sectionIndex === index ? updater(section) : section,
+    )
     sectionsRef.current = nextSections
     onSectionsChange?.(nextSections)
   }
 
-  function removeSection(id) {
-    const nextSections = sectionsRef.current.filter((section) => section.id !== id)
+  function removeSection(index) {
+    const nextSections = sectionsRef.current.filter((_, sectionIndex) => sectionIndex !== index)
     sectionsRef.current = nextSections
     onSectionsChange?.(nextSections)
   }
@@ -231,7 +268,7 @@ export default function ContentBlockEditor({
           <div className="content-editor__empty">No components added yet. Choose a component and click Add.</div>
         ) : (
           blocks.map((block, index) => (
-            <div className="content-editor__block" key={block.id}>
+            <div className="content-editor__block" key={block.id || `block-${index}`}>
               <div className="content-editor__block-header">
                 <span className="content-editor__badge">
                   {block.type === 'table' || block.rows?.length
@@ -348,12 +385,19 @@ export default function ContentBlockEditor({
                 <div className="content-editor__upload">
                   <input
                     type="file"
-                    accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx"
+                    accept="image/*,video/*"
                     onChange={(event) => {
-                      const file = event.target.files?.[0] || null
+                      const input = event.target
+                      const file = input.files?.[0] || null
+                      if (file && !/^(image|video)\//i.test(String(file.type || ''))) {
+                        window.alert('Only image and video files can be uploaded.')
+                        input.value = ''
+                        return
+                      }
                       updateBlock(block.id, (current) => ({ ...current, file, value: file?.name || '' }))
                     }}
                   />
+                  <span className="content-editor__upload-hint">Images and videos only.</span>
                   {block.value && <span className="content-editor__file-name">{block.value}</span>}
                 </div>
               )}
@@ -527,14 +571,16 @@ export default function ContentBlockEditor({
       {sections.length > 0 && onSectionsChange && (
         <div className="content-editor__sections">
           {sections.map((section, index) => (
-            <div className="chapter-sections__section" key={section.id}>
+            <div className="chapter-sections__section" key={section.id || `section-${index}`}>
               <div className="chapter-sections__header">
                 <span className="chapter-sections__number">Section {index + 1}</span>
                 <input
                   type="text"
                   value={section.title}
                   placeholder={`Section ${index + 1} title`}
-                  onChange={(event) => updateSection(section.id, (current) => ({ ...current, title: event.target.value }))}
+                  onChange={(event) =>
+                    updateSectionAt(index, (current) => ({ ...current, title: event.target.value }))
+                  }
                 />
                 <div className="chapter-sections__actions">
                   <button type="button" onClick={() => moveSection(index, -1)} disabled={index === 0}>
@@ -550,17 +596,17 @@ export default function ContentBlockEditor({
                   <button
                     className="chapter-sections__remove"
                     type="button"
-                    onClick={() => removeSection(section.id)}
+                    onClick={() => removeSection(index)}
                   >
                     Remove
                   </button>
                 </div>
               </div>
 
-                            <ContentBlockEditor
+              <ContentBlockEditor
                 compact
                 blocks={section.blocks || []}
-                onBlocksChange={(blocks) => updateSection(section.id, (current) => ({ ...current, blocks }))}
+                onBlocksChange={(blocks) => updateSectionAt(index, (current) => ({ ...current, blocks }))}
                 programmingQuestions={programmingQuestions}
                 fetchProgrammingQuestions={fetchProgrammingQuestions}
                 onProgrammingQuestionsLoaded={onProgrammingQuestionsLoaded}

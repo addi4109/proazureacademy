@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import ContentBlockEditor, { createSection } from '../../components/ContentBlockEditor.jsx'
+import ContentBlockEditor, { createSection, ensureUniqueSectionIds } from '../../components/ContentBlockEditor.jsx'
 import DashboardPageLoader from '../../components/DashboardPageLoader.jsx'
 import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import PlacementsTab from './PlacementsTab.jsx'
@@ -2468,7 +2468,7 @@ export default function AdminDashboard() {
         time: stored[index]?.time || '',
         description: stored[index]?.description || '',
         blocks: Array.isArray(stored[index]?.blocks) ? stored[index].blocks : [],
-        sections: Array.isArray(stored[index]?.sections) ? stored[index].sections : [],
+        sections: ensureUniqueSectionIds(stored[index]?.sections),
         quiz: stored[index]?.quiz || { questions: [] },
       })),
     )
