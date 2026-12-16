@@ -36,6 +36,22 @@ function normalizeQuizResults(value) {
   return value
 }
 
+function normalizeCompletedSections(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const next = {}
+  for (const [chapterKey, list] of Object.entries(value)) {
+    const chapterIndex = Number(chapterKey)
+    if (!Number.isInteger(chapterIndex) || chapterIndex < 0 || !Array.isArray(list)) continue
+    const indexes = [...new Set(
+      list
+        .map((item) => Number(item))
+        .filter((item) => Number.isInteger(item) && item >= 0),
+    )].sort((first, second) => first - second)
+    if (indexes.length) next[String(chapterIndex)] = indexes
+  }
+  return next
+}
+
 function courseChapters(course) {
   return Array.isArray(course?.chapterDetails) ? course.chapterDetails : []
 }
@@ -55,9 +71,10 @@ function completionPercentage(completedChapters, chapterCount) {
 
 function buildProgress(enrollment, chapterCount) {
   const completedChapters = normalizeCompletedChapters(enrollment?.completedChapters)
+  const completedSections = normalizeCompletedSections(enrollment?.completedSections)
   const quizResults = normalizeQuizResults(enrollment?.quizResults)
   const percentage = completionPercentage(completedChapters, chapterCount)
-  return { completedChapters, quizResults, percentage, completion: percentage }
+  return { completedChapters, completedSections, quizResults, percentage, completion: percentage }
 }
 
 function filterQuizQuestions(source) {
@@ -218,8 +235,20 @@ export async function saveLearningProgress(req, res) {
 
   const chapterCount = await findCourseChapterCount(courseId)
   const completedChapters = normalizeCompletedChapters(req.body.completedChapters)
+  const existingEnrollment = await findEnrollment(accountId, courseId)
 
-  await saveEnrollmentFields(accountId, courseId, { completedChapters })
+  const fields = { completedChapters }
+  if (req.body?.completedSections && typeof req.body.completedSections === 'object') {
+    const mergedSections = normalizeCompletedSections(existingEnrollment?.completedSections)
+    const incomingSections = normalizeCompletedSections(req.body.completedSections)
+    for (const [chapterKey, list] of Object.entries(incomingSections)) {
+      mergedSections[chapterKey] = [...new Set([...(mergedSections[chapterKey] || []), ...list])]
+        .sort((first, second) => first - second)
+    }
+    fields.completedSections = mergedSections
+  }
+
+  await saveEnrollmentFields(accountId, courseId, fields)
 
   if (chapterCount > 0 && completedChapters.length >= chapterCount) {
     try {

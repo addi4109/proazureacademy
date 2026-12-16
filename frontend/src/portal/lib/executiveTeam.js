@@ -978,13 +978,17 @@ export function fetchLearningProgress(courseId, user = firebaseAuth.currentUser)
   return authenticatedRequest(`/v1/learning/progress/${encodeURIComponent(courseId)}`, {}, user)
 }
 
-export function saveLearningProgress(courseId, completedChapters, user = firebaseAuth.currentUser) {
+export function saveLearningProgress(courseId, completedChapters, user = firebaseAuth.currentUser, completedSections = null) {
+  const payload = { completedChapters }
+  if (completedSections && typeof completedSections === 'object') {
+    payload.completedSections = completedSections
+  }
   return authenticatedRequest(
     `/v1/learning/progress/${encodeURIComponent(courseId)}`,
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ completedChapters }),
+      body: JSON.stringify(payload),
     },
     user,
   )

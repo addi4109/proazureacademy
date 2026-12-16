@@ -60,6 +60,20 @@ function normalizeCompletedChapters(progress) {
     .sort((first, second) => first - second)
 }
 
+function normalizeCompletedSections(progress) {
+  const source = progress?.completedSections
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return {}
+  const next = {}
+  for (const [chapterKey, list] of Object.entries(source)) {
+    if (!Array.isArray(list)) continue
+    const indexes = [...new Set(list.map(Number))]
+      .filter((index) => Number.isInteger(index) && index >= 0)
+      .sort((first, second) => first - second)
+    if (indexes.length) next[String(chapterKey)] = indexes
+  }
+  return next
+}
+
 function getQuizResult(quizResults, chapterIndex) {
   if (!quizResults || typeof quizResults !== 'object' || Array.isArray(quizResults)) return null
   return quizResults[String(chapterIndex)] || quizResults[chapterIndex] || null
@@ -686,6 +700,7 @@ export default function CoursePage({ courseId }) {
   const [activeSection, setActiveSection] = useState(0)
   const [activeTab, setActiveTab] = useState('content')
   const [completedChapters, setCompletedChapters] = useState([])
+  const [completedSections, setCompletedSections] = useState({})
   const [quizResults, setQuizResults] = useState({})
   const [certificateReady, setCertificateReady] = useState(false)
   const [showWelcome, setShowWelcome] = useState(false)
@@ -765,6 +780,9 @@ export default function CoursePage({ courseId }) {
 
   function applyServerProgress(progress) {
     setCompletedChapters(normalizeCompletedChapters(progress))
+    if (progress?.completedSections !== undefined) {
+      setCompletedSections(normalizeCompletedSections(progress))
+    }
     if (progress?.quizResults && typeof progress.quizResults === 'object') {
       setQuizResults(progress.quizResults)
     }
@@ -812,12 +830,36 @@ export default function CoursePage({ courseId }) {
   }
 
   async function markCurrentComplete() {
-    if (completedChapters.includes(activeChapter) || savingProgress) return
+    if (savingProgress) return
 
-    const chapter = getChapters()[activeChapter]
-    const entries = collectChapterBlockEntries(chapter)
+    const chapters = getChapters()
+    const chapter = chapters[activeChapter]
+    const sections = getSections(activeChapter)
+    const sectionIndex = sections.length ? Math.min(activeSection, sections.length - 1) : 0
+    const doneSectionIndexes = completedSections[String(activeChapter)] || []
+    const sectionDone = sections.length
+      ? completedChapters.includes(activeChapter) || doneSectionIndexes.includes(sectionIndex)
+      : completedChapters.includes(activeChapter)
 
-    if (getQuizQuestions(chapter).length) {
+    if (sectionDone) return
+
+    const sectionLabel = sections[sectionIndex]?.title
+      ? `Section ${sectionIndex + 1} (${sections[sectionIndex].title})`
+      : `Section ${sectionIndex + 1}`
+    const entries = sections.length
+      ? (Array.isArray(sections[sectionIndex]?.blocks) ? sections[sectionIndex].blocks : []).map(
+          (block) => ({ block, label: sectionLabel }),
+        )
+      : collectChapterBlockEntries(chapter)
+
+    const nextSectionIndexes = sections.length
+      ? [...new Set([...doneSectionIndexes, sectionIndex])].sort((first, second) => first - second)
+      : []
+    const chapterFinished =
+      !sections.length || sections.every((_, index) => nextSectionIndexes.includes(index))
+    const completeScope = sections.length ? 'section' : 'chapter'
+
+    if (chapterFinished && getQuizQuestions(chapter).length) {
       const result = getQuizResult(quizResults, activeChapter)
       const percentage = Number(result?.percentage || 0)
       const passed = Boolean(result?.passed) || percentage >= QUIZ_PASS_PERCENTAGE
@@ -846,8 +888,8 @@ export default function CoursePage({ courseId }) {
           : `Quiz (${getBlockQuizQuestions(quizBlock).length} questions)`
         window.alert(
           result
-            ? `You scored ${percentage}% on ${name} in ${label}. Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this chapter complete.`
-            : `Complete ${name} in ${label} before you mark this chapter complete.`,
+            ? `You scored ${percentage}% on ${name} in ${label}. Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this ${completeScope} complete.`
+            : `Complete ${name} in ${label} before you mark this ${completeScope} complete.`,
         )
         return
       }
@@ -866,8 +908,8 @@ export default function CoursePage({ courseId }) {
         if (bestScore < CODE_PRACTICE_PASS_PERCENTAGE) {
           window.alert(
             bestScore > 0
-              ? `Your best score for ${name} in ${label} is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this chapter complete.`
-              : `Submit a solution for ${name} in ${label} before you mark this chapter complete.`,
+              ? `Your best score for ${name} in ${label} is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this ${completeScope} complete.`
+              : `Submit a solution for ${name} in ${label} before you mark this ${completeScope} complete.`,
           )
           return
         }
@@ -879,26 +921,33 @@ export default function CoursePage({ courseId }) {
       }
     }
 
-    const nextCompleted = [...new Set([...completedChapters, activeChapter])].sort(
-      (first, second) => first - second,
-    )
+    const nextCompleted = chapterFinished
+      ? [...new Set([...completedChapters, activeChapter])].sort((first, second) => first - second)
+      : completedChapters
+    const nextSections = sections.length
+      ? { ...completedSections, [String(activeChapter)]: nextSectionIndexes }
+      : completedSections
     setSavingProgress(true)
     setProgressError('')
 
     try {
-      const progress = await saveLearningProgress(courseId, nextCompleted, authUser)
+      const progress = await saveLearningProgress(
+        courseId,
+        nextCompleted,
+        authUser,
+        sections.length ? nextSections : null,
+      )
       const serverCompleted = normalizeCompletedChapters(progress)
       applyServerProgress(progress)
 
-      const chapters = getChapters()
-      if (chapters.length && serverCompleted.length >= chapters.length && !certificateReady) {
+      const chaptersNow = getChapters()
+      if (chaptersNow.length && serverCompleted.length >= chaptersNow.length && !certificateReady) {
         const certificate = await issueServerCertificateForCourse(courseId, authUser, nextCompleted)
         if (certificate) setCertificateReady(true)
       }
 
-      const sectionCount = getSections(activeChapter).length
-      const atChapterEnd = sectionCount === 0 || activeSection >= sectionCount - 1
-      if (atChapterEnd && getQuizQuestions(getChapters()[activeChapter]).length) {
+      const atChapterEnd = sections.length === 0 || sectionIndex >= sections.length - 1
+      if (chapterFinished && atChapterEnd && getQuizQuestions(getChapters()[activeChapter]).length) {
         setActiveTab('quiz')
         scrollToContent()
       }
@@ -971,6 +1020,7 @@ export default function CoursePage({ courseId }) {
       setAuthReady(true)
       if (!currentUser) {
         setCompletedChapters([])
+        setCompletedSections({})
         setQuizResults({})
         setCertificateReady(false)
       }
@@ -1010,6 +1060,7 @@ export default function CoursePage({ courseId }) {
 
         setCourse(courseData)
         setCompletedChapters(serverCompleted)
+        setCompletedSections(normalizeCompletedSections(progressData))
         setQuizResults(
           progressData?.quizResults && typeof progressData.quizResults === 'object'
             ? progressData.quizResults
@@ -1147,7 +1198,14 @@ export default function CoursePage({ courseId }) {
   const activeSectionIndex = sections.length ? Math.min(activeSection, sections.length - 1) : 0
   const currentSection = sections[activeSectionIndex] || null
   const currentQuizQuestions = getQuizQuestions(chapter)
-  const isCurrentComplete = completedChapters.includes(activeChapter)
+  const completedSectionIndexes = !sections.length
+    ? []
+    : completedChapters.includes(activeChapter)
+      ? sections.map((_, index) => index)
+      : completedSections[String(activeChapter)] || []
+  const isCurrentComplete = sections.length
+    ? completedSectionIndexes.includes(activeSectionIndex)
+    : completedChapters.includes(activeChapter)
   const isFinalSection = !sections.length || activeSectionIndex === sections.length - 1
   const canGoNext =
     !isFinalSection ||
