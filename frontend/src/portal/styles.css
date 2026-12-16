@@ -16281,11 +16281,6 @@ textarea:focus {
     color: var(--white);
     font-size: 0.88rem;
   }
-    border: 1px solid var(--navy);
-    background: var(--navy);
-    color: var(--white);
-    font-size: 0.88rem;
-  }
 
   .code-practice__controls .admin-button--secondary {
     background: var(--white);
