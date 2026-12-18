@@ -882,15 +882,22 @@ export function loadProfileFromDb(accountId) {
 
 export function saveProfileToDb(accountId, profile) {
   if (!accountId) return Promise.resolve(null)
-  return getFirebaseAuthToken().then((authToken) =>
-    request(`/profiles/${encodeURIComponent(accountId)}`, {
-      method: 'PUT',
-      authToken,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profile }),
-      timeoutMs: 10000,
-    }).then((data) => data.profile || null),
-  )
+  const save = () =>
+    getFirebaseAuthToken().then((authToken) =>
+      request(`/profiles/${encodeURIComponent(accountId)}`, {
+        method: 'PUT',
+        authToken,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile }),
+        timeoutMs: 30000,
+      }).then((data) => data.profile || null),
+    )
+  // A slow connection can drop the first try. Retry once before giving up.
+  return save().catch((error) => {
+    const retryable = error?.status === 0 || error?.status === 502 || error?.status === 503 || error?.status === 504
+    if (!retryable) throw error
+    return save()
+  })
 }
 
 export function saveProfileRoleToDb(accountId, role) {

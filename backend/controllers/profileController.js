@@ -1,5 +1,4 @@
 import { asyncHandler } from '../middlewares/asyncHandler.js'
-import { config } from '../config.js'
 import { profilesModel, publicProfile } from '../models/profileModel.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
@@ -150,14 +149,6 @@ export const saveProfile = asyncHandler(async (req, res) => {
   const values = readProfile(req.body, req.firebaseUser?.email)
   const existing = await profilesModel.findOne({ accountId })
 
-  function isFinalYearStudent(course, studentClass) {
-    const normalizedCourse = String(course || '').trim()
-    const normalizedClass = String(studentClass || '').trim()
-    return (
-      (normalizedCourse === 'Diploma' && normalizedClass === 'Third Year') ||
-      (normalizedCourse === 'Degree' && normalizedClass === 'Final Year')
-    )
-  }
   const email = values.email || String(existing?.email || '').trim().toLowerCase()
   const role = await resolveAuthoritativeRole(req, existing?.role)
   const instituteFields = await resolveInstituteFields(accountId, role, email, existing)
@@ -165,20 +156,9 @@ export const saveProfile = asyncHandler(async (req, res) => {
   values.role = role
   Object.assign(values, instituteFields)
 
-  const isStudentFinalYear = role === 'Student' && isFinalYearStudent(values.course, values.class)
-  const delay = Number(config.studentGraduationDeletionDelayMs) || 365 * 24 * 60 * 60 * 1000
-  let accountExpiryAt = existing?.accountExpiryAt ? new Date(existing.accountExpiryAt) : null
-  if (role === 'Student') {
-    if (isStudentFinalYear) {
-      if (!accountExpiryAt || Number.isNaN(accountExpiryAt.getTime())) {
-        accountExpiryAt = new Date(Date.now() + delay)
-      }
-    } else {
-      accountExpiryAt = null
-    }
-  } else {
-    accountExpiryAt = null
-  }
+  // Accounts are not deleted automatically. Clear any old expiry date so a
+  // student who was scheduled for deletion is no longer marked for it.
+  const accountExpiryAt = null
   values.accountExpiryAt = accountExpiryAt
 
   await profilesModel.updateOne(

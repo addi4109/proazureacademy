@@ -10,6 +10,35 @@ const classOptionsByCourse = {
   Degree: ['First Year', 'Second Year', 'Third Year', 'Final Year'],
 }
 
+function resizeImageFile(file, maxSize = 512) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('read_failed'))
+    reader.onload = () => {
+      const image = new Image()
+      image.onerror = () => reject(new Error('load_failed'))
+      image.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(image.width, image.height))
+        const width = Math.max(1, Math.round(image.width * scale))
+        const height = Math.max(1, Math.round(image.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const context = canvas.getContext('2d')
+        if (!context) {
+          resolve(String(reader.result || ''))
+          return
+        }
+        context.drawImage(image, 0, 0, width, height)
+        const type = file.type === 'image/png' || file.type === 'image/gif' ? 'image/png' : 'image/jpeg'
+        resolve(canvas.toDataURL(type, 0.85))
+      }
+      image.src = String(reader.result || '')
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
 const profileOptions = [
   'Teaching & Education',
   'Research & Publications',
@@ -99,7 +128,7 @@ export default function UserProfilePage({
     })
   }
 
-  function handleImageChange(event) {
+    async function handleImageChange(event) {
     if (!isEditing) return
 
     const file = event.target.files?.[0]
@@ -110,20 +139,22 @@ export default function UserProfilePage({
       event.target.value = ''
       return
     }
-
     if (file.size > 5 * 1024 * 1024) {
       setImageError('Profile image must be smaller than 5 MB.')
       event.target.value = ''
       return
     }
 
-    const reader = new FileReader()
-    reader.onload = () => {
-      setProfile((current) => ({ ...current, image: String(reader.result || '') }))
+    try {
+      // Shrink the image before saving. A large photo makes the profile
+      // request too big and the save can fail.
+      const image = await resizeImageFile(file)
+      setProfile((current) => ({ ...current, image }))
       setImageError('')
       setSaveMessage('')
+    } catch {
+      setImageError('Could not read the image. Please choose another file.')
     }
-    reader.readAsDataURL(file)
     event.target.value = ''
   }
 

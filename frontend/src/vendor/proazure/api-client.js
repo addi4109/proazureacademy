@@ -65,6 +65,9 @@ export function createApiClient({
       if (error?.name === 'AbortError') {
         throw new ApiClientError('Request timed out. Please try again.')
       }
+      if (error instanceof TypeError) {
+        throw new ApiClientError('Could not reach the server. Check your internet connection and try again.')
+      }
       throw error
     } finally {
       if (timeoutId) clearTimeout(timeoutId)

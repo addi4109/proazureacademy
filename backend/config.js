@@ -371,7 +371,7 @@ export const config = {
   dataLifecycleWorkerEnabled: parseBoolean(process.env.DATA_LIFECYCLE_WORKER_ENABLED, true),
   dataLifecycleMaxAttempts: parsePositiveInt(process.env.DATA_LIFECYCLE_MAX_ATTEMPTS, 5),
   studentGraduationDeletionDelayMs: parsePositiveInt(process.env.STUDENT_GRADUATION_DELETION_DELAY_MS, 365 * 24 * 60 * 60 * 1000),
-  studentGraduationWorkerEnabled: parseBoolean(process.env.STUDENT_GRADUATION_WORKER_ENABLED, true),
+  studentGraduationWorkerEnabled: parseBoolean(process.env.STUDENT_GRADUATION_WORKER_ENABLED, false),
   studentGraduationWorkerIntervalMs: parsePositiveInt(process.env.STUDENT_GRADUATION_WORKER_INTERVAL_MS, 24 * 60 * 60 * 1000),
   securityAuditEnabled: parseBoolean(process.env.SECURITY_AUDIT_ENABLED, true),
   securityTelemetryEnabled: parseBoolean(process.env.SECURITY_TELEMETRY_ENABLED, true),
