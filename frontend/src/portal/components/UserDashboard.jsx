@@ -395,7 +395,10 @@ export default function UserDashboard() {
     (profileSteps.filter(Boolean).length / profileSteps.length) * 100,
   )
   const isFirstLogin = Boolean(user) && !hasShownProfilePrompt(user)
-  const profileGateActive = isFirstLogin && profileCompletion < 100 && !profileLoading
+  // Keep other tabs locked until the profile is 100% complete, even after the
+  // first-login prompt was shown or if a field is cleared later.
+  const profileGateActive = Boolean(user) && profileCompletion < 100 && !profileLoading
+  const visibleTab = profileGateActive ? 'profile' : activeTab
   const dashboardCards = [
     { id: 'my-learnings', label: 'My Learning', count: enrolledCourseIds.length, Icon: LearningsIcon },
     { id: 'training-programs', label: 'Training Programs', count: 0, Icon: TrainingIcon },
@@ -540,14 +543,14 @@ export default function UserDashboard() {
         <div className="student-content">
           {dashboardLoading ? (
             <DashboardSkeleton />
-          ) : activeTab === 'profile' ? (
+          ) : visibleTab === 'profile' ? (
             <UserProfilePage
               user={user}
               profile={profile}
               setProfile={setProfile}
               completion={profileCompletion}
             />
-          ) : activeTab === 'dashboard' ? (
+          ) : visibleTab === 'dashboard' ? (
             <>
               <section className="student-page-card student-profile-card" style={{ position: 'relative' }}>
                 {profile?.accountExpiryAt && (
@@ -656,7 +659,7 @@ export default function UserDashboard() {
                 )}
               </section>
             </>
-          ) : activeTab === 'my-learnings' ? (
+          ) : visibleTab === 'my-learnings' ? (
             <section className="student-page-card student-learnings-page">
               <div className="student-card__header">
                 <div>
@@ -747,7 +750,7 @@ export default function UserDashboard() {
                 </EmptyState>
               )}
             </section>
-          ) : activeTab === 'courses' ? (
+          ) : visibleTab === 'courses' ? (
             <StudentCoursesPage
               courses={allCourses}
               enrolledCourseIds={enrolledCourseIds}
@@ -756,13 +759,13 @@ export default function UserDashboard() {
               onEnroll={handleOpenCourse}
               onRetry={handleCoursesRetry}
             />
-          ) : activeTab === 'online-session' ? (
+          ) : visibleTab === 'online-session' ? (
             <OnlineSessionsPage />
-          ) : activeTab === 'my-certificate' ? (
+          ) : visibleTab === 'my-certificate' ? (
             <MyCertificatesPage onCertificatesChange={handleCertificatesChange} />
-          ) : activeTab === 'help' ? (
+          ) : visibleTab === 'help' ? (
             <HelpPage user={user} profile={profile} portalType="Student" />
-          ) : activeTab === 'training-programs' ? (
+          ) : visibleTab === 'training-programs' ? (
             <section className="student-page-card my-trainings-page">
               <div className="student-card__header">
                 <div>
