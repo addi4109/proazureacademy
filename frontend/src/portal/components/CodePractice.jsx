@@ -108,9 +108,13 @@ export default function CodePractice({ courseId, question, user }) {
     try {
       const data = await submitCodePractice({ courseId, questionId: question.id, language, code }, user)
       setSubmitResult(data?.result || null)
-      const refreshed = await fetchCodePracticeSubmissions(courseId, question.id, user)
-      setSubmissions(Array.isArray(refreshed?.submissions) ? refreshed.submissions : [])
-      setBestScore(Number(refreshed?.bestScore || 0))
+      try {
+        const refreshed = await fetchCodePracticeSubmissions(courseId, question.id, user)
+        setSubmissions(Array.isArray(refreshed?.submissions) ? refreshed.submissions : [])
+        setBestScore(Number(refreshed?.bestScore || 0))
+      } catch {
+        // The submission was saved. Keep showing the result if history refresh fails.
+      }
     } catch (requestError) {
       setError(requestError?.message || 'Could not submit code.')
     } finally {

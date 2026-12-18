@@ -160,7 +160,7 @@ export const runProgrammingCode = asyncHandler(async (req, res) => {
   }
 
   try {
-    const result = await executeCode({ language, sourceCode, stdin })
+    const result = await executeCode({ language, code: sourceCode, stdin })
     res.json({ result })
   } catch (error) {
     throw error

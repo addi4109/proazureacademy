@@ -143,6 +143,9 @@ function sanitizeBlocks(blocks) {
         difficulty,
         maxMarks: Number.isFinite(Number(block?.maxMarks)) ? Number(block.maxMarks) : 10,
         programmingQuestionId: String(block?.programmingQuestionId || '').slice(0, 120),
+        sampleInput: String(block?.sampleInput || '').slice(0, 3000),
+        sampleOutput: String(block?.sampleOutput || '').slice(0, 3000),
+        explanation: String(block?.explanation || '').slice(0, 5000),
       })
     }
 

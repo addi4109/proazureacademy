@@ -25,6 +25,16 @@ function createTableRows() {
   ]
 }
 
+function hasConfiguredTestCases(testCases) {
+  return (
+    Array.isArray(testCases) &&
+    testCases.some(
+      (testCase) =>
+        String(testCase?.input ?? '').trim() || String(testCase?.expectedOutput ?? '').trim(),
+    )
+  )
+}
+
 function createBlock(type) {
   return {
     id: createId(),
@@ -404,7 +414,7 @@ export default function ContentBlockEditor({
 
               {block.type === 'code-practice' && (
                 <div className="content-editor__code-practice">
-                                    <div className="contact-field">
+                  <div className="contact-field">
                     <label>Programming Question ({programmingQuestions.length})</label>
                     <select
                       value={block.programmingQuestionId || ''}
@@ -424,6 +434,20 @@ export default function ContentBlockEditor({
                                 sampleInput: selected.sampleInput || '',
                                 sampleOutput: selected.sampleOutput || '',
                                 explanation: selected.explanation || '',
+                                ...(hasConfiguredTestCases(current.testCases)
+                                  ? {}
+                                  : {
+                                      testCases:
+                                        selected.sampleInput || selected.sampleOutput
+                                          ? [
+                                              {
+                                                input: selected.sampleInput || '',
+                                                expectedOutput: selected.sampleOutput || '',
+                                                hidden: false,
+                                              },
+                                            ]
+                                          : current.testCases,
+                                    }),
                               }
                             : {}),
                         }))
@@ -436,6 +460,86 @@ export default function ContentBlockEditor({
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div className="contact-field">
+                    <label>Expected Test Cases</label>
+                    <div className="code-practice-testcases">
+                      {(block.testCases || []).map((testCase, testCaseIndex) => (
+                        <div className="code-practice-testcase" key={testCaseIndex}>
+                          <textarea
+                            rows="2"
+                            placeholder="Input (STDIN)"
+                            value={testCase.input || ''}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              updateBlock(block.id, (current) => {
+                                const next = [...(current.testCases || [])]
+                                if (!next[testCaseIndex]) return current
+                                next[testCaseIndex] = { ...next[testCaseIndex], input: value }
+                                return { ...current, testCases: next }
+                              })
+                            }}
+                          />
+                          <textarea
+                            rows="2"
+                            placeholder="Expected Output"
+                            value={testCase.expectedOutput || ''}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              updateBlock(block.id, (current) => {
+                                const next = [...(current.testCases || [])]
+                                if (!next[testCaseIndex]) return current
+                                next[testCaseIndex] = { ...next[testCaseIndex], expectedOutput: value }
+                                return { ...current, testCases: next }
+                              })
+                            }}
+                          />
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(testCase.hidden)}
+                              onChange={(event) => {
+                                const value = event.target.checked
+                                updateBlock(block.id, (current) => {
+                                  const next = [...(current.testCases || [])]
+                                  if (!next[testCaseIndex]) return current
+                                  next[testCaseIndex] = { ...next[testCaseIndex], hidden: value }
+                                  return { ...current, testCases: next }
+                                })
+                              }}
+                            />
+                            Hidden
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateBlock(block.id, (current) => ({
+                                ...current,
+                                testCases: (current.testCases || []).filter(
+                                  (_, index) => index !== testCaseIndex,
+                                ),
+                              }))
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateBlock(block.id, (current) => ({
+                            ...current,
+                            testCases: [
+                              ...(current.testCases || []),
+                              { input: '', expectedOutput: '', hidden: false },
+                            ],
+                          }))
+                        }}
+                      >
+                        Add Test Case
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

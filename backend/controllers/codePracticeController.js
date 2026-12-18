@@ -40,9 +40,13 @@ function checkRateLimit(accountId) {
 }
 
 function normalizeOutput(value) {
-  return String(value || '')
+  return String(value ?? '')
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
+    .replace(/\u00a0/g, ' ')
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/, ''))
+    .join('\n')
     .trim()
 }
 
@@ -165,9 +169,16 @@ export const submitCodePractice = asyncHandler(async (req, res) => {
   const question = findCodePracticeQuestion(course, questionId)
   if (!question) return res.status(404).json({ error: 'Code practice question not found.' })
 
-  const testCases = Array.isArray(question.testCases) ? question.testCases : []
+  const rawTestCases = Array.isArray(question.testCases) ? question.testCases : []
+  // Ignore empty test case rows left behind by older course content.
+  const testCases = rawTestCases.filter(
+    (testCase) =>
+      String(testCase?.input ?? '').trim() || String(testCase?.expectedOutput ?? '').trim(),
+  )
   if (!testCases.length) {
-    return res.status(400).json({ error: 'This question has no test cases configured.' })
+    return res.status(400).json({
+      error: 'This question has no test cases with input or expected output configured.',
+    })
   }
 
   const runLanguage = language || String(question.language || '').trim()
