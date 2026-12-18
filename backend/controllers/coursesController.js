@@ -77,14 +77,12 @@ function readTableRows(block) {
 function sanitizeTableRows(rows) {
   if (!Array.isArray(rows)) return []
 
-  const limitedRows = rows.slice(0, 30).map((row) =>
-    Array.isArray(row)
-      ? row.slice(0, 10).map((cell) => String(cell || '').slice(0, 500))
-      : [],
+  const cleanRows = rows.map((row) =>
+    Array.isArray(row) ? row.map((cell) => String(cell || '')) : [],
   )
-  const columnCount = limitedRows.reduce((max, row) => Math.max(max, row.length), 0)
+  const columnCount = cleanRows.reduce((max, row) => Math.max(max, row.length), 0)
 
-  return limitedRows.map((row) =>
+  return cleanRows.map((row) =>
     Array.from({ length: columnCount }, (_, index) => row[index] || ''),
   )
 }
@@ -92,7 +90,7 @@ function sanitizeTableRows(rows) {
 function sanitizeBlocks(blocks) {
   if (!Array.isArray(blocks)) return []
 
-  return blocks.slice(0, 50).map((block) => {
+  return blocks.map((block) => {
     const rows = sanitizeTableRows(readTableRows(block))
     const type = blockTypes.has(block?.type) ? block.type : rows.length ? 'table' : 'description'
     const quiz = type === 'quiz' ? sanitizeQuiz({ questions: block?.questions }) : null
@@ -100,25 +98,25 @@ function sanitizeBlocks(blocks) {
     const sanitized = {
       id: String(block?.id || ''),
       type,
-      value: String(block?.value || '').slice(0, 5000),
+      value: String(block?.value || ''),
       items: Array.isArray(block?.items)
-        ? block.items.map((item) => String(item || '').slice(0, 500)).filter(Boolean)
+        ? block.items.map((item) => String(item || '')).filter(Boolean)
         : [],
       rows,
-      fileName: String(block?.fileName || '').slice(0, 300),
-      assetField: String(block?.assetField || '').slice(0, 120),
-      url: String(block?.url || '').slice(0, 1000),
-      publicId: String(block?.publicId || '').slice(0, 300),
-      mimeType: String(block?.mimeType || '').slice(0, 120),
-      resourceType: String(block?.resourceType || '').slice(0, 120),
+      fileName: String(block?.fileName || ''),
+      assetField: String(block?.assetField || ''),
+      url: String(block?.url || ''),
+      publicId: String(block?.publicId || ''),
+      mimeType: String(block?.mimeType || ''),
+      resourceType: String(block?.resourceType || ''),
       ...(quiz
         ? {
-            title: String(block?.title || '').slice(0, 300),
+            title: String(block?.title || ''),
             questions: quiz.questions,
           }
         : {}),
       ...(type === 'code'
-        ? { questionId: String(block?.questionId || '').slice(0, 120) }
+        ? { questionId: String(block?.questionId || '') }
         : {}),
     }
 
@@ -128,24 +126,24 @@ function sanitizeBlocks(blocks) {
       const language = languages.includes(block?.language) ? block.language : 'Python'
       const difficulty = difficulties.includes(block?.difficulty) ? block.difficulty : 'Easy'
       const testCases = Array.isArray(block?.testCases)
-        ? block.testCases.slice(0, 50).map((tc) => ({
-            input: String(tc?.input || '').slice(0, 5000),
-            expectedOutput: String(tc?.expectedOutput || '').slice(0, 5000),
+        ? block.testCases.map((tc) => ({
+            input: String(tc?.input || ''),
+            expectedOutput: String(tc?.expectedOutput || ''),
             hidden: Boolean(tc?.hidden),
           }))
         : []
 
       Object.assign(sanitized, {
-        title: String(block?.title || '').slice(0, 300),
+        title: String(block?.title || ''),
         language,
-        description: String(block?.description || '').slice(0, 5000),
+        description: String(block?.description || ''),
         testCases,
         difficulty,
         maxMarks: Number.isFinite(Number(block?.maxMarks)) ? Number(block.maxMarks) : 10,
-        programmingQuestionId: String(block?.programmingQuestionId || '').slice(0, 120),
-        sampleInput: String(block?.sampleInput || '').slice(0, 3000),
-        sampleOutput: String(block?.sampleOutput || '').slice(0, 3000),
-        explanation: String(block?.explanation || '').slice(0, 5000),
+        programmingQuestionId: String(block?.programmingQuestionId || ''),
+        sampleInput: String(block?.sampleInput || ''),
+        sampleOutput: String(block?.sampleOutput || ''),
+        explanation: String(block?.explanation || ''),
       })
     }
 
@@ -157,17 +155,16 @@ function sanitizeQuiz(quiz) {
   const source = Array.isArray(quiz) ? quiz : quiz?.questions
   const questions = Array.isArray(source)
     ? source
-      .slice(0, 20)
       .map((question) => {
         const options = Array.isArray(question?.options)
-          ? question.options.slice(0, 6).map((option) => String(option || '').slice(0, 500))
+          ? question.options.map((option) => String(option || ''))
           : []
         const parsedAnswerIndex = Number(question?.answerIndex)
         const answerIndex = Number.isInteger(parsedAnswerIndex) ? parsedAnswerIndex : 0
 
         return {
           id: String(question?.id || ''),
-          question: String(question?.question || '').slice(0, 1000),
+          question: String(question?.question || ''),
           options,
           answerIndex: answerIndex >= 0 && answerIndex < options.length ? answerIndex : 0,
         }
@@ -181,15 +178,15 @@ function sanitizeQuiz(quiz) {
 function sanitizeChapters(chapters) {
   if (!Array.isArray(chapters)) return []
 
-  return chapters.slice(0, 50).map((chapter) => ({
-    title: String(chapter?.title || '').slice(0, 300),
-    time: String(chapter?.time || '').slice(0, 120),
-    description: String(chapter?.description || '').slice(0, 5000),
+  return chapters.map((chapter) => ({
+    title: String(chapter?.title || ''),
+    time: String(chapter?.time || ''),
+    description: String(chapter?.description || ''),
     blocks: sanitizeBlocks(chapter?.blocks),
     sections: Array.isArray(chapter?.sections)
-      ? chapter.sections.slice(0, 50).map((section) => ({
+      ? chapter.sections.map((section) => ({
         id: String(section?.id || ''),
-        title: String(section?.title || '').slice(0, 300),
+        title: String(section?.title || ''),
         blocks: sanitizeBlocks(section?.blocks),
       }))
       : [],

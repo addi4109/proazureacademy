@@ -192,7 +192,6 @@ export default function QuizEditor({
               <button
                 className="quiz-editor__add-option"
                 type="button"
-                disabled={question.options.length >= 6}
                 onClick={() => addOption(question.id)}
               >
                 Add option
