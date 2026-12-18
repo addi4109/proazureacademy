@@ -690,6 +690,34 @@ function CourseBlock({ block }) {
   return null
 }
 
+function getPositionKey(courseId) {
+  return `proazure-course-position:${courseId}`
+}
+
+function loadCoursePosition(courseId) {
+  try {
+    const raw = sessionStorage.getItem(getPositionKey(courseId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    return {
+      chapter: Number.isInteger(parsed.chapter) && parsed.chapter >= 0 ? parsed.chapter : 0,
+      section: Number.isInteger(parsed.section) && parsed.section >= 0 ? parsed.section : 0,
+      tab: parsed.tab === 'files' || parsed.tab === 'quiz' ? parsed.tab : 'content',
+    }
+  } catch {
+    return null
+  }
+}
+
+function saveCoursePosition(courseId, position) {
+  try {
+    sessionStorage.setItem(getPositionKey(courseId), JSON.stringify(position))
+  } catch {
+    // Ignore storage errors (private mode, full storage).
+  }
+}
+
 const welcomeImages = [welcomeImage, welcomeImage2, welcomeImage3, welcomeImage4, welcomeImage5]
 
 export default function CoursePage({ courseId }) {
@@ -1067,9 +1095,28 @@ export default function CoursePage({ courseId }) {
             : {},
         )
         setCertificateReady(Boolean(certificateData))
-        setActiveChapter(0)
-        setActiveSection(0)
-        setActiveTab('content')
+
+        const savedPosition = loadCoursePosition(courseId)
+        const canRestoreChapter = (index) =>
+          index >= 0 &&
+          index < chapters.length &&
+          (index === 0 || serverCompleted.includes(index) || serverCompleted.includes(index - 1))
+        const restoredChapter = savedPosition && canRestoreChapter(savedPosition.chapter) ? savedPosition.chapter : 0
+        const restoredSections = Array.isArray(chapters[restoredChapter]?.sections)
+          ? chapters[restoredChapter].sections
+          : []
+        const restoredSection = savedPosition
+          ? Math.min(Math.max(savedPosition.section, 0), Math.max(restoredSections.length - 1, 0))
+          : 0
+        const restoredTab =
+          savedPosition?.tab === 'files'
+            ? 'files'
+            : savedPosition?.tab === 'quiz' && getQuizQuestions(chapters[restoredChapter]).length
+              ? 'quiz'
+              : 'content'
+        setActiveChapter(restoredChapter)
+        setActiveSection(restoredSection)
+        setActiveTab(restoredTab)
 
         const welcomeRequested = new URLSearchParams(window.location.search).get('welcome') === '1'
         const welcomeSeen = localStorage.getItem(`course-welcome-seen:${courseId}`) === '1'
@@ -1097,6 +1144,11 @@ export default function CoursePage({ courseId }) {
       active = false
     }
   }, [courseId, authReady, authUser, reloadKey])
+
+  useEffect(() => {
+    if (loading || !course) return
+    saveCoursePosition(courseId, { chapter: activeChapter, section: activeSection, tab: activeTab })
+  }, [courseId, loading, course, activeChapter, activeSection, activeTab])
 
   useEffect(() => {
     if (activeTab !== 'quiz') return undefined
