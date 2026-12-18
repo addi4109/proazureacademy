@@ -737,6 +737,7 @@ export default function CoursePage({ courseId }) {
   const [authReady, setAuthReady] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
   const [progressError, setProgressError] = useState('')
+  const [notice, setNotice] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const readOnly = new URLSearchParams(window.location.search).get('readOnly') === '1'
   const contentRef = useRef(null)
@@ -892,11 +893,12 @@ export default function CoursePage({ courseId }) {
       const percentage = Number(result?.percentage || 0)
       const passed = Boolean(result?.passed) || percentage >= QUIZ_PASS_PERCENTAGE
       if (!passed) {
-        window.alert(
-          result
+        setNotice({
+          title: 'Complete the chapter quiz',
+          message: result
             ? `You scored ${percentage}% on the chapter quiz. Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this chapter complete.`
             : 'Take the chapter quiz before you mark this chapter complete.',
-        )
+        })
         return
       }
     }
@@ -914,11 +916,12 @@ export default function CoursePage({ courseId }) {
         const name = quizBlock.title
           ? `Quiz "${quizBlock.title}"`
           : `Quiz (${getBlockQuizQuestions(quizBlock).length} questions)`
-        window.alert(
-          result
+        setNotice({
+          title: 'Complete the quiz',
+          message: result
             ? `You scored ${percentage}% on ${name} in ${label}. Score at least ${QUIZ_PASS_PERCENTAGE}% to mark this ${completeScope} complete.`
             : `Complete ${name} in ${label} before you mark this ${completeScope} complete.`,
-        )
+        })
         return
       }
     }
@@ -934,17 +937,20 @@ export default function CoursePage({ courseId }) {
         const data = await fetchCodePracticeSubmissions(courseId, codeBlock.id, authUser)
         const bestScore = Number(data?.bestScore || 0)
         if (bestScore < CODE_PRACTICE_PASS_PERCENTAGE) {
-          window.alert(
-            bestScore > 0
-              ? `Your best score for ${name} in ${label} is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this ${completeScope} complete.`
-              : `Submit a solution for ${name} in ${label} before you mark this ${completeScope} complete.`,
-          )
+          setNotice({
+            title: 'Complete the coding question',
+            message:
+              bestScore > 0
+                ? `Your best score for ${name} in ${label} is ${bestScore}%. Score at least ${CODE_PRACTICE_PASS_PERCENTAGE}% to mark this ${completeScope} complete.`
+                : `Submit a solution for ${name} in ${label} before you mark this ${completeScope} complete.`,
+          })
           return
         }
       } catch {
-        window.alert(
-          `Could not check your submission for ${name} in ${label}. Check your connection and try again.`,
-        )
+        setNotice({
+          title: 'Could not check your submission',
+          message: `Could not check your submission for ${name} in ${label}. Check your connection and try again.`,
+        })
         return
       }
     }
@@ -1571,6 +1577,46 @@ export default function CoursePage({ courseId }) {
           </div>
         )}
       </section>
+      {notice && (
+        <div
+          className="auth-notice"
+          role="presentation"
+          onClick={() => setNotice(null)}
+        >
+          <div
+            className="auth-notice__dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-notice-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className="auth-notice__icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5" />
+                <path d="M12 16h.01" />
+              </svg>
+            </span>
+            <h2 id="course-notice-title">{notice.title}</h2>
+            <p>{notice.message}</p>
+            <button
+              type="button"
+              className="contact-submit auth-submit"
+              onClick={() => setNotice(null)}
+              autoFocus
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
