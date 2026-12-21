@@ -279,7 +279,7 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
     year: 'numeric',
   })
   const safeName = (value) => String(value || 'report').replace(/[^a-zA-Z0-9._-]+/g, '_')
-  const fileName = `${safeName(report.institute.name)}_${safeName(course.title)}_${role}_report.pdf`
+  const fileName = `${safeName(instituteName)}_${safeName(course.title)}_enrollment_report.pdf`
 
   res.setHeader('Content-Type', 'application/pdf')
   res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`)
@@ -385,7 +385,7 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
   // Page 1
   drawHeaderBlock()
 
-  doc.fillColor(primary).font('Helvetica-Bold').fontSize(18).text(report.title.toUpperCase(), margin, doc.y, {
+  doc.fillColor(primary).font('Helvetica-Bold').fontSize(18).text('COURSE ENROLLMENT REPORT', margin, doc.y, {
     width: contentWidth,
     align: 'center',
   })
@@ -395,7 +395,6 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
   sectionTitle('Course Information')
   const infoRows = [
     ['Course Name', course.title || 'Course'],
-    ['Role', report.roleLabel],
     ['Start Date', course.startDate || '—'],
     ['End Date', course.endDate || '—'],
     ['Report Generated', generatedDate],
@@ -414,17 +413,16 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
     tableY += 26
   })
 
-  // Participant summary
+  // Student summary
   doc.y = tableY + 18
-  sectionTitle('Participant Summary')
+  sectionTitle('Student Summary')
   const cardGap = 12
-  const cardWidth = (contentWidth - cardGap * 3) / 4
+  const cardWidth = (contentWidth - cardGap * 2) / 3
   const cardHeight = 74
   const cardY = doc.y
   const cards = [
-    { label: 'Assigned', value: course.assigned, color: primary },
-    { label: 'Enrolled', value: course.enrolled, color: accent },
-    { label: 'Completed', value: course.completed, color: '#16a34a' },
+    { label: 'Total Students', value: course.assigned, color: primary },
+    { label: 'Enrolled Students', value: course.enrolled, color: accent },
     { label: 'Not Enrolled', value: course.notEnrolled, color: '#ef4444' },
   ]
   cards.forEach((card, index) => {
@@ -456,22 +454,20 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
   doc.fillColor(text).font('Helvetica-Bold').fontSize(12).text(`Course: ${course.title || 'Course'}`, margin, doc.y)
   doc.moveDown(0.6)
 
-  const colWidths = [contentWidth * 0.1, contentWidth * 0.34, contentWidth * 0.32, contentWidth * 0.24]
+  const colWidths = [contentWidth * 0.1, contentWidth * 0.6, contentWidth * 0.3]
+  const nameLabel = role === 'student' ? 'Student Name' : 'Participant Name'
   const headerHeight = 28
   let rowY = doc.y
 
   function drawTableHeader(yPos) {
     doc.save()
-    let x = margin
-    colWidths.forEach((width) => {
-      doc.rect(x, yPos, width, headerHeight).fill(primary)
-      x += width
-    })
+    doc.rect(margin, yPos, colWidths[0], headerHeight).fill(primary)
+    doc.rect(margin + colWidths[0], yPos, colWidths[1], headerHeight).fill(primary)
+    doc.rect(margin + colWidths[0] + colWidths[1], yPos, colWidths[2], headerHeight).fill(primary)
     doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10)
     doc.text('Sr. No.', margin + 6, yPos + 8, { width: colWidths[0] - 12, align: 'center' })
-    doc.text('Name', margin + colWidths[0] + 8, yPos + 8, { width: colWidths[1] - 16, align: 'left' })
-    doc.text('Email', margin + colWidths[0] + colWidths[1] + 8, yPos + 8, { width: colWidths[2] - 16, align: 'left' })
-    doc.text('Status', margin + colWidths[0] + colWidths[1] + colWidths[2] + 6, yPos + 8, { width: colWidths[3] - 12, align: 'center' })
+    doc.text(nameLabel, margin + colWidths[0] + 8, yPos + 8, { width: colWidths[1] - 16, align: 'left' })
+    doc.text('Enrollment Status', margin + colWidths[0] + colWidths[1] + 6, yPos + 8, { width: colWidths[2] - 12, align: 'center' })
     doc.restore()
   }
 
@@ -495,11 +491,9 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
     const statusColor =
       participant.status === 'Completed' ? '#16a34a' : participant.status === 'Not Completed' ? '#d97706' : '#64748b'
     doc.save()
-    let x = margin
-    colWidths.forEach((width) => {
-      doc.rect(x, rowY, width, rowHeight).stroke(border)
-      x += width
-    })
+    doc.rect(margin, rowY, colWidths[0], rowHeight).stroke(border)
+    doc.rect(margin + colWidths[0], rowY, colWidths[1], rowHeight).stroke(border)
+    doc.rect(margin + colWidths[0] + colWidths[1], rowY, colWidths[2], rowHeight).stroke(border)
     if (index % 2 === 1) {
       doc.rect(margin, rowY, contentWidth, rowHeight).fillOpacity(0.06).fill(light)
       doc.fillOpacity(1)
@@ -507,8 +501,7 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
     doc.fillColor(text).font('Helvetica').fontSize(10)
     doc.text(String(index + 1), margin + 6, rowY + 8, { width: colWidths[0] - 12, align: 'center' })
     doc.text(participant.name, margin + colWidths[0] + 8, rowY + 8, { width: colWidths[1] - 16, align: 'left' })
-    doc.text(participant.email || '—', margin + colWidths[0] + colWidths[1] + 8, rowY + 8, { width: colWidths[2] - 16, align: 'left' })
-    doc.fillColor(statusColor).font('Helvetica-Bold').text(participant.status, margin + colWidths[0] + colWidths[1] + colWidths[2] + 6, rowY + 8, { width: colWidths[3] - 12, align: 'center' })
+    doc.fillColor(statusColor).font('Helvetica-Bold').text(participant.status, margin + colWidths[0] + colWidths[1] + 6, rowY + 8, { width: colWidths[2] - 12, align: 'center' })
     doc.restore()
     rowY += rowHeight
   })
@@ -516,7 +509,7 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
   if (!course.participants.length) {
     doc.save()
     doc.rect(margin, rowY, contentWidth, 28).stroke(border)
-    doc.fillColor(muted).font('Helvetica').fontSize(10).text('No participants found for this course.', margin + 10, rowY + 8, {
+    doc.fillColor(muted).font('Helvetica').fontSize(10).text('No students found for this institute.', margin + 10, rowY + 8, {
       width: contentWidth - 20,
       align: 'center',
     })
