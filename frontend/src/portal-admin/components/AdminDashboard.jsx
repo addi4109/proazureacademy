@@ -4511,7 +4511,6 @@ export default function AdminDashboard() {
                       setReportInstituteId(event.target.value)
                       setReportData(null)
                       setReportError('')
-                      setReportViewCourse(null)
                     }}
                   >
                     <option value="">Choose an institute</option>
