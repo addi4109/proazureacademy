@@ -30,7 +30,7 @@ function hasText(value) {
   return String(value ?? '').trim().length > 0
 }
 
-export default function CodePractice({ courseId, question, user }) {
+export default function CodePractice({ courseId, question, user, readOnly = false }) {
   const configuredLanguage = question?.language || 'Python'
   const [language, setLanguage] = useState(configuredLanguage)
   const [code, setCode] = useState(getLanguageDefault(configuredLanguage))
@@ -46,14 +46,14 @@ export default function CodePractice({ courseId, question, user }) {
   const [questionDetails, setQuestionDetails] = useState(null)
 
   useEffect(() => {
-    if (!user || !courseId || !question?.id) return
+    if (readOnly || !user || !courseId || !question?.id) return
     fetchCodePracticeSubmissions(courseId, question.id, user)
       .then((data) => {
         setSubmissions(Array.isArray(data?.submissions) ? data.submissions : [])
         setBestScore(Number(data?.bestScore || 0))
       })
       .catch(() => {})
-  }, [courseId, question?.id, user])
+  }, [courseId, question?.id, user, readOnly])
 
   useEffect(() => {
     const programmingQuestionId = question?.programmingQuestionId
@@ -165,49 +165,56 @@ export default function CodePractice({ courseId, question, user }) {
         </details>
       )}
 
-      <div className="code-practice__controls">
-        <label>
-          Language
-          <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-            <option value={configuredLanguage}>{configuredLanguage}</option>
-          </select>
-        </label>
-        <button type="button" className="admin-button" onClick={handleRun} disabled={running || submitting}>
-          {running ? 'Running...' : 'Run Code'}
-        </button>
-        <button type="button" className="admin-button admin-button--secondary" onClick={handleSubmit} disabled={running || submitting}>
-          {submitting ? 'Submitting...' : 'Submit Code'}
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="code-practice__controls">
+          <label>
+            Language
+            <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+              <option value={configuredLanguage}>{configuredLanguage}</option>
+            </select>
+          </label>
+          <button type="button" className="admin-button" onClick={handleRun} disabled={running || submitting}>
+            {running ? 'Running...' : 'Run Code'}
+          </button>
+          <button type="button" className="admin-button admin-button--secondary" onClick={handleSubmit} disabled={running || submitting}>
+            {submitting ? 'Submitting...' : 'Submit Code'}
+          </button>
+        </div>
+      )}
 
       <div className="code-practice__editor">
         <Editor
           height="360px"
           language={MONACO_LANGUAGE[language] || 'python'}
           value={code}
-          onChange={(value) => setCode(value || '')}
+          onChange={(value) => {
+            if (!readOnly) setCode(value || '')
+          }}
           options={{
             lineNumbers: 'on',
             minimap: { enabled: false },
             fontSize: 14,
             automaticLayout: true,
+            readOnly,
           }}
           theme="vs-dark"
         />
       </div>
 
-      <div className="code-practice__custom-input">
-        <label htmlFor="code-practice-stdin">Custom Input (STDIN)</label>
-        <p className="code-practice__stdin-note">Note: You will not get the input automatically. Enter your input below (each value on a new line), then click Run Code.</p>
-        <textarea
-          id="code-practice-stdin"
-          ref={stdinRef}
-          defaultValue={customInput}
-          placeholder="Enter program input here..."
-          rows={4}
-          spellCheck={false}
-        />
-      </div>
+      {!readOnly && (
+        <div className="code-practice__custom-input">
+          <label htmlFor="code-practice-stdin">Custom Input (STDIN)</label>
+          <p className="code-practice__stdin-note">Note: You will not get the input automatically. Enter your input below (each value on a new line), then click Run Code.</p>
+          <textarea
+            id="code-practice-stdin"
+            ref={stdinRef}
+            defaultValue={customInput}
+            placeholder="Enter program input here..."
+            rows={4}
+            spellCheck={false}
+          />
+        </div>
+      )}
 
       {error && <p className="course-page__quiz-error">{error}</p>}
 
@@ -236,7 +243,7 @@ export default function CodePractice({ courseId, question, user }) {
         </div>
       )}
 
-      {submissions.length > 0 && (
+      {!readOnly && submissions.length > 0 && (
         <div className="code-practice__history">
           <h5>Previous Submissions</h5>
           <ul>

@@ -117,8 +117,9 @@ function getTableRows(block) {
   return []
 }
 
-function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onNext, hasNext, readOnly = false }) {
+function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onNext, hasNext, readOnly = false, hideSubmit = false }) {
   const questions = getQuizQuestions({ quiz })
+  const locked = readOnly || hideSubmit
 
   const [answers, setAnswers] = useState(() => loadQuizProgress(courseId, chapterIndex, user).answers || {})
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -233,12 +234,12 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
           })}
         </div>
         <div className="course-page__quiz-actions">
-          {!passed && (
+          {!passed && !hideSubmit && (
             <button
               className="course-page__quiz-retake"
               type="button"
               onClick={handleRetake}
-              disabled={submitting || readOnly}
+              disabled={submitting || locked}
             >
               Retake quiz
             </button>
@@ -292,7 +293,7 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
                   name={`quiz-${courseId}-${chapterIndex}-${currentIndex}`}
                   checked={answers[currentIndex] === optionIndex}
                   onChange={() => selectOption(optionIndex)}
-                  disabled={readOnly}
+                  disabled={locked}
                 />
                 <span>{renderFormattedText(option)}</span>
               </label>
@@ -319,9 +320,11 @@ function ChapterQuiz({ courseId, chapterIndex, quiz, user, result, onResult, onN
           >
             Next
           </button>
-          <button className="course-page__quiz-submit" type="submit" disabled={submitting || readOnly}>
-            {readOnly ? 'Read only' : submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
-          </button>
+          {!hideSubmit && (
+            <button className="course-page__quiz-submit" type="submit" disabled={submitting || locked}>
+              {readOnly ? 'Read only' : submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
+            </button>
+          )}
         </div>
       </form>
     </section>
@@ -352,9 +355,10 @@ function getBlockQuizQuestions(block) {
   )
 }
 
-function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNext, hasNext, readOnly = false }) {
+function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNext, hasNext, readOnly = false, hideSubmit = false }) {
   const quizId = String(block?.id || '').trim()
   const questions = getBlockQuizQuestions(block)
+  const locked = readOnly || hideSubmit
 
   const [answers, setAnswers] = useState(() => loadBlockQuizProgress(courseId, chapterIndex, quizId, user).answers || {})
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -469,12 +473,12 @@ function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNe
           })}
         </div>
         <div className="course-page__quiz-actions">
-          {!passed && (
+          {!passed && !hideSubmit && (
             <button
               className="course-page__quiz-retake"
               type="button"
               onClick={handleRetake}
-              disabled={submitting || readOnly}
+              disabled={submitting || locked}
             >
               Retake quiz
             </button>
@@ -528,7 +532,7 @@ function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNe
                   name={`quiz-${courseId}-${chapterIndex}-${quizId}-${currentIndex}`}
                   checked={answers[currentIndex] === optionIndex}
                   onChange={() => selectOption(optionIndex)}
-                  disabled={readOnly}
+                  disabled={locked}
                 />
                 <span>{renderFormattedText(option)}</span>
               </label>
@@ -555,9 +559,11 @@ function QuizBlock({ courseId, chapterIndex, block, user, result, onResult, onNe
           >
             Next
           </button>
-          <button className="course-page__quiz-submit" type="submit" disabled={submitting || readOnly}>
-            {readOnly ? 'Read only' : submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
-          </button>
+          {!hideSubmit && (
+            <button className="course-page__quiz-submit" type="submit" disabled={submitting || locked}>
+              {readOnly ? 'Read only' : submitting ? 'Submitting...' : isLastQuestion ? 'Save & Submit' : 'Save & Next'}
+            </button>
+          )}
         </div>
       </form>
     </section>
@@ -739,7 +745,9 @@ export default function CoursePage({ courseId }) {
   const [progressError, setProgressError] = useState('')
   const [notice, setNotice] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
-  const readOnly = new URLSearchParams(window.location.search).get('readOnly') === '1'
+  const searchParams = new URLSearchParams(window.location.search)
+  const readOnly = searchParams.get('readOnly') === '1'
+  const instituteView = searchParams.get('instituteView') === '1'
   const contentRef = useRef(null)
 
   function getChapters() {
@@ -756,6 +764,7 @@ export default function CoursePage({ courseId }) {
   }
 
   function isChapterUnlocked(index) {
+    if (instituteView) return true
     return index === 0 || completedChapters.includes(index) || completedChapters.includes(index - 1)
   }
 
@@ -792,6 +801,11 @@ export default function CoursePage({ courseId }) {
     if (sectionCount > 0 && activeSection < sectionCount - 1) {
       setActiveSection(activeSection + 1)
       scrollToContent()
+      return
+    }
+
+    if (instituteView) {
+      if (activeChapter < getChapters().length - 1) goToChapter(activeChapter + 1)
       return
     }
 
@@ -833,7 +847,7 @@ export default function CoursePage({ courseId }) {
 
     const serverCompleted = normalizeCompletedChapters(progress)
     const chapters = getChapters()
-    if (chapters.length && serverCompleted.length >= chapters.length && !certificateReady) {
+    if (!instituteView && chapters.length && serverCompleted.length >= chapters.length && !certificateReady) {
       issueServerCertificateForCourse(courseId, authUser, serverCompleted)
         .then((certificate) => {
           if (certificate) setCertificateReady(true)
@@ -975,7 +989,7 @@ export default function CoursePage({ courseId }) {
       applyServerProgress(progress)
 
       const chaptersNow = getChapters()
-      if (chaptersNow.length && serverCompleted.length >= chaptersNow.length && !certificateReady) {
+      if (!instituteView && chaptersNow.length && serverCompleted.length >= chaptersNow.length && !certificateReady) {
         const certificate = await issueServerCertificateForCourse(courseId, authUser, nextCompleted)
         if (certificate) setCertificateReady(true)
       }
@@ -1083,7 +1097,7 @@ export default function CoursePage({ courseId }) {
     Promise.all([
       fetchLearningCourse(courseId, authUser),
       fetchLearningProgress(courseId, authUser).catch(() => ({ completedChapters: [], quizResults: {} })),
-      fetchServerCertificate(courseId, authUser).catch(() => null),
+      instituteView ? Promise.resolve(null) : fetchServerCertificate(courseId, authUser).catch(() => null),
     ])
       .then(([courseData, progressData, certificateData]) => {
         if (!active) return
@@ -1131,7 +1145,7 @@ export default function CoursePage({ courseId }) {
           : 0
         setShowWelcome(welcomeRequested && completionPercent === 0 && !welcomeSeen)
 
-        if (!certificateData && chapters.length && serverCompleted.length >= chapters.length) {
+        if (!instituteView && !certificateData && chapters.length && serverCompleted.length >= chapters.length) {
           issueServerCertificateForCourse(courseId, authUser, serverCompleted)
             .then((certificate) => {
               if (active && certificate) setCertificateReady(true)
@@ -1265,10 +1279,11 @@ export default function CoursePage({ courseId }) {
     ? completedSectionIndexes.includes(activeSectionIndex)
     : completedChapters.includes(activeChapter)
   const isFinalSection = !sections.length || activeSectionIndex === sections.length - 1
-  const canGoNext =
-    !isFinalSection ||
-    currentQuizQuestions.length > 0 ||
-    (isCurrentComplete && activeChapter < chapters.length - 1)
+  const canGoNext = instituteView
+    ? !isFinalSection || activeChapter < chapters.length - 1
+    : !isFinalSection ||
+      currentQuizQuestions.length > 0 ||
+      (isCurrentComplete && activeChapter < chapters.length - 1)
   const canGoPrevious = activeSectionIndex > 0 || activeChapter > 0
   const courseFiles = chapters.flatMap((chapter, chapterIndex) => {
     const blockLists = [
@@ -1316,17 +1331,17 @@ export default function CoursePage({ courseId }) {
 
                 return (
                   <button
-                    className={`course-page__chapter-button${index === activeChapter ? ' course-page__chapter-button--active' : ''}${finished ? ' course-page__chapter-button--completed' : ''}${unlocked ? '' : ' course-page__chapter-button--locked'}`}
+                    className={`course-page__chapter-button${index === activeChapter ? ' course-page__chapter-button--active' : ''}${finished ? ' course-page__chapter-button--completed' : ''}${unlocked || instituteView ? '' : ' course-page__chapter-button--locked'}`}
                     key={`chapter-${index}`}
                     type="button"
-                    disabled={!unlocked}
+                    disabled={!unlocked && !instituteView}
                     onClick={() => goToChapter(index)}
                   >
                     <span>{String(index + 1).padStart(2, '0')}</span>
                     <strong>Chapter {index + 1}</strong>
                     {finished ? (
                       <small>Completed</small>
-                    ) : !unlocked ? (
+                    ) : !unlocked && !instituteView ? (
                       <small>Locked</small>
                     ) : (
                       item.time && <small>{item.time}</small>
@@ -1388,6 +1403,7 @@ export default function CoursePage({ courseId }) {
                             courseId={courseId}
                             question={block}
                             user={authUser}
+                            readOnly={instituteView}
                           />
                         ) : block?.type === 'quiz' ? (
                           <QuizBlock
@@ -1401,6 +1417,7 @@ export default function CoursePage({ courseId }) {
                             onNext={advanceAfterQuizBlock}
                             hasNext={hasNextAfterQuizBlock()}
                             readOnly={readOnly}
+                            hideSubmit={instituteView}
                           />
                         ) : (
                           <CourseBlock block={block} key={`${block.id || 'block'}-${blockIndex}`} />
@@ -1417,6 +1434,7 @@ export default function CoursePage({ courseId }) {
                           courseId={courseId}
                           question={block}
                           user={authUser}
+                          readOnly={instituteView}
                         />
                       ) : block?.type === 'quiz' ? (
                         <QuizBlock
@@ -1430,6 +1448,7 @@ export default function CoursePage({ courseId }) {
                           onNext={advanceAfterQuizBlock}
                           hasNext={hasNextAfterQuizBlock()}
                           readOnly={readOnly}
+                          hideSubmit={instituteView}
                         />
                       ) : (
                         <CourseBlock block={block} key={`${block.id || 'block'}-${index}`} />
@@ -1448,14 +1467,16 @@ export default function CoursePage({ courseId }) {
                     <span aria-hidden="true">&larr;</span> Previous
                   </button>
                   <div className="course-page__navigation-center">
-                    <button
-                      className="course-page__complete-button"
-                      type="button"
-                      disabled={isCurrentComplete || savingProgress || readOnly}
-                      onClick={markCurrentComplete}
-                    >
-                      {isCurrentComplete ? 'Completed' : savingProgress ? 'Saving...' : 'Mark as Completed'}
-                    </button>
+                    {!instituteView && (
+                      <button
+                        className="course-page__complete-button"
+                        type="button"
+                        disabled={isCurrentComplete || savingProgress || readOnly}
+                        onClick={markCurrentComplete}
+                      >
+                        {isCurrentComplete ? 'Completed' : savingProgress ? 'Saving...' : 'Mark as Completed'}
+                      </button>
+                    )}
                     <span className="course-page__nav-status">
                       Chapter {activeChapter + 1} of {chapters.length}
                       {sections.length > 0 && ` · Section ${activeSectionIndex + 1} of ${sections.length}`}
@@ -1467,7 +1488,7 @@ export default function CoursePage({ courseId }) {
                     disabled={!canGoNext}
                     onClick={handleNext}
                   >
-                    {isFinalSection && currentQuizQuestions.length ? 'Start Quiz' : 'Next'}{' '}
+                    {isFinalSection && !instituteView && currentQuizQuestions.length ? 'Start Quiz' : 'Next'}{' '}
                     <span aria-hidden="true">&rarr;</span>
                   </button>
                 </div>
@@ -1496,6 +1517,7 @@ export default function CoursePage({ courseId }) {
                       onNext={goToNextAfterQuiz}
                       hasNext={hasNextAfterQuiz()}
                       readOnly={readOnly}
+                      hideSubmit={instituteView}
                     />
                   ) : (
                     <EmptyState
@@ -1544,10 +1566,11 @@ export default function CoursePage({ courseId }) {
                 </article>
               )}
 
-              {(certificateReady ||
-                (Array.isArray(course?.chapterDetails) &&
-                  course.chapterDetails.length > 0 &&
-                  completedChapters.length >= course.chapterDetails.length)) && (
+              {!instituteView &&
+                (certificateReady ||
+                  (Array.isArray(course?.chapterDetails) &&
+                    course.chapterDetails.length > 0 &&
+                    completedChapters.length >= course.chapterDetails.length)) && (
                 <section className="course-page__certificate">
                   <div>
                     <span className="course-page__certificate-kicker">Course completed</span>

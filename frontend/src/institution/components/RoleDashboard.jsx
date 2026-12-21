@@ -875,7 +875,11 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                     <button
                       className="student-program-card__button"
                       type="button"
-                      onClick={() => window.location.assign(`/courses/${encodeURIComponent(course.id)}`)}
+                      onClick={() =>
+                        window.location.assign(
+                          `/courses/${encodeURIComponent(course.id)}?instituteView=1`,
+                        )
+                      }
                     >
                       View Course
                     </button>
