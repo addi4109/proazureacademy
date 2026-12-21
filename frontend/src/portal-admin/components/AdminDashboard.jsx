@@ -401,6 +401,7 @@ export default function AdminDashboard() {
   const [editingInstituteProfile, setEditingInstituteProfile] = useState(null)
   const [instituteLogo, setInstituteLogo] = useState(null)
   const [instituteLogoPreview, setInstituteLogoPreview] = useState('')
+  const [instituteLogoPopupError, setInstituteLogoPopupError] = useState('')
   const [instituteSaving, setInstituteSaving] = useState(false)
   const [instituteLogoDeleting, setInstituteLogoDeleting] = useState(false)
   const [instituteError, setInstituteError] = useState('')
@@ -1896,16 +1897,11 @@ export default function AdminDashboard() {
       return
     }
 
-    if (!file.type.startsWith('image/')) {
-      setInstituteError('Please choose an image file.')
-      event.target.value = ''
-      setInstituteLogo(null)
-      setInstituteLogoPreview(fallbackLogo)
-      return
-    }
-
-    if (file.size > 8 * 1024 * 1024) {
-      setInstituteError('Please choose an image smaller than 8 MB.')
+    const logoType = String(file.type || '').toLowerCase()
+    if ((logoType !== 'image/jpeg' && logoType !== 'image/png') || file.size > 200 * 1024) {
+      setInstituteLogoPopupError(
+        'Please add the logo in JPG, JPEG or PNG format only. The image must be below 200 KB.',
+      )
       event.target.value = ''
       setInstituteLogo(null)
       setInstituteLogoPreview(fallbackLogo)
@@ -6205,7 +6201,7 @@ export default function AdminDashboard() {
                             <path d="m3 17 5-4 3.5 3 3-2.5L21 18" />
                           </svg>
                           <strong>Choose Logo</strong>
-                          <small>PNG, JPG or WEBP up to 8 MB</small>
+                          <small>PNG, JPG or JPEG up to 200 KB</small>
                         </span>
                       )}
                     </label>
@@ -6214,7 +6210,7 @@ export default function AdminDashboard() {
                       className="admin-id-card__file"
                       name="photo"
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png"
                       ref={instituteLogoInputRef}
                       onChange={handleInstituteLogoChange}
                     />
@@ -6365,6 +6361,46 @@ export default function AdminDashboard() {
           </div>
         )}
       </div>
+      {instituteLogoPopupError && (
+        <div
+          className="auth-notice"
+          role="presentation"
+          onClick={() => setInstituteLogoPopupError('')}
+        >
+          <div
+            className="auth-notice__dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="institute-logo-error-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className="auth-notice__icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5" />
+                <path d="M12 16h.01" />
+              </svg>
+            </span>
+            <h2 id="institute-logo-error-title">Invalid logo</h2>
+            <p>{instituteLogoPopupError}</p>
+            <button
+              type="button"
+              className="contact-submit auth-submit"
+              onClick={() => setInstituteLogoPopupError('')}
+              autoFocus
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

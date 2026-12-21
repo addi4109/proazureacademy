@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import defaultProfileImage from '../assets/default-profile.svg'
 import { saveMyInstituteProfile } from '../lib/executiveTeam.js'
 
-const MAX_LOGO_BYTES = 8 * 1024 * 1024
+const MAX_LOGO_BYTES = 200 * 1024
+const ALLOWED_LOGO_TYPES = new Set(['image/jpeg', 'image/png'])
+const LOGO_FORMAT_ERROR =
+  'Please add the logo in JPG, JPEG or PNG format only. The image must be below 200 KB.'
 
 const profileFieldDefs = [
   { name: 'instituteType', label: 'Institute Type', placeholder: 'e.g. Engineering College' },
@@ -41,6 +44,7 @@ export default function InstituteProfilePage({
   const [draft, setDraft] = useState(() => toDraft(instituteProfile))
   const [logo, setLogo] = useState(null)
   const [logoPreview, setLogoPreview] = useState(instituteProfile?.logoUrl || '')
+  const [logoErrorPopup, setLogoErrorPopup] = useState('')
 
   useEffect(() => {
     if (!isEditing) {
@@ -69,15 +73,11 @@ export default function InstituteProfilePage({
     if (!file) return
 
     setMessage('')
-    if (!file.type.startsWith('image/')) {
-      setMessage('Please choose an image file for the logo.')
+    if (!ALLOWED_LOGO_TYPES.has(String(file.type || '').toLowerCase()) || file.size > MAX_LOGO_BYTES) {
+      setLogoErrorPopup(LOGO_FORMAT_ERROR)
       event.target.value = ''
-      return
-    }
-
-    if (file.size > MAX_LOGO_BYTES) {
-      setMessage('Please choose a logo smaller than 8 MB.')
-      event.target.value = ''
+      setLogo(null)
+      setLogoPreview(instituteProfile?.logoUrl || '')
       return
     }
 
@@ -192,7 +192,7 @@ export default function InstituteProfilePage({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png"
                 onChange={handleLogoChange}
                 disabled={!isEditing}
                 hidden
@@ -208,7 +208,7 @@ export default function InstituteProfilePage({
                   </button>
                 </div>
               )}
-              <p className="profile-editor__error">PNG, JPG or WEBP up to 8 MB.</p>
+              <p className="profile-editor__error">PNG, JPG or JPEG up to 200 KB.</p>
             </div>
 
             <div className="profile-editor__fields">
@@ -243,6 +243,46 @@ export default function InstituteProfilePage({
             </div>
           </div>
         </>
+      )}
+      {logoErrorPopup && (
+        <div
+          className="auth-notice"
+          role="presentation"
+          onClick={() => setLogoErrorPopup('')}
+        >
+          <div
+            className="auth-notice__dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="logo-error-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className="auth-notice__icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5" />
+                <path d="M12 16h.01" />
+              </svg>
+            </span>
+            <h2 id="logo-error-title">Invalid logo</h2>
+            <p>{logoErrorPopup}</p>
+            <button
+              type="button"
+              className="contact-submit auth-submit"
+              onClick={() => setLogoErrorPopup('')}
+              autoFocus
+            >
+              OK
+            </button>
+          </div>
+        </div>
       )}
     </section>
   )

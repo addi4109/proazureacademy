@@ -12,6 +12,20 @@ import {
 } from '../services/instituteIdService.js'
 
 const text = (value) => String(value || '').trim()
+const MAX_LOGO_BYTES = 200 * 1024
+const ALLOWED_LOGO_MIME_TYPES = new Set(['image/jpeg', 'image/png'])
+const LOGO_RULES_ERROR =
+  'Please add the logo in JPG, JPEG or PNG format only. The image must be below 200 KB.'
+
+function validateLogoFile(file) {
+  if (!file) return ''
+  const type = String(file.mimetype || '').toLowerCase()
+  if (!ALLOWED_LOGO_MIME_TYPES.has(type) || Number(file.size) > MAX_LOGO_BYTES) {
+    return LOGO_RULES_ERROR
+  }
+  return ''
+}
+
 const profileFields = [
   'accountInstituteId',
   'accountEmail',
@@ -171,6 +185,8 @@ export const saveMyInstituteProfile = asyncHandler(async (req, res) => {
   let publicId = profile?.publicId || ''
 
   if (req.file) {
+    const logoError = validateLogoFile(req.file)
+    if (logoError) return res.status(400).json({ error: logoError })
     const newPublicId = `institute-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`
     const uploaded = await uploadImage(req.file.buffer, newPublicId)
     logoUrl = uploaded.secure_url
@@ -258,6 +274,8 @@ export const createInstituteProfile = asyncHandler(async (req, res) => {
   let publicId = ''
 
   if (req.file) {
+    const logoError = validateLogoFile(req.file)
+    if (logoError) return res.status(400).json({ error: logoError })
     const newPublicId = `institute-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`
     const uploaded = await uploadImage(req.file.buffer, newPublicId)
     logoUrl = uploaded.secure_url
@@ -298,6 +316,8 @@ export const updateInstituteProfile = asyncHandler(async (req, res) => {
   let publicId = profile.publicId || ''
 
   if (req.file) {
+    const logoError = validateLogoFile(req.file)
+    if (logoError) return res.status(400).json({ error: logoError })
     const newPublicId = `institute-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`
     const uploaded = await uploadImage(req.file.buffer, newPublicId)
     logoUrl = uploaded.secure_url
