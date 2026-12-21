@@ -3302,32 +3302,12 @@ export default function AdminDashboard() {
                           <td>{ticket.userName} ({ticket.email})</td>
                           <td>{ticket.portalType}</td>
                           <td>{ticket.subject}</td>
-                          <td>
-                            <select
-                              value={ticket.status}
-                              onChange={async (event) => {
-                                try {
-                                  const updated = await updateSupportTicketStatus(
-                                    ticket._id || ticket.id,
-                                    event.target.value,
-                                  )
-                                  setSupportTickets((current) =>
-                                    current.map((item) =>
-                                      (item._id || item.id) === (ticket._id || ticket.id)
-                                        ? { ...item, ...updated }
-                                        : item,
-                                    ),
-                                  )
-                                } catch (updateError) {
-                                  window.alert(updateError?.message || 'Could not update ticket status.')
-                                }
-                              }}
-                            >
-                              <option value="Open">Open</option>
-                              <option value="In Progress">In Progress</option>
-                              <option value="Resolved">Resolved</option>
-                              <option value="Closed">Closed</option>
-                            </select>
+                                                    <td>
+                            <span
+                              className={`support-ticket-status support-ticket-status--${String(ticket.status || 'open').toLowerCase().replace(/\s+/g, '-')}`}
+                            >
+                              {ticket.status}
+                            </span>
                           </td>
                           <td>{ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : ''}</td>
                           <td>
