@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import defaultProfileImage from '../assets/default-profile.svg'
+import LoadingSpinner from '../../components/LoadingSpinner.jsx'
 import { saveMyInstituteProfile } from '../lib/executiveTeam.js'
 
 const MAX_LOGO_BYTES = 200 * 1024
@@ -139,7 +140,7 @@ export default function InstituteProfilePage({
   return (
     <section className="student-page-card profile-page">
       {loading ? (
-        <p className="institute-students__empty">Loading institute profile...</p>
+        <LoadingSpinner label="Loading institute profile..." />
       ) : error ? (
         <p className="contact-form__error" role="alert">
           {error}
