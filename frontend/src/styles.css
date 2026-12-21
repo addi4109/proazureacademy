@@ -27564,6 +27564,21 @@ html, body { overflow-x: clip; }
   border-bottom: none;
 }
 
+.admin-support-tickets-container .admin-data-table th:nth-child(1),
+.admin-support-tickets-container .admin-data-table td:nth-child(1) {
+  width: 150px;
+  min-width: 150px;
+  white-space: nowrap;
+}
+
+.admin-support-tickets-container .admin-data-table th:nth-child(7),
+.admin-support-tickets-container .admin-data-table td:nth-child(7) {
+  width: 98px;
+  padding-left: 0.5rem;
+  padding-right: 0.75rem;
+  white-space: nowrap;
+}
+
 .admin-support-tickets-container .admin-card {
   padding: 1rem;
   background: var(--light-bg);
