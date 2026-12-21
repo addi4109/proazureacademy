@@ -87493,3 +87493,14 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+.student-stat-card__spinner {
+  display: inline-block;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 3px solid rgba(var(--blue-rgb), 0.16);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  vertical-align: middle;
+  animation: loading-spinner-rotate 0.75s linear infinite;
+}

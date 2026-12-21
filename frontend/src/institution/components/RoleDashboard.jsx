@@ -244,16 +244,16 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
     Student: [],
     Faculty: [],
   })
-  const [instituteCoursesLoading, setInstituteCoursesLoading] = useState(false)
+  const [instituteCoursesLoading, setInstituteCoursesLoading] = useState(true)
   const [instituteCoursesError, setInstituteCoursesError] = useState('')
   const [instituteStudents, setInstituteStudents] = useState([])
-  const [instituteStudentsLoading, setInstituteStudentsLoading] = useState(false)
+  const [instituteStudentsLoading, setInstituteStudentsLoading] = useState(true)
   const [instituteStudentsError, setInstituteStudentsError] = useState('')
   const [downloadingCourseId, setDownloadingCourseId] = useState('')
   const [studentActionId, setStudentActionId] = useState('')
   const [studentActionMessage, setStudentActionMessage] = useState('')
   const [instituteFaculty, setInstituteFaculty] = useState([])
-  const [instituteFacultyLoading, setInstituteFacultyLoading] = useState(false)
+  const [instituteFacultyLoading, setInstituteFacultyLoading] = useState(true)
   const [instituteFacultyError, setInstituteFacultyError] = useState('')
   const [facultyActionId, setFacultyActionId] = useState('')
   const [facultyActionMessage, setFacultyActionMessage] = useState('')
@@ -334,10 +334,28 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
   const totalAssignedCourses =
     instituteAssignedCourses.Student.length + instituteAssignedCourses.Faculty.length
   const instituteDashboardCards = [
-    { id: 'student-management', label: 'Total Students', count: instituteStudents.length, Icon: StudentProgramIcon },
-    { id: 'faculty', label: 'Total Faculty', count: instituteFaculty.length, Icon: FacultyManagementIcon },
-    { id: 'programs-and-trainings', label: 'Total Programs', count: totalAssignedCourses, Icon: TrainingIcon },
-    { id: 'events-and-activities', label: 'Total Events', count: 0, Icon: EventsActivitiesIcon },
+    {
+      id: 'student-management',
+      label: 'Total Students',
+      count: instituteStudents.length,
+      loading: instituteStudentsLoading,
+      Icon: StudentProgramIcon,
+    },
+    {
+      id: 'faculty',
+      label: 'Total Faculty',
+      count: instituteFaculty.length,
+      loading: instituteFacultyLoading,
+      Icon: FacultyManagementIcon,
+    },
+    {
+      id: 'programs-and-trainings',
+      label: 'Total Programs',
+      count: totalAssignedCourses,
+      loading: instituteCoursesLoading,
+      Icon: TrainingIcon,
+    },
+    { id: 'events-and-activities', label: 'Total Events', count: 0, loading: false, Icon: EventsActivitiesIcon },
   ]
   useEffect(() => {
     const normalizedRole = normalizeRole(role)
@@ -1275,7 +1293,7 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                   </div>
                 </section>
                 <div className="student-stats-grid institute-stats-grid">
-                  {instituteDashboardCards.map(({ id, label, count, Icon }) => (
+                  {instituteDashboardCards.map(({ id, label, count, loading: cardLoading, Icon }) => (
                     <button
                       className="student-stat-card"
                       key={id}
@@ -1283,7 +1301,13 @@ export default function RoleDashboard({ role, portalId, portalLabel, learningLab
                       onClick={() => handleTabClick(id)}
                     >
                       <Icon />
-                      <strong>{count}</strong>
+                      <strong>
+                        {cardLoading ? (
+                          <i className="student-stat-card__spinner" role="status" aria-label="Loading" />
+                        ) : (
+                          count
+                        )}
+                      </strong>
                       <span>{label}</span>
                     </button>
                   ))}
