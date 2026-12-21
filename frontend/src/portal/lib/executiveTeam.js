@@ -30,14 +30,16 @@ const apiClient = createApiClient({
 })
 
 async function request(path, options = {}) {
-  const { timeoutMs, authToken, ...fetchOptions } = options
+  const { timeoutMs, authToken, successMessage, skipSuccessToast, ...fetchOptions } = options
   const method = String(options.method || fetchOptions.method || 'GET').toUpperCase()
   const isMutation = method !== 'GET'
-  const skipToast = path.includes('/auth/') || path.includes('/login') || path.includes('/mfa/') || path.includes('/enrollments/') || path.includes('/learning/progress/') || path.includes('/profiles/')
+  const skipToast = path.includes('/auth/') || path.includes('/login') || path.includes('/mfa/') || path.includes('/enrollments/') || path.includes('/profiles/')
   try {
     const result = await apiClient.request(path, { ...fetchOptions, authToken, timeoutMs })
-    if (isMutation && !skipToast) {
-      const label = method === 'DELETE' ? 'Deleted successfully.' : method === 'POST' ? 'Added successfully.' : 'Updated successfully.'
+    if (isMutation && !skipToast && !skipSuccessToast) {
+      const label =
+        successMessage ||
+        (method === 'DELETE' ? 'Deleted successfully.' : method === 'POST' ? 'Added successfully.' : 'Updated successfully.')
       showToast(label, 'success')
     }
     return result
@@ -996,6 +998,7 @@ export function saveLearningProgress(courseId, completedChapters, user = firebas
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      successMessage: 'Marked as completed.',
     },
     user,
   )
@@ -1008,6 +1011,7 @@ export function submitQuizAttempt(courseId, chapterIndex, answers, user = fireba
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chapterIndex, answers, quizId }),
+      successMessage: 'Quiz submitted successfully.',
     },
     user,
   )
@@ -1020,6 +1024,7 @@ export function runCodePractice({ courseId, questionId, language, code, stdin },
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ courseId, questionId, language, code, stdin }),
+      skipSuccessToast: true,
     },
     user,
   )
@@ -1032,6 +1037,7 @@ export function submitCodePractice({ courseId, questionId, language, code }, use
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ courseId, questionId, language, code }),
+      successMessage: 'Code submitted successfully.',
     },
     user,
   )
@@ -1058,7 +1064,7 @@ export function fetchServerCertificates(user = firebaseAuth.currentUser) {
 }
 
 export function issueServerCertificate(courseId, user = firebaseAuth.currentUser, completedChapters = null) {
-  const options = { method: 'POST' }
+  const options = { method: 'POST', skipSuccessToast: true }
   if (Array.isArray(completedChapters)) {
     options.headers = { 'Content-Type': 'application/json' }
     options.body = JSON.stringify({ completedChapters })
