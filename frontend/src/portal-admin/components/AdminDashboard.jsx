@@ -3035,9 +3035,6 @@ export default function AdminDashboard() {
           ))}
         </nav>
 
-        <div className="admin-sidebar__footer">
-          <a href="/">&larr; Back to website</a>
-        </div>
       </aside>
 
       <div className="admin-main">
