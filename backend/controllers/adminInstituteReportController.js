@@ -9,7 +9,7 @@ import { instituteProfilesModel } from '../models/instituteProfileModel.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 import { database } from '../database.js'
 import { findInstituteByIdentifier } from '../services/instituteIdService.js'
-import { fetchObjectFromS3 } from '../services/s3StorageService.js'
+import { loadInstituteLogoBuffer } from '../lib/reportLogo.js'
 
 const enrollments = database.collection('learningEnrollments')
 
@@ -205,18 +205,6 @@ export const listAdminInstituteReports = asyncHandler(async (req, res) => {
   res.json(report)
 })
 
-async function fetchImageBuffer(url) {
-  if (!url) return null
-  try {
-    const response = await fetch(url)
-    if (!response.ok) return null
-    const arrayBuffer = await response.arrayBuffer()
-    return Buffer.from(arrayBuffer)
-  } catch {
-    return null
-  }
-}
-
 async function findProfileForInstitute(code, instituteName) {
   const baseFilter = { hiddenFromProfiles: { $ne: true } }
   if (code) {
@@ -227,7 +215,13 @@ async function findProfileForInstitute(code, instituteName) {
     if (profile) return profile
   }
   if (instituteName) {
-    return instituteProfilesModel.findOne({ ...baseFilter, instituteName })
+    const byName = await instituteProfilesModel.findOne({ ...baseFilter, instituteName })
+    if (byName) return byName
+    const escaped = String(instituteName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return instituteProfilesModel.findOne({
+      ...baseFilter,
+      instituteName: { $regex: `^${escaped}$`, $options: 'i' },
+    })
   }
   return null
 }
@@ -253,25 +247,7 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
   const instituteName = String(profile?.instituteName || report.institute.name || 'Institute').toUpperCase()
   const instituteAddress = String(profile?.location || '—')
   const instituteEmail = String(profile?.accountEmail || '—')
-  let logoBuffer = null
-  if (profile?.publicId) {
-    try {
-      logoBuffer = await fetchObjectFromS3(profile.publicId)
-    } catch {
-      logoBuffer = null
-    }
-  } else {
-    const logoUrl = String(profile?.logoUrl || '')
-    if (logoUrl.startsWith('/api/images/')) {
-      try {
-        logoBuffer = await fetchObjectFromS3(logoUrl.slice('/api/images/'.length))
-      } catch {
-        logoBuffer = null
-      }
-    } else {
-      logoBuffer = await fetchImageBuffer(logoUrl)
-    }
-  }
+  const logoBuffer = await loadInstituteLogoBuffer(profile)
 
   const generatedDate = new Date().toLocaleDateString('en-IN', {
     day: '2-digit',

@@ -9,7 +9,7 @@ import { instituteProfilesModel } from '../models/instituteProfileModel.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
 import { database } from '../database.js'
 import { getAuthorizedInstitute, getAuthorizedInstituteApproval } from './registrationApprovalController.js'
-import { fetchObjectFromS3 } from '../services/s3StorageService.js'
+import { loadInstituteLogoBuffer } from '../lib/reportLogo.js'
 
 const enrollments = database.collection('learningEnrollments')
 
@@ -64,18 +64,6 @@ async function getMyInstituteProfile(req) {
   }
 
   return profile
-}
-
-async function fetchImageBuffer(url) {
-  if (!url) return null
-  try {
-    const response = await fetch(url)
-    if (!response.ok) return null
-    const arrayBuffer = await response.arrayBuffer()
-    return Buffer.from(arrayBuffer)
-  } catch {
-    return null
-  }
 }
 
 export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
@@ -151,25 +139,7 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
   const instituteAddress = String(profile?.location || '—')
   const instituteEmail = String(profile?.accountEmail || '—')
   const institutePhone = '—'
-  let logoBuffer = null
-  if (profile?.publicId) {
-    try {
-      logoBuffer = await fetchObjectFromS3(profile.publicId)
-    } catch {
-      logoBuffer = null
-    }
-  } else {
-    const logoUrl = String(profile?.logoUrl || '')
-    if (logoUrl.startsWith('/api/images/')) {
-      try {
-        logoBuffer = await fetchObjectFromS3(logoUrl.slice('/api/images/'.length))
-      } catch {
-        logoBuffer = null
-      }
-    } else {
-      logoBuffer = await fetchImageBuffer(logoUrl)
-    }
-  }
+  const logoBuffer = await loadInstituteLogoBuffer(profile)
   const generatedDate = new Date().toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'long',
