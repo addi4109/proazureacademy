@@ -10,6 +10,7 @@ import { registrationApprovalModel } from '../models/registrationApprovalModel.j
 import { database } from '../database.js'
 import { getAuthorizedInstitute, getAuthorizedInstituteApproval } from './registrationApprovalController.js'
 import { loadInstituteLogoBuffer } from '../lib/reportLogo.js'
+import { logServerError } from '../lib/redactedLogger.js'
 
 const enrollments = database.collection('learningEnrollments')
 
@@ -207,9 +208,11 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
     if (logoBuffer) {
       try {
         doc.image(logoBuffer, pageWidth - margin - logoSize, logoY, { fit: [logoSize, logoSize], align: 'right', valign: 'center' })
-      } catch {
-        // ignore
+      } catch (error) {
+        logServerError('report_logo_draw_failed', error, null)
       }
+    } else {
+      logServerError('report_logo_missing', new Error('No institute logo data'), null)
     }
 
     // Center text between logos
