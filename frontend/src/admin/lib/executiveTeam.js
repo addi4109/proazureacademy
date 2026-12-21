@@ -41,10 +41,17 @@ const apiClient = createApiClient({
 })
 
 async function request(path, options = {}) {
-  const { timeoutMs, authToken, ...fetchOptions } = options
+  const { timeoutMs, authToken, skipToast: skipToastOption, ...fetchOptions } = options
   const method = String(options.method || fetchOptions.method || 'GET').toUpperCase()
   const isMutation = method !== 'GET'
-  const skipToast = path.includes('/auth/') || path.includes('/login') || path.includes('/mfa/') || path.includes('/enrollments/') || path.includes('/learning/progress/') || path.includes('/profiles/')
+  const skipToast =
+    skipToastOption === true ||
+    path.includes('/auth/') ||
+    path.includes('/login') ||
+    path.includes('/mfa/') ||
+    path.includes('/enrollments/') ||
+    path.includes('/learning/progress/') ||
+    path.includes('/profiles/')
   try {
     const result = await apiClient.request(path, { ...fetchOptions, authToken, timeoutMs })
     if (isMutation && !skipToast) {
@@ -128,6 +135,7 @@ export function deleteAdminNotification(id) {
 export function updateSupportTicketStatus(id, status, message = '') {
   return request(`/support-tickets/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
+    skipToast: true,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status, message }),
   }).then((data) => data.ticket || null)
@@ -136,6 +144,7 @@ export function updateSupportTicketStatus(id, status, message = '') {
 export function replySupportTicket(id, message) {
   return request(`/support-tickets/${encodeURIComponent(id)}/reply`, {
     method: 'POST',
+    skipToast: true,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
   }).then((data) => data)

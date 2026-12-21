@@ -27,8 +27,8 @@ export function corsMiddleware(req, res, next) {
 
   res.setHeader('Access-Control-Allow-Origin', origin)
   appendVary(res, 'Origin')
-  res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PUT,DELETE,OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Request-Id')
+  res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Request-Id,X-CSRF-Token')
   res.setHeader('Access-Control-Max-Age', String(config.corsMaxAge))
   if (config.corsAllowCredentials) res.setHeader('Access-Control-Allow-Credentials', 'true')
 
