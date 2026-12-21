@@ -45,6 +45,7 @@ import {
   fetchInstitutes,
   fetchInstituteReports,
   downloadInstituteReport,
+  viewInstituteReport,
   fetchInstituteProfiles,
   fetchInitiative,
   fetchNews,
@@ -413,7 +414,7 @@ export default function AdminDashboard() {
   const [reportsLoading, setReportsLoading] = useState(false)
   const [reportError, setReportError] = useState('')
   const [reportData, setReportData] = useState(null)
-  const [reportViewCourse, setReportViewCourse] = useState(null)
+  const [viewingReportId, setViewingReportId] = useState('')
   const [downloadingReportId, setDownloadingReportId] = useState('')
   const [newInstituteName, setNewInstituteName] = useState('')
   const [newInstituteSaving, setNewInstituteSaving] = useState(false)
@@ -1798,7 +1799,6 @@ export default function AdminDashboard() {
     setReportsLoading(true)
     setReportError('')
     setReportData(null)
-    setReportViewCourse(null)
 
     try {
       const data = await fetchInstituteReports({ instituteId: reportInstituteId, role: reportRole })
@@ -1807,6 +1807,24 @@ export default function AdminDashboard() {
       setReportError(requestError?.message || 'Could not load reports for this institute.')
     } finally {
       setReportsLoading(false)
+    }
+  }
+
+  async function handleViewReport(course) {
+    if (!course?.id) return
+    setViewingReportId(course.id)
+    setReportError('')
+
+    try {
+      await viewInstituteReport({
+        instituteId: reportInstituteId,
+        role: reportRole,
+        courseId: course.id,
+      })
+    } catch (requestError) {
+      setReportError(requestError?.message || 'Could not open this report.')
+    } finally {
+      setViewingReportId('')
     }
   }
 
@@ -4518,7 +4536,6 @@ export default function AdminDashboard() {
                       setReportRole(event.target.value)
                       setReportData(null)
                       setReportError('')
-                      setReportViewCourse(null)
                     }}
                   >
                     <option value="">Choose a role</option>
@@ -4604,9 +4621,10 @@ export default function AdminDashboard() {
                                   <button
                                     className="admin-button admin-button--secondary"
                                     type="button"
-                                    onClick={() => setReportViewCourse(course)}
+                                    disabled={viewingReportId === course.id}
+                                    onClick={() => handleViewReport(course)}
                                   >
-                                    View
+                                    {viewingReportId === course.id ? 'Opening...' : 'View'}
                                   </button>
                                   <button
                                     className="admin-button"
@@ -4635,111 +4653,6 @@ export default function AdminDashboard() {
                 <p className="admin-empty">Select an institute and role, then load its reports.</p>
               )}
 
-              {reportViewCourse && (
-                <div
-                  className="admin-modal"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="report-view-title"
-                >
-                  <div className="admin-modal__card admin-modal__card--report">
-                    <div className="admin-modal__header">
-                      <div>
-                        <h2 id="report-view-title">{reportViewCourse.title}</h2>
-                        <p>
-                          {reportData?.institute?.name} · {reportData?.roleLabel}
-                        </p>
-                      </div>
-                      <button
-                        className="admin-modal__close"
-                        type="button"
-                        aria-label="Close report"
-                        onClick={() => setReportViewCourse(null)}
-                      >
-                        ×
-                      </button>
-                    </div>
-
-                    <div className="reports-view__meta">
-                      <span>
-                        Assigned: <strong>{reportViewCourse.assigned}</strong>
-                      </span>
-                      <span>
-                        Enrolled: <strong>{reportViewCourse.enrolled}</strong>
-                      </span>
-                      <span>
-                        Completed: <strong>{reportViewCourse.completed}</strong>
-                      </span>
-                      <span>
-                        Not enrolled: <strong>{reportViewCourse.notEnrolled}</strong>
-                      </span>
-                      {reportViewCourse.startDate && (
-                        <span>Starts: {reportViewCourse.startDate}</span>
-                      )}
-                      {reportViewCourse.endDate && <span>Ends: {reportViewCourse.endDate}</span>}
-                    </div>
-
-                    <div className="reports-view__table">
-                      {reportViewCourse.participants.length ? (
-                        <table>
-                          <thead>
-                            <tr>
-                              <th>Sr.</th>
-                              <th>Name</th>
-                              <th>Email</th>
-                              <th>Status</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {reportViewCourse.participants.map((participant, index) => (
-                              <tr key={`${participant.email}-${index}`}>
-                                <td>{index + 1}</td>
-                                <td>{participant.name}</td>
-                                <td>{participant.email || '—'}</td>
-                                <td>
-                                  <span
-                                    className={`admin-user-status admin-user-status--${
-                                      participant.status === 'Completed'
-                                        ? 'active'
-                                        : participant.status === 'Not Enrolled'
-                                          ? 'pending'
-                                          : 'deactivated'
-                                    }`}
-                                  >
-                                    {participant.status}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      ) : (
-                        <p className="admin-empty">No participants found for this course.</p>
-                      )}
-                    </div>
-
-                    <div className="admin-modal__actions">
-                      <button
-                        className="admin-button admin-button--secondary"
-                        type="button"
-                        onClick={() => setReportViewCourse(null)}
-                      >
-                        Close
-                      </button>
-                      <button
-                        className="admin-button"
-                        type="button"
-                        disabled={downloadingReportId === reportViewCourse.id}
-                        onClick={() => handleDownloadReport(reportViewCourse)}
-                      >
-                        {downloadingReportId === reportViewCourse.id
-                          ? 'Downloading...'
-                          : 'Download PDF'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
             </section>
           )}
 

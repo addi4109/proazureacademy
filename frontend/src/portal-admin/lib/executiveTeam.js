@@ -812,7 +812,7 @@ export function fetchInstituteReports({ instituteId = '', role = '' } = {}) {
   return request(`/institute-reports?${query.toString()}`)
 }
 
-export async function downloadInstituteReport({ instituteId, role, courseId } = {}) {
+async function fetchInstituteReportPdf({ instituteId, role, courseId } = {}) {
   const query = new URLSearchParams({ instituteId, role, courseId })
   const response = await fetch(`${API_BASE}/institute-reports/download?${query.toString()}`, {
     credentials: 'include',
@@ -824,8 +824,14 @@ export async function downloadInstituteReport({ instituteId, role, courseId } = 
     throw new Error(data.error || `Report download failed (${response.status}).`)
   }
 
-  const blob = await response.blob()
-  const disposition = String(response.headers?.get?.('content-disposition') || '')
+  return {
+    blob: await response.blob(),
+    disposition: String(response.headers?.get?.('content-disposition') || ''),
+  }
+}
+
+export async function downloadInstituteReport({ instituteId, role, courseId } = {}) {
+  const { blob, disposition } = await fetchInstituteReportPdf({ instituteId, role, courseId })
   const fileNameMatch = /filename="?([^";]+)"?/i.exec(disposition)
   const objectUrl = URL.createObjectURL(blob)
   const link = window.document.createElement('a')
@@ -836,6 +842,30 @@ export async function downloadInstituteReport({ instituteId, role, courseId } = 
   link.remove()
   showToast('Report downloaded.', 'success')
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
+}
+
+export async function viewInstituteReport({ instituteId, role, courseId } = {}) {
+  const opened = window.open('', '_blank')
+  if (opened) {
+    opened.document.open()
+    opened.document.write(
+      '<!doctype html><html><head><meta charset="utf-8"><title>Loading report</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;background:#f8fafc;color:#334155}.loader{display:flex;flex-direction:column;align-items:center;gap:16px}.spinner{width:40px;height:40px;border:4px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body><div class="loader"><div class="spinner"></div><div>Loading report…</div></div></body></html>',
+    )
+    opened.document.close()
+  }
+  try {
+    const { blob } = await fetchInstituteReportPdf({ instituteId, role, courseId })
+    const objectUrl = URL.createObjectURL(blob)
+    if (opened) {
+      opened.location.replace(objectUrl)
+    } else {
+      window.location.assign(objectUrl)
+    }
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
+  } catch (error) {
+    if (opened) opened.close()
+    throw error
+  }
 }
 
 export function addInstitute(instituteName) {
