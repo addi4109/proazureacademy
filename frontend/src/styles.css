@@ -27713,7 +27713,6 @@ html, body { overflow-x: clip; }
   padding: 0.85rem 1rem;
   background: #fff;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--azure);
   border-radius: 10px;
 }
 
