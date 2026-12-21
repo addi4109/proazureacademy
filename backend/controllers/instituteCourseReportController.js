@@ -300,7 +300,6 @@ export const generateInstituteCourseReport = asyncHandler(async (req, res) => {
     doc.save()
     doc.roundedRect(x, cardY, cardWidth, cardHeight, 8).fill('#ffffff')
     doc.roundedRect(x, cardY, cardWidth, cardHeight, 8).stroke(border)
-    doc.rect(x, cardY, cardWidth, 6).fill(card.color)
     doc.fillColor(text).font('Helvetica-Bold').fontSize(24).text(String(card.value), x, cardY + 16, {
       width: cardWidth,
       align: 'center',
