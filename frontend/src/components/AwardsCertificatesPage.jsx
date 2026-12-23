@@ -1,30 +1,10 @@
-import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import { fetchAwards } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 export default function AwardsCertificatesPage() {
-  const [awards, setAwards] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    fetchAwards()
-      .then((data) => {
-        if (active) setAwards(data.awards || [])
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const { data, loading, error } = useCachedFetch('public:awards', fetchAwards)
+  const awards = data?.awards || []
 
   return (
     <main className="awards-page">

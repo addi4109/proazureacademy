@@ -1,33 +1,13 @@
-import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import { fetchUniversities } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 export default function NodalUniversitiesPage({
   title = 'University Partner',
   description = 'Universities associated with ProAzure Academy.',
 }) {
-  const [universities, setUniversities] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    fetchUniversities()
-      .then((data) => {
-        if (active) setUniversities(data.universities || [])
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const { data, loading, error } = useCachedFetch('public:universities', fetchUniversities)
+  const universities = data?.universities || []
 
   return (
     <main className="nodal-universities-page">

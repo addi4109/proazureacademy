@@ -1,33 +1,13 @@
-import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import { fetchNewsBySlug } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 export default function NewsDetailPage({ slug }) {
-  const [news, setNews] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-    setError('')
-    setNews(null)
-
-    fetchNewsBySlug(slug)
-      .then((data) => {
-        if (active) setNews(data.news)
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [slug])
+  const { data, loading, error } = useCachedFetch(
+    slug ? `public:news:${slug}` : '',
+    () => fetchNewsBySlug(slug),
+  )
+  const news = data?.news || null
 
   const paragraphs = String(news?.content || '')
     .split(/\n+/)

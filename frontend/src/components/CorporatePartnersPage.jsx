@@ -1,30 +1,10 @@
-import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import { fetchPartners } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 export default function CorporatePartnersPage() {
-  const [partners, setPartners] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    fetchPartners()
-      .then((data) => {
-        if (active) setPartners(data.partners || [])
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const { data, loading, error } = useCachedFetch('public:partners', fetchPartners)
+  const partners = data?.partners || []
 
   return (
     <main className="partners-page">

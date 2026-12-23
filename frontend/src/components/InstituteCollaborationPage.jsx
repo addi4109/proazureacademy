@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
 import AboutHero, { aboutImage } from './AboutHero.jsx'
 import { fetchUniversities } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 import { instituteCollaborationAbout } from '../lib/servicePages.js'
 import industryInstituteImage from '../assets/Industry-Institute-Interaction.jpeg'
 
@@ -79,23 +79,8 @@ const collaborationVision =
   'To create a connected educational ecosystem where institutions, industry professionals, educators, and learners work together to develop future-ready talent through technology, innovation, research, and practical education.'
 
 export default function InstituteCollaborationPage() {
-  const [universities, setUniversities] = useState([])
-
-  useEffect(() => {
-    let active = true
-
-    fetchUniversities()
-      .then((data) => {
-        if (active) setUniversities(data.universities || [])
-      })
-      .catch(() => {
-        if (active) setUniversities([])
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const { data } = useCachedFetch('public:universities', fetchUniversities)
+  const universities = data?.universities || []
 
   const partnerLogos = universities.filter((university) => university.imageUrl)
   const marqueeRows = [partnerLogos]

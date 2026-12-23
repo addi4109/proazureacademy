@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment } from 'react'
 import AboutHero, { aboutImage } from './AboutHero.jsx'
 import { fetchPlacements } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 function OfferItems({ items, variant }) {
   if (typeof items[0] === 'object') {
@@ -102,21 +103,8 @@ function ServiceOffer({ offer }) {
 
 export default function ServicePage({ service }) {
   const intro = service.intro?.length ? service.intro : [service.description]
-  const [placements, setPlacements] = useState([])
-
-  useEffect(() => {
-    let active = true
-    fetchPlacements()
-      .then((data) => {
-        if (active) setPlacements(data.placements || [])
-      })
-      .catch(() => {
-        if (active) setPlacements([])
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+  const { data } = useCachedFetch('public:placements', fetchPlacements)
+  const placements = data?.placements || []
 
   return (
     <main className="program-page service-page">

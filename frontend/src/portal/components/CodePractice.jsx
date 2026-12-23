@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import Editor from '@monaco-editor/react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   runCodePractice,
   submitCodePractice,
   fetchCodePracticeSubmissions,
   fetchProgrammingQuestion,
 } from '../lib/executiveTeam.js'
+
+// Load the editor only when a code practice block is shown.
+const MonacoEditorPanel = lazy(() => import('../../components/MonacoEditorPanel.jsx'))
 
 const MONACO_LANGUAGE = {
   Python: 'python',
@@ -183,22 +185,26 @@ export default function CodePractice({ courseId, question, user, readOnly = fals
       )}
 
       <div className="code-practice__editor">
-        <Editor
-          height="360px"
-          language={MONACO_LANGUAGE[language] || 'python'}
-          value={code}
-          onChange={(value) => {
-            if (!readOnly) setCode(value || '')
-          }}
-          options={{
-            lineNumbers: 'on',
-            minimap: { enabled: false },
-            fontSize: 14,
-            automaticLayout: true,
-            readOnly,
-          }}
-          theme="vs-dark"
-        />
+        <Suspense fallback={<span className="code-runner__editor-loading">Loading editor…</span>}>
+          <MonacoEditorPanel
+            height="360px"
+            language={MONACO_LANGUAGE[language] || 'python'}
+            value={code}
+            onChange={(value) => {
+              if (!readOnly) setCode(value || '')
+            }}
+            readOnly={readOnly}
+            allowTransfer
+            options={{
+              lineNumbers: 'on',
+              minimap: { enabled: false },
+              fontSize: 14,
+              automaticLayout: true,
+              readOnly,
+            }}
+            theme="vs-dark"
+          />
+        </Suspense>
       </div>
 
       {!readOnly && (

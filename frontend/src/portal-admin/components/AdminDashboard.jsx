@@ -2968,25 +2968,28 @@ export default function AdminDashboard() {
           assignment.role === 'Faculty',
       )
 
-      for (const assignment of currentAssignments) {
-        if (!selectedIds.has(String(assignment.instituteId))) {
-          await deleteCourseAssignment(assignment.id)
-        }
-      }
+      const staleAssignments = currentAssignments.filter(
+        (assignment) => !selectedIds.has(String(assignment.instituteId)),
+      )
+      await Promise.all(
+        staleAssignments.map((assignment) => deleteCourseAssignment(assignment.id)),
+      )
 
-      for (const instituteId of programAssignInstituteIds) {
-        const institute = institutes.find(
-          (item) => String(item.instituteId || item.id) === String(instituteId),
-        )
-        await assignCourse({
-          courseId: programAssign.id,
-          instituteId,
-          instituteName: institute?.instituteName || '',
-          role: 'Faculty',
-          startDate: programAssignStartDate,
-          endDate: programAssignEndDate,
-        })
-      }
+      await Promise.all(
+        programAssignInstituteIds.map((instituteId) => {
+          const institute = institutes.find(
+            (item) => String(item.instituteId || item.id) === String(instituteId),
+          )
+          return assignCourse({
+            courseId: programAssign.id,
+            instituteId,
+            instituteName: institute?.instituteName || '',
+            role: 'Faculty',
+            startDate: programAssignStartDate,
+            endDate: programAssignEndDate,
+          })
+        }),
+      )
 
       const count = programAssignInstituteIds.length
       setProgramAssign(null)

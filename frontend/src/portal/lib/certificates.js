@@ -72,10 +72,14 @@ export async function syncCertificates(courseIds, user = firebaseAuth.currentUse
     return {}
   }
 
-  for (const courseId of Array.isArray(courseIds) ? courseIds : []) {
-    const certificate = await fetchServerCertificate(courseId, user)
-    if (certificate) storeCertificate(courseId, certificate, user)
-  }
+  const ids = Array.isArray(courseIds) ? courseIds : []
+  // Fetch every certificate together instead of waiting for each one in turn.
+  const certificates = await Promise.all(
+    ids.map((courseId) => fetchServerCertificate(courseId, user)),
+  )
+  certificates.forEach((certificate) => {
+    if (certificate) storeCertificate(certificate.courseId, certificate, user)
+  })
 
   removeLegacyCertificateStorage(user)
   return readCertificates(user)

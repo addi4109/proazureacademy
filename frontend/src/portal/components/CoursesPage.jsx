@@ -13,13 +13,19 @@ import EmptyState from './EmptyState.jsx'
 import ErrorState from './ErrorState.jsx'
 import { CourseGridSkeleton } from './PortalSkeleton.jsx'
 import useDebouncedValue from '../lib/useDebouncedValue.js'
+import { useCachedFetch } from '../../lib/useCachedFetch.js'
 
 const PAGE_SIZE = 9
 
 export default function CoursesPage() {
-  const [courses, setCourses] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const {
+    data: coursesData,
+    loading,
+    error: coursesLoadError,
+    refresh: refreshCourses,
+  } = useCachedFetch('portal:courses', fetchCourses)
+  const courses = coursesData?.courses || []
+  const error = coursesLoadError || ''
   const [roleFilter, setRoleFilter] = useState('All')
   const [searchTerm, setSearchTerm] = useState('')
   const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
@@ -31,28 +37,6 @@ export default function CoursesPage() {
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
   const [enrollingId, setEnrollingId] = useState('')
   const debouncedSearch = useDebouncedValue(searchTerm, 250)
-
-  useEffect(() => {
-    let active = true
-
-    setLoading(true)
-    setError('')
-
-    fetchCourses()
-      .then((data) => {
-        if (active) setCourses(data.courses || [])
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message || 'Could not load courses.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [reloadKey])
 
   useEffect(() => {
     let active = true
@@ -140,6 +124,7 @@ export default function CoursesPage() {
 
   function handleRetry() {
     setReloadKey((key) => key + 1)
+    refreshCourses()
   }
 
   function clearFilters() {

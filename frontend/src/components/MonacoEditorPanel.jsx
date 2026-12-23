@@ -16,8 +16,12 @@ export default function MonacoEditorPanel({
   onChange,
   readOnly = false,
   options = {},
+  allowTransfer = false,
 }) {
   function handleEditorMount(editor) {
+    // Some callers allow paste and drop, for example code practice.
+    if (allowTransfer) return
+
     const container = editor.getDomNode()
     const blockTransfer = (event) => {
       event.preventDefault()

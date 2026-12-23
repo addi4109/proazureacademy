@@ -1,30 +1,10 @@
-import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import { fetchNews } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 export default function NewsPressPage() {
-  const [newsItems, setNewsItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    fetchNews()
-      .then((data) => {
-        if (active) setNewsItems(data.news || [])
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const { data, loading, error } = useCachedFetch('public:news', fetchNews)
+  const newsItems = data?.news || []
 
   return (
     <main className="news-page">

@@ -2,31 +2,12 @@ import { useEffect, useState } from 'react'
 import AboutHero from './AboutHero.jsx'
 import ExecutiveAbout from './ExecutiveAbout.jsx'
 import { fetchTeamMembers } from '../lib/executiveTeam.js'
+import { useCachedFetch } from '../lib/useCachedFetch.js'
 
 export default function ExecutiveTeamPage() {
-  const [members, setMembers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const { data, loading, error } = useCachedFetch('public:executive-team', fetchTeamMembers)
+  const members = data?.members || []
   const [selectedMember, setSelectedMember] = useState(null)
-
-  useEffect(() => {
-    let active = true
-
-    fetchTeamMembers()
-      .then((data) => {
-        if (active) setMembers(data.members || [])
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
 
   useEffect(() => {
     if (!selectedMember) return undefined
