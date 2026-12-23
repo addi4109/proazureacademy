@@ -483,7 +483,24 @@ export const getRegistrationStatus = asyncHandler(async (req, res) => {
   if (!email && !uid) return res.status(400).json({ error: 'Authenticated account is required.' })
 
   const identity = getIdentity({ email, uid })
-  const approvals = await findApprovalsForIdentity(identity)
+
+  // Include the profile's active flag so clients can gate a login on one round
+  // trip instead of a separate profile lookup. Both reads run together.
+  const profileFilters = []
+  if (uid) profileFilters.push({ accountId: `uid:${uid}` })
+  if (email) {
+    profileFilters.push({ accountId: `email:${email}` })
+    profileFilters.push({ email: { $regex: `^${escapeRegExp(email)}$`, $options: 'i' } })
+  }
+  const [approvals, profile] = await Promise.all([
+    findApprovalsForIdentity(identity),
+    profileFilters.length
+      ? profilesModel.findOne(
+          { $or: profileFilters },
+          { projection: { active: 1 } },
+        )
+      : Promise.resolve(null),
+  ])
   const candidates = approvals.filter((approval) => matchesIdentity(approval, identity))
   const approval = role
     ? candidates.find((candidate) => normalizeRole(candidate.role) === role) || null
@@ -504,20 +521,6 @@ export const getRegistrationStatus = asyncHandler(async (req, res) => {
       }
     : null
 
-  // Include the profile's active flag so clients can gate a login on one round
-  // trip instead of a separate profile lookup.
-  const profileFilters = []
-  if (uid) profileFilters.push({ accountId: `uid:${uid}` })
-  if (email) {
-    profileFilters.push({ accountId: `email:${email}` })
-    profileFilters.push({ email: { $regex: `^${escapeRegExp(email)}$`, $options: 'i' } })
-  }
-  const profile = profileFilters.length
-    ? await profilesModel.findOne(
-        { $or: profileFilters },
-        { projection: { active: 1 } },
-      )
-    : null
   const profileActive = profile ? profile.active !== false : null
 
   res.json({ status, approval: visibleApproval, profileActive })

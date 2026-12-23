@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
+import compression from 'compression'
 import { config } from './config.js'
 import apiRoutes from './routes/index.js'
 import { errorMiddleware } from './middlewares/errorMiddleware.js'
@@ -25,6 +26,7 @@ export function createApp() {
   app.use(requestIdMiddleware)
   app.use(securityHeaders)
   app.use(corsMiddleware)
+  app.use(compression())
   app.use(contentSecurityPolicy)
   app.use(requestLogger)
   app.use(securityTelemetryMiddleware)

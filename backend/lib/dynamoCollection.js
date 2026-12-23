@@ -21,6 +21,64 @@ function isSameCollection(item, name) {
   return pk === `${name}#${item._id}` || pk.startsWith(`${name}#`)
 }
 
+// Short in-process cache for full-collection reads (DynamoDB scans). It is
+// cleared on every write from this layer, so data never stays stale longer
+// than DB_SCAN_CACHE_TTL_MS after a local change.
+const SCAN_CACHE_TTL_MS = (() => {
+  const raw = Number(process.env.DB_SCAN_CACHE_TTL_MS)
+  return Number.isFinite(raw) && raw >= 0 ? raw : 5000
+})()
+
+const scanCache = new Map()
+
+function scanCacheKey(name) {
+  return `${getDynamoTableName(name)}|${name}`
+}
+
+function invalidateCollectionCache(name) {
+  scanCache.delete(scanCacheKey(name))
+}
+
+// Returns the document id when the filter is an exact `_id` match, so reads can
+// use a single key lookup (GetItem) instead of scanning the whole collection.
+function scalarIdFromFilter(filter) {
+  if (!filter || typeof filter !== 'object' || Array.isArray(filter)) return null
+  if (!('_id' in filter)) return null
+  const raw = toPlain(filter._id)
+  if (typeof raw === 'string' && raw) return raw
+  if (typeof raw === 'number') return String(raw)
+  return null
+}
+
+async function getItemByKey(name, id) {
+  if (!hasAwsCredentials()) {
+    return (
+      memoryItems().find(
+        (it) => it.PK === `${name}#${id}` && it.SK === 'ITEM' && isSameCollection(it, name),
+      ) || null
+    )
+  }
+  const client = getDynamoClient()
+  const table = getDynamoTableName(name)
+  const result = await client.send(
+    new GetCommand({ TableName: table, Key: { PK: `${name}#${id}`, SK: 'ITEM' } }),
+  )
+  const item = result.Item
+  if (!item || !isSameCollection(item, name)) return null
+  return item
+}
+
+async function findFirst(collectionName, filter) {
+  const id = scalarIdFromFilter(filter)
+  if (id) {
+    const item = await getItemByKey(collectionName, id)
+    if (!item) return null
+    return matchFilter(item, filter) ? item : null
+  }
+  const items = await scanAll(collectionName)
+  return items.find((it) => matchFilter(it, filter)) || null
+}
+
 function normalizeValue(value) {
   if (value instanceof ObjectId) return value.toString()
   if (value && typeof value === 'object' && value._bsontype === 'ObjectId') return String(value)
@@ -219,6 +277,11 @@ async function scanAll(name) {
   if (!hasAwsCredentials()) {
     return memoryItems().filter((it) => isSameCollection(it, name))
   }
+  const cacheKey = scanCacheKey(name)
+  if (SCAN_CACHE_TTL_MS > 0) {
+    const cached = scanCache.get(cacheKey)
+    if (cached && Date.now() - cached.at < SCAN_CACHE_TTL_MS) return cached.items
+  }
   const client = getDynamoClient()
   const items = []
   let lastKey
@@ -227,7 +290,9 @@ async function scanAll(name) {
     items.push(...(result.Items || []))
     lastKey = result.LastEvaluatedKey
   } while (lastKey)
-  return items.filter((it) => isSameCollection(it, name))
+  const filtered = items.filter((it) => isSameCollection(it, name))
+  if (SCAN_CACHE_TTL_MS > 0) scanCache.set(cacheKey, { items: filtered, at: Date.now() })
+  return filtered
 }
 
 function createCursor(loader, state = {}) {
@@ -302,8 +367,7 @@ export function createDynamoCollection(name) {
       return cursor
     },
     async findOne(filter = {}) {
-      const items = await scanAll(collectionName)
-      return items.find((it) => matchFilter(it, filter)) || null
+      return findFirst(collectionName, filter)
     },
     async insertOne(doc) {
       const item = normalizeDoc(doc, collectionName)
@@ -312,11 +376,13 @@ export function createDynamoCollection(name) {
           throw new Error(`Duplicate key for collection ${collectionName}`)
         }
         memoryItems().push(item)
+        invalidateCollectionCache(collectionName)
         return { insertedId: item._id, acknowledged: true }
       }
       const client = getDynamoClient()
       const table = getDynamoTableName(collectionName)
       await client.send(new PutCommand({ TableName: table, Item: item, ConditionExpression: 'attribute_not_exists(PK)' }))
+      invalidateCollectionCache(collectionName)
       return { insertedId: item._id, acknowledged: true }
     },
     async insertMany(docs) {
@@ -335,12 +401,12 @@ export function createDynamoCollection(name) {
         await client.send(new PutCommand({ TableName: table, Item: item, ConditionExpression: 'attribute_not_exists(PK)' }))
         ids.push(item._id)
       }
+      invalidateCollectionCache(collectionName)
       return { insertedIds: ids, acknowledged: true }
     },
     async updateOne(filter, update, options = {}) {
-      const items = await scanAll(collectionName)
-      const target = items.find((it) => matchFilter(it, filter))
-      if (target && isSameCollection(target, collectionName)) {
+      const target = await findFirst(collectionName, filter)
+      if (target) {
         const updated = applyUpdate(target, update, { isInsert: false })
         const normalized = normalizeDoc(updated, collectionName)
         normalized.PK = target.PK
@@ -351,11 +417,13 @@ export function createDynamoCollection(name) {
           const store = memoryItems()
           const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
           if (idx >= 0) store[idx] = normalized
+          invalidateCollectionCache(collectionName)
           return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
         }
         const client = getDynamoClient()
         const table = getDynamoTableName(collectionName)
         await client.send(new PutCommand({ TableName: table, Item: normalized }))
+        invalidateCollectionCache(collectionName)
         return { matchedCount: 1, modifiedCount: 1, acknowledged: true }
       }
 
@@ -392,11 +460,13 @@ export function createDynamoCollection(name) {
       if (!hasAwsCredentials()) {
         const store = memoryItems()
         store.push(normalized)
+        invalidateCollectionCache(collectionName)
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1, upsertedId: normalized._id, acknowledged: true }
       }
       const client = getDynamoClient()
       const table = getDynamoTableName(collectionName)
       await client.send(new PutCommand({ TableName: table, Item: normalized }))
+      invalidateCollectionCache(collectionName)
       return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1, upsertedId: normalized._id, acknowledged: true }
     },
     async updateMany(filter, update) {
@@ -414,6 +484,7 @@ export function createDynamoCollection(name) {
           const idx = store.findIndex((it) => it.PK === t.PK && it.SK === t.SK)
           if (idx >= 0) store[idx] = normalized
         }
+        invalidateCollectionCache(collectionName)
         return { matchedCount: targets.length, modifiedCount: targets.length, acknowledged: true }
       }
       const client = getDynamoClient()
@@ -427,23 +498,25 @@ export function createDynamoCollection(name) {
         normalized.id = t.id
         await client.send(new PutCommand({ TableName: table, Item: normalized }))
       }
+      invalidateCollectionCache(collectionName)
       return { matchedCount: targets.length, modifiedCount: targets.length, acknowledged: true }
     },
     async deleteOne(filter) {
-      const items = await scanAll(collectionName)
-      const target = items.find((it) => matchFilter(it, filter))
-      if (!target || !isSameCollection(target, collectionName)) {
+      const target = await findFirst(collectionName, filter)
+      if (!target) {
         return { deletedCount: 0, acknowledged: true }
       }
       if (!hasAwsCredentials()) {
         const store = memoryItems()
         const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
         if (idx >= 0) store.splice(idx, 1)
+        invalidateCollectionCache(collectionName)
         return { deletedCount: 1, acknowledged: true }
       }
       const client = getDynamoClient()
       const table = getDynamoTableName(collectionName)
       await client.send(new DeleteCommand({ TableName: table, Key: { PK: target.PK, SK: target.SK } }))
+      invalidateCollectionCache(collectionName)
       return { deletedCount: 1, acknowledged: true }
     },
     async deleteMany(filter) {
@@ -455,6 +528,7 @@ export function createDynamoCollection(name) {
           const idx = store.findIndex((it) => it.PK === t.PK && it.SK === t.SK)
           if (idx >= 0) store.splice(idx, 1)
         }
+        invalidateCollectionCache(collectionName)
         return { deletedCount: targets.length, acknowledged: true }
       }
       const client = getDynamoClient()
@@ -466,6 +540,7 @@ export function createDynamoCollection(name) {
           // Ignore individual delete errors.
         }
       }
+      invalidateCollectionCache(collectionName)
       return { deletedCount: targets.length, acknowledged: true }
     },
     async countDocuments(filter = {}) {
@@ -473,9 +548,8 @@ export function createDynamoCollection(name) {
       return items.filter((it) => matchFilter(it, filter)).length
     },
     async findOneAndUpdate(filter, update, options = {}) {
-      const items = await scanAll(collectionName)
-      const target = items.find((it) => matchFilter(it, filter))
-      if (target && isSameCollection(target, collectionName)) {
+      const target = await findFirst(collectionName, filter)
+      if (target) {
         const updated = applyUpdate(target, update, { isInsert: false })
         const normalized = normalizeDoc(updated, collectionName)
         normalized.PK = target.PK
@@ -491,6 +565,7 @@ export function createDynamoCollection(name) {
           const table = getDynamoTableName(collectionName)
           await client.send(new PutCommand({ TableName: table, Item: normalized }))
         }
+        invalidateCollectionCache(collectionName)
         return options.returnDocument === 'after' ? normalized : target
       }
 
@@ -529,12 +604,12 @@ export function createDynamoCollection(name) {
         const table = getDynamoTableName(collectionName)
         await client.send(new PutCommand({ TableName: table, Item: normalized }))
       }
+      invalidateCollectionCache(collectionName)
       return options.returnDocument === 'after' ? normalized : null
     },
     async findOneAndDelete(filter) {
-      const items = await scanAll(collectionName)
-      const target = items.find((it) => matchFilter(it, filter))
-      if (!target || !isSameCollection(target, collectionName)) return null
+      const target = await findFirst(collectionName, filter)
+      if (!target) return null
       if (!hasAwsCredentials()) {
         const store = memoryItems()
         const idx = store.findIndex((it) => it.PK === target.PK && it.SK === target.SK)
@@ -548,6 +623,7 @@ export function createDynamoCollection(name) {
           // Ignore delete errors.
         }
       }
+      invalidateCollectionCache(collectionName)
       return target
     },
     async createIndex() { return { ok: 1 } },

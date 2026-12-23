@@ -1,6 +1,18 @@
 import { config } from '../config.js'
-import { rateLimitBuckets } from '../models/rateLimitModel.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
+
+// Rate-limit counters live in process memory. The API runs as one Node process,
+// so this keeps every request free of a database round trip.
+const buckets = new Map()
+let lastSweepAt = 0
+
+function sweepExpired(now, force = false) {
+  if (!force && now - lastSweepAt < 60_000) return
+  lastSweepAt = now
+  for (const [bucketId, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(bucketId)
+  }
+}
 
 function getClientIp(req) {
   const cf = req.headers?.['cf-connecting-ip']
@@ -22,7 +34,6 @@ export function createRateLimit({
   windowMs = 60_000,
   max = 60,
   message = 'Too many requests.',
-  collection = rateLimitBuckets,
 }) {
   const limitName = String(name || '').trim()
   const limitWindow = positiveNumber(windowMs, 60_000)
@@ -30,7 +41,7 @@ export function createRateLimit({
 
   if (!limitName) throw new Error('A rate limit name is required.')
 
-  return async function rateLimit(req, res, next) {
+  return function rateLimit(req, res, next) {
     const now = Date.now()
     const ip = getClientIp(req)
     const windowStart = Math.floor(now / limitWindow) * limitWindow
@@ -38,23 +49,9 @@ export function createRateLimit({
     const bucketId = `${limitName}:${ip}:${windowStart}`
 
     try {
-      const result = await collection.findOneAndUpdate(
-        { _id: bucketId },
-        {
-          $inc: { count: 1 },
-          $setOnInsert: {
-            name: limitName,
-            key: `${limitName}:${ip}`,
-            resetAt: new Date(resetAt),
-            expiresAt: new Date(resetAt),
-            createdAt: new Date(now),
-          },
-        },
-        { upsert: true, returnDocument: 'after' },
-      )
-
-      const bucket = result?.value ?? result
-      const count = Number(bucket?.count) || 1
+      sweepExpired(now, buckets.size > 50_000)
+      const count = (buckets.get(bucketId) || 0) + 1
+      buckets.set(bucketId, { count, resetAt })
       const remaining = Math.max(0, limitMax - count)
 
       res.setHeader('RateLimit-Limit', String(limitMax))

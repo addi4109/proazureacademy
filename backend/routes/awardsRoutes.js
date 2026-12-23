@@ -6,11 +6,12 @@ import {
   updateAward,
 } from '../controllers/awardsController.js'
 import { requireAdmin } from '../middlewares/authMiddleware.js'
+import { publicReadCache } from '../middlewares/cacheControl.middleware.js'
 import { upload } from '../middlewares/uploadMiddleware.js'
 
 const router = Router()
 
-router.get('/', listAwards)
+router.get('/', publicReadCache(), listAwards)
 router.post('/', requireAdmin, upload.single('photo'), createAward)
 router.put('/:id', requireAdmin, upload.single('photo'), updateAward)
 router.delete('/:id', requireAdmin, deleteAward)

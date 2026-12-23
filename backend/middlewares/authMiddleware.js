@@ -226,42 +226,47 @@ export async function requireFirebaseUser(req, res, next) {
     const uid = decoded.uid || ''
     const email = String(decoded.email || '').trim().toLowerCase()
 
-    // Block deactivated accounts everywhere unless explicitly disabled or the
-    // path is exempt (registration / status / self-service lookups).
-    if (
-      envFlagEnabled('AUTH_BLOCK_INACTIVE_ACCOUNTS', true) &&
-      !req.authAllowUnverifiedEmail &&
-      !isExemptFromAccountState(req) &&
-      (await findInactiveAccountState(uid, email))
-    ) {
-      void recordSecurityEventForRequest(req, {
-        category: 'auth',
-        event: 'firebase_account_inactive',
-        outcome: 'denied',
-      })
-      return res.status(403).json({
-        error: 'This account is deactivated. Please contact support.',
-        requestId: req.requestId,
-      })
-    }
+    // Block deactivated and unapproved accounts unless explicitly disabled or
+    // the path is exempt (registration / status / self-service lookups). Both
+    // checks run together to save a queue of database reads.
+    const checkAccountState =
+      !req.authAllowUnverifiedEmail && !isExemptFromAccountState(req)
+    const blockInactive =
+      checkAccountState && envFlagEnabled('AUTH_BLOCK_INACTIVE_ACCOUNTS', true)
+    const blockUnapproved =
+      checkAccountState && envFlagEnabled('AUTH_BLOCK_UNAPPROVED_ACCOUNTS', true)
 
-    // Block unapproved accounts when enabled. Pending/rejected registrations
-    // (or identities with no registration record when not allowed) are denied.
-    if (
-      envFlagEnabled('AUTH_BLOCK_UNAPPROVED_ACCOUNTS', true) &&
-      !req.authAllowUnverifiedEmail &&
-      !isExemptFromAccountState(req) &&
-      (await findUnapprovedAccountState(uid, email))
-    ) {
-      void recordSecurityEventForRequest(req, {
-        category: 'auth',
-        event: 'firebase_account_unapproved',
-        outcome: 'denied',
-      })
-      return res.status(403).json({
-        error: 'This account is not approved yet. Please contact support.',
-        requestId: req.requestId,
-      })
+    if (blockInactive || blockUnapproved) {
+      const [inactive, unapproved] = await Promise.all([
+        blockInactive ? findInactiveAccountState(uid, email) : Promise.resolve(false),
+        blockUnapproved ? findUnapprovedAccountState(uid, email) : Promise.resolve(false),
+      ])
+
+      if (inactive) {
+        void recordSecurityEventForRequest(req, {
+          category: 'auth',
+          event: 'firebase_account_inactive',
+          outcome: 'denied',
+        })
+        return res.status(403).json({
+          error: 'This account is deactivated. Please contact support.',
+          requestId: req.requestId,
+        })
+      }
+
+      // Pending/rejected registrations (or identities with no registration
+      // record when not allowed) are denied.
+      if (unapproved) {
+        void recordSecurityEventForRequest(req, {
+          category: 'auth',
+          event: 'firebase_account_unapproved',
+          outcome: 'denied',
+        })
+        return res.status(403).json({
+          error: 'This account is not approved yet. Please contact support.',
+          requestId: req.requestId,
+        })
+      }
     }
 
     req.firebaseUser = { uid, email }

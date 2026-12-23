@@ -6,11 +6,12 @@ import {
   updateMember,
 } from '../controllers/executiveTeamController.js'
 import { requireAdmin } from '../middlewares/authMiddleware.js'
+import { publicReadCache } from '../middlewares/cacheControl.middleware.js'
 import { upload } from '../middlewares/uploadMiddleware.js'
 
 const router = Router()
 
-router.get('/', listMembers)
+router.get('/', publicReadCache(), listMembers)
 router.post('/', requireAdmin, upload.single('photo'), createMember)
 router.put('/:id', requireAdmin, upload.single('photo'), updateMember)
 router.delete('/:id', requireAdmin, deleteMember)
