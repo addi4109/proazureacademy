@@ -39,6 +39,7 @@ import {
   deleteOnlineSession,
   fetchAdminUsers,
   fetchAwards,
+  fetchCourse,
   fetchCourseAssignments,
   fetchCourses,
   fetchDocuments,
@@ -356,6 +357,8 @@ function getMissingCourseFields(values, { requireBanner = false } = {}) {
   return missing
 }
 
+const USERS_PAGE_SIZE = 50
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState(getInitialTab)
   const [members, setMembers] = useState([])
@@ -537,6 +540,9 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([])
   const [usersLoading, setUsersLoading] = useState(true)
   const [usersLoadError, setUsersLoadError] = useState('')
+  const [usersHasMore, setUsersHasMore] = useState(false)
+  const [usersPage, setUsersPage] = useState(1)
+  const [usersLoadingMore, setUsersLoadingMore] = useState(false)
   const [userSearch, setUserSearch] = useState('')
   const [userRoleFilter, setUserRoleFilter] = useState('all')
   const [userStatusFilter, setUserStatusFilter] = useState('all')
@@ -632,24 +638,36 @@ export default function AdminDashboard() {
     if (activeTab !== 'users' || !isAdminAuthenticated()) return undefined
 
     let active = true
-    setUsersLoading(true)
-    setUsersLoadError('')
+    const timer = window.setTimeout(() => {
+      setUsersLoading(true)
+      setUsersLoadError('')
 
-    fetchAdminUsers()
-      .then((data) => {
-        if (active) setUsers(data)
+      fetchAdminUsers({
+        search: userSearch.trim(),
+        role: userRoleFilter === 'all' ? '' : userRoleFilter,
+        status: userStatusFilter === 'all' ? '' : userStatusFilter,
+        page: 1,
+        limit: USERS_PAGE_SIZE,
       })
-      .catch((requestError) => {
-        if (active) setUsersLoadError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setUsersLoading(false)
-      })
+        .then((data) => {
+          if (!active) return
+          setUsers(data.users)
+          setUsersHasMore(Boolean(data.pagination?.hasMore))
+          setUsersPage(1)
+        })
+        .catch((requestError) => {
+          if (active) setUsersLoadError(requestError.message)
+        })
+        .finally(() => {
+          if (active) setUsersLoading(false)
+        })
+    }, 250)
 
     return () => {
       active = false
+      window.clearTimeout(timer)
     }
-  }, [activeTab])
+  }, [activeTab, userSearch, userRoleFilter, userStatusFilter])
 
   useEffect(() => {
     if (!isAdminAuthenticated()) return
@@ -975,19 +993,6 @@ export default function AdminDashboard() {
   }
 
   const current = navItems.find((item) => item.id === activeTab)
-  const normalizedUserSearch = userSearch.trim().toLowerCase()
-  const filteredUsers = users.filter((user) => {
-    const userState = user.active === false ? 'deactivated' : user.status || 'active'
-    const matchesRole = userRoleFilter === 'all' || user.role === userRoleFilter
-    const matchesStatus = userStatusFilter === 'all' || userState === userStatusFilter
-    const matchesSearch =
-      !normalizedUserSearch ||
-      String(user.name || '').toLowerCase().includes(normalizedUserSearch) ||
-      String(user.email || '').toLowerCase().includes(normalizedUserSearch) ||
-      String(user.role || '').toLowerCase().includes(normalizedUserSearch)
-    return matchesRole && matchesStatus && matchesSearch
-  })
-
   function handleOpenProgrammingModal(question = null) {
     setProgrammingFormError('')
     setProgrammingSuccess('')
@@ -2535,8 +2540,40 @@ export default function AdminDashboard() {
   }
 
   async function refreshUsers() {
-    const data = await fetchAdminUsers()
-    setUsers(data)
+    const data = await fetchAdminUsers({
+      search: userSearch.trim(),
+      role: userRoleFilter === 'all' ? '' : userRoleFilter,
+      status: userStatusFilter === 'all' ? '' : userStatusFilter,
+      page: 1,
+      limit: USERS_PAGE_SIZE,
+    })
+    setUsers(data.users)
+    setUsersHasMore(Boolean(data.pagination?.hasMore))
+    setUsersPage(1)
+  }
+
+  async function handleLoadMoreUsers() {
+    if (usersLoadingMore || !usersHasMore) return
+    setUsersLoadingMore(true)
+    setUsersLoadError('')
+
+    try {
+      const nextPage = usersPage + 1
+      const data = await fetchAdminUsers({
+        search: userSearch.trim(),
+        role: userRoleFilter === 'all' ? '' : userRoleFilter,
+        status: userStatusFilter === 'all' ? '' : userStatusFilter,
+        page: nextPage,
+        limit: USERS_PAGE_SIZE,
+      })
+      setUsers((current) => [...current, ...data.users])
+      setUsersHasMore(Boolean(data.pagination?.hasMore))
+      setUsersPage(nextPage)
+    } catch (requestError) {
+      setUsersLoadError(requestError.message || 'Could not load more users.')
+    } finally {
+      setUsersLoadingMore(false)
+    }
   }
 
   async function handleUserActiveToggle(user) {
@@ -2598,13 +2635,26 @@ export default function AdminDashboard() {
     }
   }
 
-  function handleEditChapters(course) {
+  async function handleEditChapters(course) {
     setCourseError('')
     setCourseSuccess('')
+    let detailCourse = null
+    try {
+      const data = await fetchCourse(course.id)
+      detailCourse = data?.course || null
+    } catch (requestError) {
+      setCourseError(requestError?.message || 'Could not load chapter content for this course.')
+      return
+    }
     const saved = savedChapterDetails[course.id] || []
-    const stored = Array.isArray(course.chapterDetails) && course.chapterDetails.length
-      ? course.chapterDetails
-      : saved
+    const loadedChapters = Array.isArray(detailCourse?.chapterDetails)
+      ? detailCourse.chapterDetails
+      : []
+    const stored = loadedChapters.length
+      ? loadedChapters
+      : Array.isArray(course.chapterDetails) && course.chapterDetails.length
+        ? course.chapterDetails
+        : saved
     setChapterDrafts(
       Array.from({ length: Number(course.chapters) || 0 }, (_, index) => ({
         title: stored[index]?.title || '',
@@ -3238,7 +3288,7 @@ export default function AdminDashboard() {
 
                 {usersLoading ? (
                   <LoadingSpinner label="Loading users..." compact />
-                ) : filteredUsers.length ? (
+                ) : users.length ? (
                   <div className="admin-data-table admin-users-table">
                     <table>
                       <thead>
@@ -3252,7 +3302,7 @@ export default function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredUsers.map((user) => {
+                        {users.map((user) => {
                           const busyKey = `${user.source}:${user.id}`
                           const userState = user.active === false ? 'deactivated' : user.status || 'active'
 
@@ -3313,6 +3363,18 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <p className="admin-empty">No users found.</p>
+                )}
+                {usersHasMore && (
+                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+                    <button
+                      type="button"
+                      className="admin-button admin-button--secondary"
+                      disabled={usersLoadingMore}
+                      onClick={handleLoadMoreUsers}
+                    >
+                      {usersLoadingMore ? 'Loading...' : 'Load more users'}
+                    </button>
+                  </div>
                 )}
               </div>
             </section>

@@ -10,6 +10,7 @@ import { instituteProfilesModel } from '../models/instituteProfileModel.js'
 import { database } from '../database.js'
 import { createDeleteJob } from '../services/dataLifecycleService.js'
 import { recordSecurityEventForRequest } from '../services/securityAuditService.js'
+import { paginate, readPaging } from '../lib/pagination.js'
 
 const approvalRoles = ['Faculty', 'Collaborators', 'Institutions and Educators', 'Student']
 
@@ -106,6 +107,9 @@ export const listUsers = asyncHandler(async (req, res) => {
     .trim()
     .toLowerCase()
   const roleFilter = String(req.query.role || '').trim()
+  const statusFilter = String(req.query.status || '')
+    .trim()
+    .toLowerCase()
 
   const [approvals, profiles] = await Promise.all([
     registrationApprovalModel
@@ -176,7 +180,9 @@ export const listUsers = asyncHandler(async (req, res) => {
   })
 
   const filteredUsers = users.filter((user) => {
+    const userState = user.active === false ? 'deactivated' : user.status || 'active'
     const matchesRole = !roleFilter || user.role === roleFilter
+    const matchesStatus = !statusFilter || userState === statusFilter
     const matchesSearch =
       !search ||
       user.name.toLowerCase().includes(search) ||
@@ -184,10 +190,15 @@ export const listUsers = asyncHandler(async (req, res) => {
       user.role.toLowerCase().includes(search) ||
       user.instituteName.toLowerCase().includes(search) ||
       user.instituteId.toLowerCase().includes(search)
-    return matchesRole && matchesSearch
+    return matchesRole && matchesStatus && matchesSearch
   })
 
-  res.json({ users: filteredUsers.sort((first, second) => second.createdAt.localeCompare(first.createdAt)) })
+  const sortedUsers = filteredUsers.sort((first, second) =>
+    second.createdAt.localeCompare(first.createdAt),
+  )
+  const { items, pagination } = paginate(sortedUsers, readPaging(req.query))
+
+  res.json({ users: items, ...(pagination ? { pagination } : {}) })
 })
 
 function getFirebaseIdentity(record, source) {

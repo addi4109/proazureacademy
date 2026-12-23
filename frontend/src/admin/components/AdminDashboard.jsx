@@ -39,6 +39,7 @@ import {
   fetchAdminUsers,
   fetchAdminNotifications,
   fetchAwards,
+  fetchCourse,
   fetchCourseAssignments,
   fetchCourses,
   fetchDocuments,
@@ -340,6 +341,10 @@ function getMissingCourseFields(values, { requireBanner = false } = {}) {
   return missing
 }
 
+const USERS_PAGE_SIZE = 50
+const TICKETS_PAGE_SIZE = 50
+const NOTIFICATIONS_PAGE_SIZE = 50
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState(getInitialTab)
   const [members, setMembers] = useState([])
@@ -357,6 +362,9 @@ export default function AdminDashboard() {
   const [supportTickets, setSupportTickets] = useState([])
   const [supportTicketsLoading, setSupportTicketsLoading] = useState(false)
   const [supportTicketsError, setSupportTicketsError] = useState('')
+  const [supportTicketsHasMore, setSupportTicketsHasMore] = useState(false)
+  const [supportTicketsPage, setSupportTicketsPage] = useState(1)
+  const [supportTicketsLoadingMore, setSupportTicketsLoadingMore] = useState(false)
   const [selectedSupportTicket, setSelectedSupportTicket] = useState(null)
   const [supportReplyMessage, setSupportReplyMessage] = useState('')
     const [supportStatusMessage, setSupportStatusMessage] = useState('')
@@ -366,6 +374,9 @@ export default function AdminDashboard() {
   const [adminNotifications, setAdminNotifications] = useState([])
   const [adminNotificationsLoading, setAdminNotificationsLoading] = useState(false)
   const [adminNotificationsError, setAdminNotificationsError] = useState('')
+  const [adminNotificationsHasMore, setAdminNotificationsHasMore] = useState(false)
+  const [adminNotificationsPage, setAdminNotificationsPage] = useState(1)
+  const [adminNotificationsLoadingMore, setAdminNotificationsLoadingMore] = useState(false)
   const [notificationForm, setNotificationForm] = useState({
     title: '',
     message: '',
@@ -521,6 +532,9 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([])
   const [usersLoading, setUsersLoading] = useState(true)
   const [usersLoadError, setUsersLoadError] = useState('')
+  const [usersHasMore, setUsersHasMore] = useState(false)
+  const [usersPage, setUsersPage] = useState(1)
+  const [usersLoadingMore, setUsersLoadingMore] = useState(false)
   const [userSearch, setUserSearch] = useState('')
   const [userRoleFilter, setUserRoleFilter] = useState('all')
   const [userStatusFilter, setUserStatusFilter] = useState('all')
@@ -619,9 +633,12 @@ export default function AdminDashboard() {
     setSupportTicketsLoading(true)
     setSupportTicketsError('')
 
-    fetchSupportTickets()
+    fetchSupportTickets({ page: 1, limit: TICKETS_PAGE_SIZE })
       .then((data) => {
-        if (active) setSupportTickets(Array.isArray(data) ? data : [])
+        if (!active) return
+        setSupportTickets(data.tickets)
+        setSupportTicketsHasMore(Boolean(data.pagination?.hasMore))
+        setSupportTicketsPage(1)
       })
       .catch((requestError) => {
         if (active) setSupportTicketsError(requestError?.message || 'Could not load support tickets.')
@@ -639,24 +656,36 @@ export default function AdminDashboard() {
     if (activeTab !== 'users' || !isAdminAuthenticated()) return undefined
 
     let active = true
-    setUsersLoading(true)
-    setUsersLoadError('')
+    const timer = window.setTimeout(() => {
+      setUsersLoading(true)
+      setUsersLoadError('')
 
-    fetchAdminUsers()
-      .then((data) => {
-        if (active) setUsers(data)
+      fetchAdminUsers({
+        search: userSearch.trim(),
+        role: userRoleFilter === 'all' ? '' : userRoleFilter,
+        status: userStatusFilter === 'all' ? '' : userStatusFilter,
+        page: 1,
+        limit: USERS_PAGE_SIZE,
       })
-      .catch((requestError) => {
-        if (active) setUsersLoadError(requestError.message)
-      })
-      .finally(() => {
-        if (active) setUsersLoading(false)
-      })
+        .then((data) => {
+          if (!active) return
+          setUsers(data.users)
+          setUsersHasMore(Boolean(data.pagination?.hasMore))
+          setUsersPage(1)
+        })
+        .catch((requestError) => {
+          if (active) setUsersLoadError(requestError.message)
+        })
+        .finally(() => {
+          if (active) setUsersLoading(false)
+        })
+    }, 250)
 
     return () => {
       active = false
+      window.clearTimeout(timer)
     }
-  }, [activeTab])
+  }, [activeTab, userSearch, userRoleFilter, userStatusFilter])
 
   useEffect(() => {
     if (activeTab !== 'notifications' || !isAdminAuthenticated()) return undefined
@@ -665,9 +694,12 @@ export default function AdminDashboard() {
     setAdminNotificationsLoading(true)
     setAdminNotificationsError('')
 
-    fetchAdminNotifications()
+    fetchAdminNotifications({ page: 1, limit: NOTIFICATIONS_PAGE_SIZE })
       .then((data) => {
-        if (active) setAdminNotifications(Array.isArray(data) ? data : [])
+        if (!active) return
+        setAdminNotifications(data.notifications)
+        setAdminNotificationsHasMore(Boolean(data.pagination?.hasMore))
+        setAdminNotificationsPage(1)
       })
       .catch((requestError) => {
         if (active) setAdminNotificationsError(requestError?.message || 'Could not load notifications.')
@@ -975,19 +1007,6 @@ export default function AdminDashboard() {
     title: 'Dashboard',
     subtitle: 'Overview of website content and activity.',
   }
-  const normalizedUserSearch = userSearch.trim().toLowerCase()
-  const filteredUsers = users.filter((user) => {
-    const userState = user.active === false ? 'deactivated' : user.status || 'active'
-    const matchesRole = userRoleFilter === 'all' || user.role === userRoleFilter
-    const matchesStatus = userStatusFilter === 'all' || userState === userStatusFilter
-    const matchesSearch =
-      !normalizedUserSearch ||
-      String(user.name || '').toLowerCase().includes(normalizedUserSearch) ||
-      String(user.email || '').toLowerCase().includes(normalizedUserSearch) ||
-      String(user.role || '').toLowerCase().includes(normalizedUserSearch)
-    return matchesRole && matchesStatus && matchesSearch
-  })
-
   function handleSessionChange(event) {
     const { name, value } = event.target
     setSessionForm((currentForm) => ({ ...currentForm, [name]: value }))
@@ -2393,8 +2412,85 @@ export default function AdminDashboard() {
   }
 
   async function refreshUsers() {
-    const data = await fetchAdminUsers()
-    setUsers(data)
+    const data = await fetchAdminUsers({
+      search: userSearch.trim(),
+      role: userRoleFilter === 'all' ? '' : userRoleFilter,
+      status: userStatusFilter === 'all' ? '' : userStatusFilter,
+      page: 1,
+      limit: USERS_PAGE_SIZE,
+    })
+    setUsers(data.users)
+    setUsersHasMore(Boolean(data.pagination?.hasMore))
+    setUsersPage(1)
+  }
+
+  async function handleLoadMoreUsers() {
+    if (usersLoadingMore || !usersHasMore) return
+    setUsersLoadingMore(true)
+    setUsersLoadError('')
+
+    try {
+      const nextPage = usersPage + 1
+      const data = await fetchAdminUsers({
+        search: userSearch.trim(),
+        role: userRoleFilter === 'all' ? '' : userRoleFilter,
+        status: userStatusFilter === 'all' ? '' : userStatusFilter,
+        page: nextPage,
+        limit: USERS_PAGE_SIZE,
+      })
+      setUsers((current) => [...current, ...data.users])
+      setUsersHasMore(Boolean(data.pagination?.hasMore))
+      setUsersPage(nextPage)
+    } catch (requestError) {
+      setUsersLoadError(requestError.message || 'Could not load more users.')
+    } finally {
+      setUsersLoadingMore(false)
+    }
+  }
+
+  async function handleLoadMoreSupportTickets() {
+    if (supportTicketsLoadingMore || !supportTicketsHasMore) return
+    setSupportTicketsLoadingMore(true)
+    setSupportTicketsError('')
+
+    try {
+      const nextPage = supportTicketsPage + 1
+      const data = await fetchSupportTickets({ page: nextPage, limit: TICKETS_PAGE_SIZE })
+      setSupportTickets((current) => {
+        const seen = new Set(current.map((ticket) => ticket._id || ticket.ticketId))
+        return [...current, ...data.tickets.filter((ticket) => !seen.has(ticket._id || ticket.ticketId))]
+      })
+      setSupportTicketsHasMore(Boolean(data.pagination?.hasMore))
+      setSupportTicketsPage(nextPage)
+    } catch (requestError) {
+      setSupportTicketsError(requestError.message || 'Could not load more support tickets.')
+    } finally {
+      setSupportTicketsLoadingMore(false)
+    }
+  }
+
+  async function handleLoadMoreNotifications() {
+    if (adminNotificationsLoadingMore || !adminNotificationsHasMore) return
+    setAdminNotificationsLoadingMore(true)
+    setAdminNotificationsError('')
+
+    try {
+      const nextPage = adminNotificationsPage + 1
+      const data = await fetchAdminNotifications({
+        page: nextPage,
+        limit: NOTIFICATIONS_PAGE_SIZE,
+      })
+      setAdminNotifications((current) => {
+        const seen = new Set(current.map((item) => item._id))
+        return [...current, ...data.notifications.filter((item) => !seen.has(item._id))]
+      })
+      setAdminNotificationsHasMore(Boolean(data.pagination?.hasMore))
+      setAdminNotificationsPage(nextPage)
+    } catch (requestError) {
+      setAdminNotificationsError(requestError.message || 'Could not load more notifications.')
+    } finally {
+      setAdminNotificationsLoadingMore(false)
+    }
   }
 
   async function handleUserActiveToggle(user) {
@@ -2456,13 +2552,26 @@ export default function AdminDashboard() {
     }
   }
 
-  function handleEditChapters(course) {
+  async function handleEditChapters(course) {
     setCourseError('')
     setCourseSuccess('')
+    let detailCourse = null
+    try {
+      const data = await fetchCourse(course.id)
+      detailCourse = data?.course || null
+    } catch (requestError) {
+      setCourseError(requestError?.message || 'Could not load chapter content for this course.')
+      return
+    }
     const saved = savedChapterDetails[course.id] || []
-    const stored = Array.isArray(course.chapterDetails) && course.chapterDetails.length
-      ? course.chapterDetails
-      : saved
+    const loadedChapters = Array.isArray(detailCourse?.chapterDetails)
+      ? detailCourse.chapterDetails
+      : []
+    const stored = loadedChapters.length
+      ? loadedChapters
+      : Array.isArray(course.chapterDetails) && course.chapterDetails.length
+        ? course.chapterDetails
+        : saved
     setChapterDrafts(
       Array.from({ length: Number(course.chapters) || 0 }, (_, index) => ({
         title: stored[index]?.title || '',
@@ -3011,7 +3120,7 @@ export default function AdminDashboard() {
 
                 {usersLoading ? (
                   <LoadingSpinner label="Loading users..." compact />
-                ) : filteredUsers.length ? (
+                ) : users.length ? (
                   <div className="admin-data-table admin-users-table">
                     <table>
                       <thead>
@@ -3025,7 +3134,7 @@ export default function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredUsers.map((user) => {
+                        {users.map((user) => {
                           const busyKey = `${user.source}:${user.id}`
                           const userState = user.active === false ? 'deactivated' : user.status || 'active'
 
@@ -3086,6 +3195,18 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <p className="admin-empty">No users found.</p>
+                )}
+                {usersHasMore && (
+                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+                    <button
+                      type="button"
+                      className="admin-button admin-button--secondary"
+                      disabled={usersLoadingMore}
+                      onClick={handleLoadMoreUsers}
+                    >
+                      {usersLoadingMore ? 'Loading...' : 'Load more users'}
+                    </button>
+                  </div>
                 )}
               </div>
             </section>
@@ -3264,6 +3385,18 @@ export default function AdminDashboard() {
                   </table>
                                 </div>
               )}
+              {adminNotificationsHasMore && (
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+                  <button
+                    type="button"
+                    className="admin-button admin-button--secondary"
+                    disabled={adminNotificationsLoadingMore}
+                    onClick={handleLoadMoreNotifications}
+                  >
+                    {adminNotificationsLoadingMore ? 'Loading...' : 'Load more notifications'}
+                  </button>
+                </div>
+              )}
               </div>
             </section>
           )}
@@ -3330,6 +3463,18 @@ export default function AdminDashboard() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+              {supportTicketsHasMore && (
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+                  <button
+                    type="button"
+                    className="admin-button admin-button--secondary"
+                    disabled={supportTicketsLoadingMore}
+                    onClick={handleLoadMoreSupportTickets}
+                  >
+                    {supportTicketsLoadingMore ? 'Loading...' : 'Load more tickets'}
+                  </button>
                 </div>
               )}
 

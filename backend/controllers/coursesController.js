@@ -285,7 +285,11 @@ export const listCourses = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .toArray()
 
-  res.json({ courses: courses.map((course) => publicCourse(course, { includeAnswers })) })
+  res.json({
+    courses: courses.map((course) =>
+      publicCourse(course, { includeAnswers, includeChapters: false }),
+    ),
+  })
 })
 
 export const createCourse = asyncHandler(async (req, res) => {

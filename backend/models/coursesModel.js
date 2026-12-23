@@ -44,6 +44,8 @@ export function stripAnswerFields(value) {
 
 export function publicCourse(course, options = {}) {
   const includeAnswers = options === true || options?.includeAnswers === true
+  // List responses skip chapter content. Detail responses keep it.
+  const includeChapters = options?.includeChapters !== false
   const chapterDetails = Array.isArray(course.chapterDetails) ? course.chapterDetails : []
 
   return {
@@ -58,8 +60,12 @@ export function publicCourse(course, options = {}) {
     startDate: course.startDate,
     endDate: course.endDate || '',
     imageUrl: imageUrlForKey(course.publicId || course.imageUrl),
-    chapterDetails: includeAnswers
-      ? rewriteCourseImageUrls(chapterDetails)
-      : stripAnswerFields(rewriteCourseImageUrls(chapterDetails)),
+    ...(includeChapters
+      ? {
+          chapterDetails: includeAnswers
+            ? rewriteCourseImageUrls(chapterDetails)
+            : stripAnswerFields(rewriteCourseImageUrls(chapterDetails)),
+        }
+      : {}),
   }
 }

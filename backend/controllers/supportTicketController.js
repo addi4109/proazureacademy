@@ -2,6 +2,7 @@ import { ObjectId } from '../lib/objectId.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { database } from '../database.js'
 import { config } from '../config.js'
+import { paginate, readPaging } from '../lib/pagination.js'
 import {
   isMailConfigured,
   isSupportMailConfigured,
@@ -183,8 +184,9 @@ export const listSupportTickets = asyncHandler(async (req, res) => {
   if (status && ALLOWED_STATUSES.includes(status)) filter.status = status
   if (portalType && ALLOWED_PORTALS.includes(portalType)) filter.portalType = portalType
 
-  const items = await tickets.find(filter).sort({ createdAt: -1 }).toArray()
-  res.json({ tickets: items })
+  const allItems = await tickets.find(filter).sort({ createdAt: -1 }).toArray()
+  const { items, pagination } = paginate(allItems, readPaging(req.query))
+  res.json({ tickets: items, ...(pagination ? { pagination } : {}) })
 })
 
 export const updateSupportTicketStatus = asyncHandler(async (req, res) => {

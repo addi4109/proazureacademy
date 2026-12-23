@@ -2,6 +2,7 @@ import { ObjectId } from '../lib/objectId.js'
 import { asyncHandler } from '../middlewares/asyncHandler.js'
 import { database } from '../database.js'
 import { registrationApprovalModel } from '../models/registrationApprovalModel.js'
+import { paginate, readPaging } from '../lib/pagination.js'
 
 const notifications = database.collection('notifications')
 const userNotifications = database.collection('userNotifications')
@@ -191,8 +192,12 @@ export const createNotification = asyncHandler(async (req, res) => {
 })
 
 export const listAdminNotifications = asyncHandler(async (req, res) => {
-  const items = await notifications.find({}).sort({ createdAt: -1 }).toArray()
-  res.json({ notifications: items.map((item) => ({ ...item, actionLink: normalizeActionLink(item.actionLink) })) })
+  const allItems = await notifications.find({}).sort({ createdAt: -1 }).toArray()
+  const { items, pagination } = paginate(allItems, readPaging(req.query))
+  res.json({
+    notifications: items.map((item) => ({ ...item, actionLink: normalizeActionLink(item.actionLink) })),
+    ...(pagination ? { pagination } : {}),
+  })
 })
 
 export const deleteAdminNotification = asyncHandler(async (req, res) => {

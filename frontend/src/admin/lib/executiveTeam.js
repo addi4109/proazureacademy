@@ -112,12 +112,26 @@ export function fetchRegistrations() {
   return request('/approvals')
 }
 
-export function fetchSupportTickets() {
-  return request('/support-tickets').then((data) => data.tickets || [])
+export function fetchSupportTickets({ page = 1, limit = 0 } = {}) {
+  const query = new URLSearchParams()
+  if (limit > 0) {
+    query.set('limit', String(limit))
+    query.set('page', String(page))
+  }
+  return request(`/support-tickets${query.toString() ? `?${query.toString()}` : ''}`).then(
+    (data) => ({ tickets: data.tickets || [], pagination: data.pagination || null }),
+  )
 }
 
-export function fetchAdminNotifications() {
-  return request('/notifications').then((data) => data.notifications || [])
+export function fetchAdminNotifications({ page = 1, limit = 0 } = {}) {
+  const query = new URLSearchParams()
+  if (limit > 0) {
+    query.set('limit', String(limit))
+    query.set('page', String(page))
+  }
+  return request(`/notifications${query.toString() ? `?${query.toString()}` : ''}`).then(
+    (data) => ({ notifications: data.notifications || [], pagination: data.pagination || null }),
+  )
 }
 
 export function createAdminNotification(payload) {
@@ -251,13 +265,19 @@ export async function fetchMyDocuments(user = firebaseAuth.currentUser) {
   return data.documents || []
 }
 
-export function fetchAdminUsers({ search = '', role = '' } = {}) {
+export function fetchAdminUsers({ search = '', role = '', status = '', page = 1, limit = 0 } = {}) {
   const query = new URLSearchParams()
   if (search) query.set('search', search)
   if (role) query.set('role', role)
-  return request(`/users${query.toString() ? `?${query.toString()}` : ''}`).then(
-    (data) => data.users || [],
-  )
+  if (status) query.set('status', status)
+  if (limit > 0) {
+    query.set('limit', String(limit))
+    query.set('page', String(page))
+  }
+  return request(`/users${query.toString() ? `?${query.toString()}` : ''}`).then((data) => ({
+    users: data.users || [],
+    pagination: data.pagination || null,
+  }))
 }
 
 export function deleteAdminUser(source, id) {
