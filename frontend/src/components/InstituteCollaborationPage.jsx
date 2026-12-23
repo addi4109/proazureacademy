@@ -98,12 +98,7 @@ export default function InstituteCollaborationPage() {
   }, [])
 
   const partnerLogos = universities.filter((university) => university.imageUrl)
-  const marqueeRows =
-    partnerLogos.length >= 3
-      ? [0, 1, 2].map((rowIndex) =>
-          partnerLogos.filter((_, index) => index % 3 === rowIndex)
-        )
-      : [partnerLogos, partnerLogos, partnerLogos]
+  const marqueeRows = [partnerLogos]
 
   return (
     <main className="ic-page">
