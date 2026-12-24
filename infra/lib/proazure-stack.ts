@@ -1,28 +1,192 @@
 import * as cdk from 'aws-cdk-lib'
 import { Construct } from 'constructs'
+import * as ec2 from 'aws-cdk-lib/aws-ec2'
+import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2'
+import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2'
+import * as integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations'
+import * as iam from 'aws-cdk-lib/aws-iam'
 import * as s3 from 'aws-cdk-lib/aws-s3'
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
-import * as lambda from 'aws-cdk-lib/aws-lambda'
-import * as apigw from 'aws-cdk-lib/aws-apigatewayv2'
-import * as integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations'
-import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
-import * as iam from 'aws-cdk-lib/aws-iam'
-import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager'
-import * as events from 'aws-cdk-lib/aws-events'
-import * as targets from 'aws-cdk-lib/aws-events-targets'
 import * as logs from 'aws-cdk-lib/aws-logs'
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch'
-import * as sqs from 'aws-cdk-lib/aws-sqs'
+
+// Stage settings. Override with: cdk deploy -c stage=dev
+const stage = (process.env.STAGE || 'prod').toLowerCase()
+const prefix = `proazure-${stage}`
+const region = 'ap-south-1'
+
+// The single trusted frontend origin for this stage. Never a wildcard.
+const allowedOrigins = [
+  'https://proazureacademy.amplify.app',
+  'https://proazureacademy.amplifyapp.com',
+  ...(stage === 'dev' ? ['http://localhost:3000'] : []),
+]
+
+// The ALB target (EC2 backend) is only reachable from inside this VPC, so the
+// EC2 security group allows traffic from the ALB on the backend port only.
+const backendPort = Number(process.env.BACKEND_PORT || 4000)
 
 export class ProAzureStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props)
 
-    const stage = this.node.tryGetContext('stage') || 'prod'
-    const prefix = `proazure-${stage}`
+    // ---------- VPC and internal ALB (private, no public internet entry) ----------
+    const vpc = new ec2.Vpc(this, 'Vpc', {
+      maxAzs: 2,
+      natGateways: 0,
+      subnetConfiguration: [
+        { name: 'public', subnetType: ec2.SubnetType.PUBLIC, cidrMask: 24 },
+        { name: 'private', subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS, cidrMask: 24 },
+      ],
+    })
 
-    // ---------- S3 buckets ----------
+    const albSecurityGroup = new ec2.SecurityGroup(this, 'AlbSg', {
+      vpc,
+      description: 'Internal ALB for the ProAzure API',
+      allowAllOutbound: true,
+    })
+
+    // EC2 instances launched in the private subnets use the existing AMI and
+    // must be attached to the 'backend-instance-sg' security group. That group
+    // is updated here to allow traffic only from the ALB.
+    const backendSecurityGroupId = process.env.BACKEND_SECURITY_GROUP_ID
+    if (backendSecurityGroupId) {
+      const backendSg = ec2.SecurityGroup.fromSecurityGroupId(this, 'BackendSg', backendSecurityGroupId, {
+        mutable: true,
+      })
+      backendSg.addIngressRule(albSecurityGroup, ec2.Port.tcp(backendPort), 'Internal ALB to Express backend')
+    } else {
+      // No existing security group supplied: the stack creates a dedicated one.
+      // Replace the EC2 instance's security group with this one at the instance level.
+      new cdk.CfnOutput(this, 'BackendSecurityGroupIdHint', {
+        value: 'Attach this security group to your EC2 backend instance:',
+      })
+      new ec2.SecurityGroup(this, 'BackendSg', {
+        vpc,
+        description: 'ProAzure backend (EC2) - replaced by your existing group if set',
+      })
+    }
+
+    const alb = new elbv2.ApplicationLoadBalancer(this, 'Alb', {
+      vpc,
+      internetFacing: false,
+      securityGroup: albSecurityGroup,
+      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
+      dropInvalidHeaderFields: true,
+      idleTimeout: cdk.Duration.seconds(120),
+    })
+
+    const targetGroup = new elbv2.ApplicationTargetGroup(this, 'BackendTg', {
+      vpc,
+      port: backendPort,
+      protocol: elbv2.ApplicationProtocol.HTTP,
+      targets: [],
+      healthCheck: {
+        path: '/api/v1/health',
+        healthyHttpCodes: '200',
+        interval: cdk.Duration.seconds(30),
+        timeout: cdk.Duration.seconds(5),
+        healthyThresholdCount: 2,
+        unhealthyThresholdCount: 3,
+      },
+      deregistrationDelay: cdk.Duration.seconds(30),
+    })
+
+    // Attach the running EC2 instance(s) to the target group. Set the instance ID
+    // with: cdk deploy -c backendInstanceId=i-0123456789abcdef0
+    const backendInstanceId = process.env.BACKEND_INSTANCE_ID
+    if (backendInstanceId) {
+      const instance = ec2.Instance.fromInstanceAttributes(this, 'BackendInstance', {
+        instanceId: backendInstanceId,
+        os: ec2.OperatingSystemType.LINUX,
+      })
+      targetGroup.addTarget(instance)
+    } else {
+      new cdk.CfnOutput(this, 'BackendInstanceIdRequired', {
+        value: 'Set BACKEND_INSTANCE_ID to your EC2 instance ID so it joins the ALB target group.',
+      })
+    }
+
+    new elbv2.ApplicationListener(this, 'HttpListener', {
+      loadBalancer: alb,
+      port: 80,
+      protocol: elbv2.ApplicationProtocol.HTTP,
+      defaultTargetGroups: [targetGroup],
+    })
+
+    // ---------- API Gateway HTTP API with VPC Link ----------
+    // The HTTP API can only reach the ALB inside the VPC through a VPC Link.
+    const vpcLink = new apigwv2.VpcLink(this, 'VpcLink', { vpc, subnetIds: vpc.privateSubnets.map((s) => s.subnetId) })
+
+    const httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
+      apiName: `${prefix}-api`,
+      // Disable API Gateway's own CORS: the Express app sets CORS headers and
+      // answers OPTIONS itself, so we avoid duplicate or wildcard headers.
+      corsPreflight: undefined,
+      createDefaultStage: true,
+      description: 'ProAzure Academy API (EC2 backend behind internal ALB)',
+    })
+
+    // Any method on any path is forwarded to the Express app, so every existing
+    // route (including /api, /api/v1, /api/images, OPTIONS) keeps working.
+    const integration = new integrations.HttpAlbIntegration('AlbIntegration', alb, {
+      vpcLink,
+      // API Gateway HTTP APIs do not forward cookies; the browser sends cookies
+      // to the API and API Gateway forwards them in the request.
+      allowNonRequestIdentifiers: false,
+    })
+
+    httpApi.addRoutes({
+      path: '/{proxy+}',
+      anyMethod: true,
+      integration,
+      // API Gateway default timeouts: 10s request timeout, 10MB max payload.
+      // The Express app raises its body limit to 10mb, matching the old setup.
+    })
+    httpApi.addRoutes({
+      path: '/',
+      anyMethod: true,
+      integration,
+    })
+
+    // ---------- CloudWatch: access logs and a 5xx alarm ----------
+    const accessLogs = new logs.LogGroup(this, 'ApiAccessLogs', {
+      retention: logs.RetentionDays.THREE_MONTHS,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    })
+
+    httpApi.addStage('Prod', {
+      stageName: 'prod',
+      autoDeploy: true,
+      accessLogDestination: new apigwv2.LogGroupLogDestination(accessLogs),
+      accessLogFormat: apigwv2.AccessLogFormat.jsonWithStandardFields({
+        caller: true,
+        httpMethod: true,
+        ip: true,
+        protocol: true,
+        requestTime: true,
+        resourcePath: true,
+        responseLength: true,
+        status: true,
+        user: true,
+      }),
+      throttlingBurstLimit: 2000,
+      throttlingRateLimit: 1000,
+    })
+
+    new cloudwatch.Alarm(this, 'Api5xxAlarm', {
+      metric: httpApi.metricServerError({ period: cdk.Duration.minutes(5) }),
+      threshold: 10,
+      evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+    })
+
+    // ---------- CloudFront: frontend only (SPA + static assets) ----------
+    // The frontend is served from Amplify, so a CloudFront distribution is only
+    // worth adding if you want a single global CDN with custom caching rules.
+    // The API is NOT routed through this distribution. Add an /api cache policy
+    // only after you see a real benefit; never cache authenticated responses.
     const frontendBucket = new s3.Bucket(this, 'FrontendBucket', {
       bucketName: `${prefix}-frontend`,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
@@ -31,208 +195,31 @@ export class ProAzureStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     })
 
-    const filesBucket = new s3.Bucket(this, 'FilesBucket', {
-      bucketName: `${prefix}-files`,
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      versioned: true,
-      cors: [
-        {
-          allowedMethods: [s3.HttpMethods.GET, s3.HttpMethods.PUT, s3.HttpMethods.POST],
-          allowedOrigins: ['*'],
-          allowedHeaders: ['*'],
-          maxAge: 3000,
-        },
-      ],
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
-    })
-
-    // ---------- Secrets ----------
-    const backendSecret = new secretsmanager.Secret(this, 'BackendSecret', {
-      secretName: `${prefix}/backend`,
-      description: 'ProAzure backend secrets (Firebase, SMTP, etc.)',
-    })
-
-    // ---------- DynamoDB tables ----------
-    const tableDefs: Array<{
-      name: string
-      pk: string
-      sk: string
-      gsis?: Array<{ name: string; pk: string; sk?: string }>
-      ttl?: string
-    }> = [
-      { name: 'users', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK', sk: 'GSI1SK' }, { name: 'GSI2', pk: 'GSI2PK', sk: 'GSI2SK' }] },
-      { name: 'adminAccounts', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'adminSessions', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'adminMfaChallenges', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'adminSetupTokens', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'courses', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'courseAssignments', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'enrollments', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'learningEnrollments', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'certificates', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }, { name: 'GSI2', pk: 'GSI2PK' }] },
-      { name: 'documents', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'supportTickets', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'supportTicketCounters', pk: 'PK', sk: 'SK' },
-      { name: 'notifications', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'userNotifications', pk: 'PK', sk: 'SK' },
-      { name: 'institutes', pk: 'PK', sk: 'SK' },
-      { name: 'instituteProfiles', pk: 'PK', sk: 'SK' },
-      { name: 'registrationApprovals', pk: 'PK', sk: 'SK', gsis: [{ name: 'GSI1', pk: 'GSI1PK' }] },
-      { name: 'onlineSessions', pk: 'PK', sk: 'SK' },
-      { name: 'programmingQuestions', pk: 'PK', sk: 'SK' },
-      { name: 'news', pk: 'PK', sk: 'SK' },
-      { name: 'initiatives', pk: 'PK', sk: 'SK' },
-      { name: 'placements', pk: 'PK', sk: 'SK' },
-      { name: 'partners', pk: 'PK', sk: 'SK' },
-      { name: 'universities', pk: 'PK', sk: 'SK' },
-      { name: 'awards', pk: 'PK', sk: 'SK' },
-      { name: 'awardsCertificates', pk: 'PK', sk: 'SK' },
-      { name: 'executiveTeam', pk: 'PK', sk: 'SK' },
-      { name: 'rateLimitBuckets', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'dataLifecycleJobs', pk: 'PK', sk: 'SK' },
-      { name: 'dataLifecycleEvents', pk: 'PK', sk: 'SK' },
-      { name: 'fileAuditLogs', pk: 'PK', sk: 'SK' },
-      { name: 'securityAuditEvents', pk: 'PK', sk: 'SK' },
-      { name: 'passwordResetTokens', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'passwordResetOtps', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'loginOtps', pk: 'PK', sk: 'SK', ttl: 'expiresAt' },
-      { name: 'corporatePartners', pk: 'PK', sk: 'SK' },
-      { name: 'nodalUniversities', pk: 'PK', sk: 'SK' },
-      { name: 'userProfiles', pk: 'PK', sk: 'SK' },
-    ]
-
-    const tables: Record<string, dynamodb.Table> = {}
-    for (const def of tableDefs) {
-      const table = new dynamodb.Table(this, `Table${def.name}`, {
-        tableName: `${prefix}-${def.name}`,
-        partitionKey: { name: def.pk, type: dynamodb.AttributeType.STRING },
-        sortKey: { name: def.sk, type: dynamodb.AttributeType.STRING },
-        billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-        encryption: dynamodb.TableEncryption.AWS_MANAGED,
-        timeToLiveAttribute: def.ttl,
-        removalPolicy: cdk.RemovalPolicy.RETAIN,
-        pointInTimeRecovery: true,
-      })
-      for (const g of def.gsis || []) {
-        table.addGlobalSecondaryIndex({
-          indexName: g.name,
-          partitionKey: { name: g.pk, type: dynamodb.AttributeType.STRING },
-          sortKey: g.sk ? { name: g.sk, type: dynamodb.AttributeType.STRING } : undefined,
-          projectionType: dynamodb.ProjectionType.ALL,
-        })
-      }
-      tables[def.name] = table
-    }
-
-    // ---------- Lambda ----------
-    const backendFn = new lambda.Function(this, 'BackendFunction', {
-      functionName: `${prefix}-backend`,
-      runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'lambda.handler',
-      code: lambda.Code.fromAsset('../backend'),
-      timeout: cdk.Duration.seconds(30),
-      memorySize: 512,
-      environment: {
-        NODE_ENV: 'production',
-        STORAGE_PROVIDER: 's3',
-        S3_BUCKET: filesBucket.bucketName,
-        USE_SECRETS_MANAGER: 'true',
-        SECRETS_MANAGER_SECRET_ID: backendSecret.secretName,
-        DYNAMODB_TABLE_PREFIX: `${prefix}-`,
-      },
-      logRetention: logs.RetentionDays.ONE_MONTH,
-    })
-    backendFn.addToRolePolicy(new iam.PolicyStatement({
-      actions: ['dynamodb:*'],
-      resources: [...Object.values(tables).map((t) => t.tableArn), ...Object.values(tables).map((t) => t.tableArn + '/index/*')],
-    }))
-    backendFn.addToRolePolicy(new iam.PolicyStatement({
-      actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:HeadObject'],
-      resources: [filesBucket.arnForObjects('*')],
-    }))
-    backendFn.addToRolePolicy(new iam.PolicyStatement({
-      actions: ['secretsmanager:GetSecretValue'],
-      resources: [backendSecret.secretArn],
-    }))
-    filesBucket.grantReadWrite(backendFn)
-
-    // ---------- API Gateway HTTP API ----------
-    const httpApi = new apigw.HttpApi(this, 'HttpApi', {
-      apiName: `${prefix}-api`,
-      corsPreflight: {
-        allowOrigins: ['*'],
-        allowMethods: [apigw.CorsHttpMethod.ANY],
-        allowHeaders: ['*'],
-      },
-    })
-    const integration = new integrations.HttpLambdaIntegration('BackendIntegration', backendFn)
-    httpApi.addRoutes({ path: '/{proxy+}', methods: [apigw.HttpMethod.ANY], integration })
-    httpApi.addRoutes({ path: '/', methods: [apigw.HttpMethod.ANY], integration })
-
-    // ---------- Worker Lambdas ----------
-    const dlq = new sqs.Queue(this, 'WorkerDlq', { queueName: `${prefix}-worker-dlq` })
-    const dataLifecycleFn = new lambda.Function(this, 'DataLifecycleFn', {
-      functionName: `${prefix}-data-lifecycle`,
-      runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'workers/dataLifecycleWorkerLambda.handler',
-      code: lambda.Code.fromAsset('../backend'),
-      timeout: cdk.Duration.minutes(5),
-      memorySize: 256,
-      environment: { NODE_ENV: 'production', USE_SECRETS_MANAGER: 'true', SECRETS_MANAGER_SECRET_ID: backendSecret.secretName, DYNAMODB_TABLE_PREFIX: `${prefix}-`, STORAGE_PROVIDER: 's3', S3_BUCKET: filesBucket.bucketName },
-    })
-    const graduationFn = new lambda.Function(this, 'GraduationFn', {
-      functionName: `${prefix}-graduation`,
-      runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'workers/studentGraduationWorkerLambda.handler',
-      code: lambda.Code.fromAsset('../backend'),
-      timeout: cdk.Duration.minutes(5),
-      memorySize: 256,
-      environment: { NODE_ENV: 'production', USE_SECRETS_MANAGER: 'true', SECRETS_MANAGER_SECRET_ID: backendSecret.secretName, DYNAMODB_TABLE_PREFIX: `${prefix}-` },
-    })
-
-    // EventBridge schedules
-    new events.Rule(this, 'DataLifecycleSchedule', {
-      schedule: events.Schedule.rate(cdk.Duration.minutes(1)),
-      targets: [new targets.LambdaFunction(dataLifecycleFn, { deadLetterQueue: dlq, retryAttempts: 2 })],
-    })
-    new events.Rule(this, 'GraduationSchedule', {
-      schedule: events.Schedule.rate(cdk.Duration.days(1)),
-      targets: [new targets.LambdaFunction(graduationFn, { deadLetterQueue: dlq, retryAttempts: 2 })],
-    })
-
-    // ---------- CloudFront ----------
-    const oac = new cloudfront.S3OriginAccessControl(this, 'OAC')
-    const distribution = new cloudfront.Distribution(this, 'Distribution', {
+    const oac = new cloudfront.S3OriginAccessControl(this, 'FrontendOac')
+    const distribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(frontendBucket, { originAccessControl: oac }),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        // SPA fallback: Amplify already provides this, so the bucket needs a
+        // 404/403 -> index.html rewrite (see deploy notes).
       },
       defaultRootObject: 'index.html',
       errorResponses: [
         { httpStatus: 403, responseHttpStatus: 200, responsePagePath: '/index.html', ttl: cdk.Duration.seconds(0) },
         { httpStatus: 404, responseHttpStatus: 200, responsePagePath: '/index.html', ttl: cdk.Duration.seconds(0) },
       ],
-    })
-
-    // ---------- CloudWatch alarms ----------
-    new cloudwatch.Alarm(this, 'LambdaErrors', {
-      metric: backendFn.metricErrors(),
-      threshold: 5,
-      evaluationPeriods: 1,
-    })
-    new cloudwatch.Alarm(this, 'Api5xx', {
-      metric: httpApi.metricServerError(),
-      threshold: 5,
-      evaluationPeriods: 1,
+      enableIpV6: true,
+      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
     })
 
     // ---------- Outputs ----------
+    new cdk.CfnOutput(this, 'ApiUrl', {
+      value: httpApi.apiEndpoint,
+      description: 'Set VITE_API_BASE_URL to this value in the Amplify build.',
+    })
+    new cdk.CfnOutput(this, 'AlbDns', { value: alb.loadBalancerDnsName })
+    new cdk.CfnOutput(this, 'ApiAccessLogGroup', { value: accessLogs.logGroupName })
     new cdk.CfnOutput(this, 'FrontendBucketName', { value: frontendBucket.bucketName })
-    new cdk.CfnOutput(this, 'FilesBucketName', { value: filesBucket.bucketName })
-    new cdk.CfnOutput(this, 'ApiUrl', { value: httpApi.apiEndpoint })
-    new cdk.CfnOutput(this, 'CloudFrontDomain', { value: distribution.distributionDomainName })
-    new cdk.CfnOutput(this, 'SecretName', { value: backendSecret.secretName })
   }
 }

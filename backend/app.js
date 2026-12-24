@@ -25,6 +25,13 @@ export function createApp() {
   app.use((req, res, next) => runWithRequestContext(req, next))
   app.use(requestIdMiddleware)
   app.use(securityHeaders)
+  // Never let CloudFront (or another proxy) cache API responses. A cached
+  // response without the per-origin CORS headers causes browser CORS errors.
+  // Public read routes override this with their own Cache-Control header.
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store')
+    next()
+  })
   app.use(corsMiddleware)
   app.use(compression())
   app.use(contentSecurityPolicy)

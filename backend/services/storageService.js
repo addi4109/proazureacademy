@@ -22,9 +22,30 @@ function resolveBaseUrl() {
   return configuredBaseUrl()
 }
 
+function isLocalHost(hostname) {
+  const host = String(hostname || '').toLowerCase()
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
+}
+
+// Browsers block http:// images on an https:// page. The backend runs behind
+// CloudFront, API Gateway and an ALB, so req.protocol can still be http even
+// when the caller used https. Always upgrade non-local URLs to https.
+function toHttps(value) {
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol === 'http:' && !isLocalHost(parsed.hostname)) {
+      parsed.protocol = 'https:'
+      return parsed.toString()
+    }
+    return value
+  } catch {
+    return value
+  }
+}
+
 function toAbsolute(pathname) {
   const base = resolveBaseUrl()
-  return base ? `${base}${pathname}` : pathname
+  return base ? toHttps(`${base}${pathname}`) : pathname
 }
 
 function isPresignedS3Url(value) {
@@ -66,7 +87,7 @@ export function imageUrlForKey(keyOrUrl) {
         return toAbsolute(`/api/images/${key}`)
       }
     }
-    return value
+    return toHttps(value)
   }
 
   if (value.includes('..')) return ''
