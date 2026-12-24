@@ -17,7 +17,13 @@ function denyPreflight(res, req) {
 
 export function corsMiddleware(req, res, next) {
   const origin = requestOrigin(req)
-  if (!origin) return next()
+  if (!origin) {
+    // Express answers OPTIONS with an implicit 200 that has no CORS headers.
+    // Never let that response exist: a proxy can cache it and then serve it
+    // to a browser preflight, which fails the CORS check.
+    if (req.method === 'OPTIONS') return res.status(204).end()
+    return next()
+  }
 
   const allowed = config.corsAllowedOrigins.includes(origin)
   if (!allowed) {
