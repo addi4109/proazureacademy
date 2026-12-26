@@ -109,6 +109,7 @@ function sanitizeBlocks(blocks) {
       publicId: String(block?.publicId || ''),
       mimeType: String(block?.mimeType || ''),
       resourceType: String(block?.resourceType || ''),
+      highlight: Boolean(block?.highlight),
       ...(quiz
         ? {
             title: String(block?.title || ''),

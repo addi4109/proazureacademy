@@ -16291,3 +16291,14 @@ textarea:focus {
     min-width: 100%;
   }
 }
+
+.course-page__description--highlight {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  background: var(--pale-blue);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}

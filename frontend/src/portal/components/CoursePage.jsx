@@ -589,7 +589,13 @@ function getAssetKind(block) {
 function CourseBlock({ block }) {
   if (block.type === 'heading') return <h4>{renderFormattedText(block.value)}</h4>
   if (block.type === 'subheading') return <h5>{renderFormattedText(block.value)}</h5>
-  if (block.type === 'description') return <p>{renderFormattedText(block.value)}</p>
+  if (block.type === 'description') {
+    return (
+      <p className={block.highlight ? 'course-page__description--highlight' : undefined}>
+        {renderFormattedText(block.value)}
+      </p>
+    )
+  }
   if (block.type === 'list') {
     return (
       <ul>

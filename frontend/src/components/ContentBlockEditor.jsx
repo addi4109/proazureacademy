@@ -311,13 +311,26 @@ export default function ContentBlockEditor({
               )}
 
               {block.type === 'description' && (
-                <textarea
-                  className="content-editor__textarea"
-                  rows="3"
-                  value={block.value}
-                  placeholder="Enter description"
-                  onChange={(event) => updateBlock(block.id, (current) => ({ ...current, value: event.target.value }))}
-                />
+                <>
+                  <label className="content-editor__switch">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(block.highlight)}
+                      onChange={(event) =>
+                        updateBlock(block.id, (current) => ({ ...current, highlight: event.target.checked }))
+                      }
+                    />
+                    <span className="content-editor__switch-track" aria-hidden="true" />
+                    <span className="content-editor__switch-label">Highlight this description</span>
+                  </label>
+                  <textarea
+                    className="content-editor__textarea"
+                    rows="3"
+                    value={block.value}
+                    placeholder="Enter description"
+                    onChange={(event) => updateBlock(block.id, (current) => ({ ...current, value: event.target.value }))}
+                  />
+                </>
               )}
 
               {block.type === 'list' && (
