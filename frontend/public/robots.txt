@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /pending-approval
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /my-learnings
+Disallow: /courses
+Disallow: /courses/
+Disallow: /my-certificates
+Disallow: /certificate/
+Disallow: /enrollment-success/
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://academy.proazuresoft.com/sitemap.xml
