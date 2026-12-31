@@ -8,6 +8,7 @@ import {
   addAward,
   addCourse,
   addInstitute,
+  addInstituteCollaboration,
   addInstituteProfile,
   addInitiativeProgram,
   addNews,
@@ -21,6 +22,7 @@ import {
   deleteAward,
   deleteCourse,
   deleteInstitute,
+  deleteInstituteCollaboration,
   deleteInstituteProfile,
   deleteInstituteProfileLogo,
   deleteInitiativeFramework,
@@ -45,6 +47,7 @@ import {
   fetchDocuments,
   fetchProgrammingQuestions,
   fetchInstitutes,
+  fetchInstituteCollaborations,
   fetchInstituteProfiles,
   fetchInitiative,
   fetchNews,
@@ -63,6 +66,7 @@ import {
   updateCourse,
   updateInitiativeProgram,
   updateInstitute,
+  updateInstituteCollaboration,
   updateNews,
   updateInstituteProfile,
   updatePartner,
@@ -308,6 +312,7 @@ const navItems = [
   { id: 'corporate-partners', label: 'Technology Ecosystem', Icon: PartnersIcon, title: 'Technology Ecosystem', subtitle: 'Manage partner logos and names shown on the website.' },
   { id: 'placements', label: 'Placements', Icon: PartnersIcon, title: 'Placements', subtitle: 'Manage placement company logos shown on the website.' },
   { id: 'nodal-universities', label: 'University Partner', Icon: UniversityIcon, title: 'University Partner', subtitle: 'Manage university partner logos and names shown on the website.' },
+  { id: 'institute-collaboration', label: 'Institute Collaboration', Icon: UniversityIcon, title: 'Institute Collaboration', subtitle: 'Manage institute collaboration logos shown in the website marquee.' },
 ]
 
 const ADMIN_TAB_KEY = 'proazure-admin-active-tab'
@@ -412,6 +417,13 @@ export default function AdminDashboard() {
   const [editingUniversity, setEditingUniversity] = useState(null)
   const [universityPhoto, setUniversityPhoto] = useState(null)
   const [universityPreview, setUniversityPreview] = useState('')
+  const [collaborationInstitutes, setCollaborationInstitutes] = useState([])
+  const [collaborationInstitutesLoading, setCollaborationInstitutesLoading] = useState(true)
+  const [collaborationInstitutesLoadError, setCollaborationInstitutesLoadError] = useState('')
+  const [collaborationSaving, setCollaborationSaving] = useState(false)
+  const [editingCollaboration, setEditingCollaboration] = useState(null)
+  const [collaborationPhoto, setCollaborationPhoto] = useState(null)
+  const [collaborationPreview, setCollaborationPreview] = useState('')
   const [instituteProfiles, setInstituteProfiles] = useState([])
   const [instituteProfilesLoading, setInstituteProfilesLoading] = useState(true)
   const [instituteProfilesLoadError, setInstituteProfilesLoadError] = useState('')
@@ -569,6 +581,8 @@ export default function AdminDashboard() {
   const newsFileInputRef = useRef(null)
   const universityFormRef = useRef(null)
   const universityFileInputRef = useRef(null)
+  const collaborationFormRef = useRef(null)
+  const collaborationFileInputRef = useRef(null)
   const frameworkFormRef = useRef(null)
   const frameworkFileInputRef = useRef(null)
   const instituteLogoInputRef = useRef(null)
@@ -772,6 +786,26 @@ export default function AdminDashboard() {
       })
       .finally(() => {
         if (active) setNewsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isAdminAuthenticated()) return
+
+    let active = true
+    fetchInstituteCollaborations()
+      .then((data) => {
+        if (active) setCollaborationInstitutes(data.institutes || [])
+      })
+      .catch((requestError) => {
+        if (active) setCollaborationInstitutesLoadError(requestError.message)
+      })
+      .finally(() => {
+        if (active) setCollaborationInstitutesLoading(false)
       })
 
     return () => {
@@ -1505,6 +1539,108 @@ export default function AdminDashboard() {
       setSuccess(`${partner.name} was removed.`)
     } catch (deleteError) {
       setError(deleteError.message || 'Could not remove this partner.')
+    }
+  }
+
+  function handleCollaborationPhotoChange(event) {
+    const file = event.target.files?.[0]
+    setError('')
+    setSuccess('')
+
+    if (!file) {
+      setCollaborationPhoto(null)
+      setCollaborationPreview(editingCollaboration?.imageUrl || '')
+      return
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please choose an image file.')
+      event.target.value = ''
+      setCollaborationPhoto(null)
+      setCollaborationPreview(editingCollaboration?.imageUrl || '')
+      return
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      setError('Please choose an image smaller than 8 MB.')
+      event.target.value = ''
+      setCollaborationPhoto(null)
+      setCollaborationPreview(editingCollaboration?.imageUrl || '')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => setCollaborationPreview(reader.result)
+    reader.readAsDataURL(file)
+    setCollaborationPhoto(file)
+  }
+
+  function handleEditCollaboration(institute) {
+    setError('')
+    setSuccess('')
+    setEditingCollaboration(institute)
+    setCollaborationPhoto(null)
+    setCollaborationPreview(institute.imageUrl)
+    if (collaborationFileInputRef.current) collaborationFileInputRef.current.value = ''
+  }
+
+  function handleCancelEditCollaboration() {
+    setError('')
+    setSuccess('')
+    setEditingCollaboration(null)
+    setCollaborationPhoto(null)
+    setCollaborationPreview('')
+    if (collaborationFileInputRef.current) collaborationFileInputRef.current.value = ''
+  }
+
+  async function handleCollaborationSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setSuccess('')
+
+    const editingId = editingCollaboration?.id
+    if (!collaborationPhoto && !editingId) {
+      setError('Please choose an institute logo.')
+      return
+    }
+
+    const data = new FormData(event.currentTarget)
+    const name = String(data.get('name') || '').trim()
+
+    setCollaborationSaving(true)
+    try {
+      const result = editingId
+        ? await updateInstituteCollaboration(editingId, { photo: collaborationPhoto, name })
+        : await addInstituteCollaboration({ photo: collaborationPhoto, name })
+
+      setCollaborationInstitutes((currentInstitutes) =>
+        editingId
+          ? currentInstitutes.map((item) => (item.id === editingId ? result.institute : item))
+          : [...currentInstitutes, result.institute],
+      )
+      setEditingCollaboration(null)
+      setCollaborationPhoto(null)
+      setCollaborationPreview('')
+      setSuccess(`${name} was ${editingId ? 'updated' : 'added to institute collaboration'}.`)
+    } catch (submitError) {
+      setError(submitError.message || `Could not ${editingId ? 'update' : 'add'} this institute.`)
+    } finally {
+      setCollaborationSaving(false)
+    }
+  }
+
+  async function handleCollaborationDelete(institute) {
+    setError('')
+    setSuccess('')
+    try {
+      await deleteInstituteCollaboration(institute.id)
+      setCollaborationInstitutes((currentInstitutes) =>
+        currentInstitutes.filter((item) => item.id !== institute.id),
+      )
+      if (editingCollaboration?.id === institute.id) handleCancelEditCollaboration()
+      setSuccess(`${institute.name} was removed.`)
+    } catch (deleteError) {
+      setError(deleteError.message || 'Could not remove this institute.')
     }
   }
 
@@ -4298,6 +4434,122 @@ export default function AdminDashboard() {
                               className="admin-delete"
                               type="button"
                               onClick={() => handleUniversityDelete(university)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'institute-collaboration' && (
+            <section className="admin-panel">
+              <div className="admin-panel__header">
+                <div>
+                  <h2>Institute Collaboration</h2>
+                  <p>Add, review and remove institute logos shown in the Institute Collaboration marquee.</p>
+                </div>
+              </div>
+
+              <div className="admin-team-layout">
+                <form
+                  key={editingCollaboration?.id || 'new'}
+                  className="admin-card admin-form admin-id-card admin-id-card--rectangle"
+                  ref={collaborationFormRef}
+                  onSubmit={handleCollaborationSubmit}
+                >
+                  <h3>{editingCollaboration ? 'Edit Institute' : 'Add Institute'}</h3>
+                  <div className="admin-field">
+                    <label className="admin-id-card__photo" htmlFor="admin-collaboration-photo">
+                      {collaborationPreview ? (
+                        <img src={collaborationPreview} alt="Selected logo preview" />
+                      ) : (
+                        <span className="admin-id-card__photo-empty">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <circle cx="9" cy="10" r="2" />
+                            <path d="m3 17 5-4 3.5 3 3-2.5L21 18" />
+                          </svg>
+                          <strong>Choose Logo</strong>
+                          <small>{editingCollaboration ? 'Keep current or choose new' : 'Click to upload an institute logo'}</small>
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      id="admin-collaboration-photo"
+                      className="admin-id-card__file"
+                      name="photo"
+                      type="file"
+                      accept="image/*"
+                      ref={collaborationFileInputRef}
+                      onChange={handleCollaborationPhotoChange}
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label htmlFor="admin-collaboration-name">Institute Name</label>
+                    <input
+                      id="admin-collaboration-name"
+                      name="name"
+                      type="text"
+                      placeholder="e.g. Delhi Technical Institute"
+                      defaultValue={editingCollaboration?.name || ''}
+                      required
+                    />
+                  </div>
+                  {error && <p className="admin-message admin-message--error">{error}</p>}
+                  {success && <p className="admin-message admin-message--success">{success}</p>}
+                  {editingCollaboration && (
+                    <button className="admin-button admin-id-card__cancel" type="button" onClick={handleCancelEditCollaboration}>
+                      Cancel Edit
+                    </button>
+                  )}
+                  <button className="admin-button admin-id-card__submit" type="submit" disabled={collaborationSaving}>
+                    {collaborationSaving ? 'Saving...' : editingCollaboration ? 'Update Institute' : 'Add Institute'}
+                  </button>
+                </form>
+
+                <div className="admin-card admin-list">
+                  <h3>
+                    Current Institute Partners <span>{collaborationInstitutes.length}</span>
+                  </h3>
+                  {collaborationInstitutesLoading ? (
+                    <LoadingSpinner label="Loading institute partners..." compact />
+                  ) : collaborationInstitutesLoadError ? (
+                    <p className="admin-message admin-message--error">{collaborationInstitutesLoadError}</p>
+                  ) : collaborationInstitutes.length === 0 ? (
+                    <p className="admin-empty">No institute partners yet. Add one using the form.</p>
+                  ) : (
+                    <div className="admin-member-list">
+                      {collaborationInstitutes.map((institute) => (
+                        <article
+                          className={`admin-member-row admin-contain-row${editingCollaboration?.id === institute.id ? ' admin-member-row--editing' : ''}`}
+                          key={institute.id}
+                        >
+                          {institute.imageUrl ? (
+                            <img src={institute.imageUrl} alt="" />
+                          ) : (
+                            <span className="admin-id-card__photo-empty">No logo</span>
+                          )}
+                          <div>
+                            <h4>{institute.name}</h4>
+                          </div>
+                          <div className="admin-row-actions">
+                            <button
+                              className="admin-edit"
+                              type="button"
+                              onClick={() => handleEditCollaboration(institute)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="admin-delete"
+                              type="button"
+                              onClick={() => handleCollaborationDelete(institute)}
                             >
                               Remove
                             </button>

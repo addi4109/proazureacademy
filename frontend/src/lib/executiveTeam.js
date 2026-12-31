@@ -670,6 +670,10 @@ export function deleteUniversity(id) {
   return request(`/nodal-universities/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+export function fetchInstituteCollaborations() {
+  return request('/institute-collaboration')
+}
+
 export function fetchNews() {
   return request('/news')
 }

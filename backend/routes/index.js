@@ -12,6 +12,7 @@ import enquiryRoutes from './enquiryRoutes.js'
 import imageRoutes from './imageRoutes.js'
 import executiveTeamRoutes from './executiveTeamRoutes.js'
 import initiativesRoutes from './initiativesRoutes.js'
+import instituteCollaborationRoutes from './instituteCollaborationRoutes.js'
 import instituteProfileRoutes from './instituteProfileRoutes.js'
 import instituteRoutes from './instituteRoutes.js'
 import instituteReportRoutes from './instituteReportRoutes.js'
@@ -46,6 +47,7 @@ router.use('/nodal-universities', universitiesRoutes)
 router.use('/online-sessions', onlineSessionsRoutes)
 router.use('/initiatives', initiativesRoutes)
 router.use('/institute-profile', instituteProfileRoutes)
+router.use('/institute-collaboration', instituteCollaborationRoutes)
 router.use('/institutes', instituteRoutes)
 router.use('/institute-reports', instituteReportRoutes)
 router.use('/news', newsRoutes)

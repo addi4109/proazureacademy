@@ -774,6 +774,28 @@ export function deleteUniversity(id) {
   return request(`/nodal-universities/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+export function fetchInstituteCollaborations() {
+  return request('/institute-collaboration')
+}
+
+export function addInstituteCollaboration({ photo, name }) {
+  const body = new FormData()
+  body.append('photo', photo)
+  body.append('name', name)
+  return request('/institute-collaboration', { method: 'POST', body })
+}
+
+export function updateInstituteCollaboration(id, { photo, name }) {
+  const body = new FormData()
+  if (photo) body.append('photo', photo)
+  body.append('name', name)
+  return request(`/institute-collaboration/${encodeURIComponent(id)}`, { method: 'PUT', body })
+}
+
+export function deleteInstituteCollaboration(id) {
+  return request(`/institute-collaboration/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
 export function fetchNews() {
   return request('/news')
 }

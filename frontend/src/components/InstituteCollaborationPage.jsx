@@ -1,5 +1,5 @@
 import AboutHero, { aboutImage } from './AboutHero.jsx'
-import { fetchUniversities } from '../lib/executiveTeam.js'
+import { fetchInstituteCollaborations } from '../lib/executiveTeam.js'
 import { useCachedFetch } from '../lib/useCachedFetch.js'
 import { instituteCollaborationAbout } from '../lib/servicePages.js'
 import industryInstituteImage from '../assets/Industry-Institute-Interaction.jpeg'
@@ -79,11 +79,14 @@ const collaborationVision =
   'To create a connected educational ecosystem where institutions, industry professionals, educators, and learners work together to develop future-ready talent through technology, innovation, research, and practical education.'
 
 export default function InstituteCollaborationPage() {
-  const { data } = useCachedFetch('public:universities', fetchUniversities)
-  const universities = data?.universities || []
+  const { data } = useCachedFetch('public:institute-collaboration', fetchInstituteCollaborations)
+  const institutes = data?.institutes || []
 
-  const partnerLogos = universities.filter((university) => university.imageUrl)
-  const marqueeRows = [partnerLogos]
+  const partnerLogos = institutes.filter((institute) => institute.imageUrl)
+  const marqueeRows = [[], [], []]
+  partnerLogos.forEach((logo, index) => {
+    marqueeRows[index % 3].push(logo)
+  })
 
   return (
     <main className="ic-page">
@@ -186,11 +189,11 @@ export default function InstituteCollaborationPage() {
                     <div className="ic-marquee__track">
                       {[0, 1].map((copy) => (
                         <div className="ic-marquee__group" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>
-                          {rowLogos.map((university) => (
-                            <div className="ic-marquee__item" key={`${row}-${copy}-${university.id}`}>
+                          {rowLogos.map((institute) => (
+                            <div className="ic-marquee__item" key={`${row}-${copy}-${institute.id}`}>
                               <img
-                                src={university.imageUrl}
-                                alt={university.name}
+                                src={institute.imageUrl}
+                                alt={institute.name}
                                 className="ic-marquee__logo"
                               />
                             </div>
