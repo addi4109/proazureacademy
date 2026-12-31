@@ -327,7 +327,7 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
     // Center text between logos
     const centerWidth = contentWidth - logoSize * 2 - 24
     const centerX = margin + logoSize + 12
-    doc.fillColor(primary).font('Helvetica-Bold').fontSize(16).text('ProAzure Academy', centerX, headerTop + 6, {
+    doc.fillColor(primary).font('Helvetica-Bold').fontSize(16).text('ProAzure Academy', centerX, headerTop + 4, {
       width: centerWidth,
       align: 'center',
     })
@@ -340,7 +340,11 @@ export const downloadAdminInstituteReport = asyncHandler(async (req, res) => {
       align: 'center',
     })
 
-    const dividerY = headerTop + logoSize + 10
+    // Place the divider below both the logos and the header text so long
+    // institute names that wrap never collide with it.
+    const headerBottom = Math.max(doc.y, logoY + logoSize)
+    const dividerY = headerBottom + 10
+    doc.y = dividerY
     doc.moveTo(margin, dividerY).lineTo(pageWidth - margin, dividerY).strokeColor(primary).lineWidth(2).stroke()
     doc.moveTo(margin, dividerY + 4).lineTo(pageWidth - margin, dividerY + 4).strokeColor(accent).lineWidth(1).stroke()
 
